@@ -2,7 +2,7 @@
 
 **Système de sourcing candidats intelligent avec IA intégrée pour l'intérim**
 
-Version: 1.0 | Date: Octobre 2026 | Status: Phase 1 & 2 ✅
+Version: 1.0 | Date: Octobre 2026 | Status: Phases 1 à 4 ✅ (voir l'état d'avancement)
 
 ---
 
@@ -113,68 +113,59 @@ Chaque candidat reçoit un breakdown détaillé :
 ```
 work-2000/
 ├── apps/
-│   └── api/
-│       └── app/
-│           ├── __init__.py
-│           ├── matching_ia.py              # Phase 1: Logique IA scoring
-│           └── routers/
-│               ├── __init__.py
-│               └── perimetres.py           # Phase 2: CRUD périmètres
-├── docs/
-│   ├── PHASE_1_2_COMPLET.md
-│   └── CAHIER_DES_CHARGES.md              # Spec complète du projet
-├── README.md
-└── .gitignore
+│   ├── api/                      API FastAPI
+│   │   ├── app/
+│   │   │   ├── main.py           application, sécurité, /health
+│   │   │   ├── models.py         modèles SQLAlchemy (11 tables)
+│   │   │   ├── matching_ia.py    scoring explicable et règles de blocage
+│   │   │   ├── routers/          perimetres, candidats, competences, entreprises, envois
+│   │   │   └── services/         modèles de messages, messagerie
+│   │   ├── migrations/           migrations Alembic
+│   │   ├── tests/                tests pytest
+│   │   └── Dockerfile
+│   └── mcp/                      serveur MCP (outils pour Claude)
+├── brand/                        logos et design tokens CSS
+├── docs/                         cahier des charges, MCD, MLD, schema.sql, charte graphique
+├── docker-compose.yml            API + PostgreSQL
+└── .github/workflows/ci.yml      lint, tests, migrations, build Docker
 ```
 
 ---
 
 ## 🔧 Installation & Setup
 
-### Prérequis
-- Python 3.9+
-- FastAPI 0.104+
-- SQLAlchemy 2.0+
-- Pydantic 2.0+
-
-### Installation locale
+### Développement local (SQLite)
 
 ```bash
-# Cloner le repo
-git clone https://github.com/untxia/work-2000.git
-cd work-2000
+cd apps/api
+python -m venv .venv && source .venv/bin/activate     # Windows : .venv\Scripts\activate
+pip install -r requirements-dev.txt
 
-# Créer venv
-python -m venv venv
-source venv/bin/activate  # Windows: venv\Scripts\activate
-
-# Installer dépendances
-pip install fastapi sqlalchemy pydantic python-multipart
-
-# Lancer l'API
-uvicorn app.main:app --reload --port 8000
+alembic upgrade head                                  # crée work2000.db
+uvicorn app.main:app --reload                         # http://localhost:8000/docs
+pytest                                                # tests
+ruff check .                                          # lint
 ```
 
-### Tests
+### Production (Docker + PostgreSQL)
 
 ```bash
-# Voir les endpoints disponibles
-curl http://localhost:8000/docs
-
-# Créer un périmètre
-curl -X POST http://localhost:8000/perimetres/ \
-  -H "Content-Type: application/json" \
-  -d '{
-    "metier": "Boucher",
-    "code_rome": "D1104",
-    "localisation": "Pau",
-    "rayon_km": 30,
-    "experience_min": 2
-  }'
-
-# Lister candidats matchés
-curl http://localhost:8000/perimetres/1/candidats-match?seuil=60&limite=20
+cp .env.example .env        # puis renseigner POSTGRES_PASSWORD et WORK2000_API_KEY
+docker compose up -d --build
+curl http://127.0.0.1:8000/health
 ```
+
+Les migrations s'appliquent au démarrage du conteneur. En `APP_ENV=production`, l'API refuse de démarrer sans `WORK2000_API_KEY`, et la documentation Swagger est désactivée. Toutes les routes (sauf `/health`) exigent l'en-tête `Authorization: Bearer <clé>`.
+
+Le port est exposé uniquement sur `127.0.0.1` : placer un reverse proxy HTTPS (Caddy, Nginx, Traefik) devant.
+
+### Serveur MCP
+
+```bash
+pip install -r apps/mcp/requirements.txt
+```
+
+[.mcp.json](.mcp.json) le déclare pour Claude Code. Variables : `WORK2000_API_URL` (défaut `http://localhost:8000`) et `WORK2000_API_KEY`.
 
 ---
 
@@ -200,11 +191,10 @@ curl http://localhost:8000/perimetres/1/candidats-match?seuil=60&limite=20
    → Retourne top 20 candidats (score ≥ 60)
    → Chacun avec score et décomposition critères
 
-5. Client valide et envoie profils (Phase 3)
+5. Client valide et envoie profils (Phase 4)
    POST /envois-profil/
-   → Vérifie scorer_entreprise_pour_pai()
-   → Vérify: interdictions, refus, doublons
-   → Crée EnvoiProfil + trace RGPD
+   → Vérifie: consentement, interdictions, refus, doublons, score ≥ seuil
+   → Crée EnvoiProfil + message + trace RGPD
 ```
 
 ---
@@ -212,8 +202,9 @@ curl http://localhost:8000/perimetres/1/candidats-match?seuil=60&limite=20
 ## 🎯 Points clés d'architecture
 
 ### Séparation des responsabilités
-- `matching_ia.py` : Pure logique de scoring (testable, réutilisable)
-- `perimetres.py` : Couche API FastAPI (routage, validation, persistance)
+- `matching_ia.py` : logique de scoring et règles de blocage (testable, réutilisable)
+- `routers/` : couche API FastAPI (routage, validation, persistance)
+- `services/` : messages et messagerie
 
 ### Type Safety
 - Tous les inputs validés avec Pydantic
@@ -232,44 +223,45 @@ curl http://localhost:8000/perimetres/1/candidats-match?seuil=60&limite=20
 
 ---
 
-## 📝 Phases restantes
+## 📝 État d'avancement
 
-### Phase 3: API Interdictions (1h estimée)
-**Endpoints à implémenter**:
-- `POST /candidats/{id}/interdictions` — Ajouter interdiction
-- `DELETE /candidats/{id}/interdictions/{id}` — Retirer interdiction
-- `GET /candidats/{id}/interdictions` — Lister interdictions
-
-**Description**: Permet de bloquer un candidat pour une entreprise donnée.
-
-### Phase 4: Dashboard/Reporting (optionnel, 2h)
-**Endpoints à implémenter**:
-- `GET /stats/matching` — % acceptation par périmètre
-- `GET /stats/envois-profil` — Taux réponse entreprises
-- `GET /stats/matchings/{periode}` — Efficacité par période
-
-**Description**: Reporting et analytics pour les agences intérim.
+| Phase | État |
+|---|---|
+| 1. Matching IA explicable | ✅ |
+| 2. CRUD périmètres et compétences | ✅ |
+| 3. Interdictions (`/candidats/{id}/interdictions`) | ✅ |
+| 4. Entreprises utilisatrices et envois de profils (`/entreprises-utilisatrices`, `/envois-profil`) | ✅ — l'envoi est enregistré avec son message et sa trace RGPD, mais **aucun fournisseur d'email/SMS/WhatsApp n'est branché** : les envois restent « en_attente » |
+| Dashboard / statistiques | ⏳ à faire |
+| Authentification OAuth2/JWT, rôles | ⏳ à faire (aujourd'hui : clé API unique) |
+| Chiffrement des données sensibles, table d'audit RGPD | ⏳ à faire |
+| Intégrations LinkedIn, Indeed, Twilio, Outlook | ⏳ à faire |
+| Calcul de distance géographique réel (localisation) | ⏳ à faire : aujourd'hui, comparaison de texte |
 
 ---
 
 ## 🛠️ Technologies utilisées
 
-| Composant | Tech | Version |
-|-----------|------|---------|
-| Framework Web | FastAPI | 0.104+ |
-| ORM | SQLAlchemy | 2.0+ |
-| Validation | Pydantic | 2.0+ |
-| Base de données | PostgreSQL/SQLite | - |
-| Serveur | Uvicorn | 0.24+ |
-| Langage | Python | 3.9+ |
+| Composant | Tech |
+|-----------|------|
+| Framework Web | FastAPI |
+| ORM / migrations | SQLAlchemy 2 / Alembic |
+| Validation | Pydantic 2 |
+| Base de données | PostgreSQL (production), SQLite (développement et tests) |
+| Serveur | Uvicorn |
+| Langage | Python 3.12 |
+| Conteneurs / CI | Docker Compose / GitHub Actions |
 
 ---
 
-## 📚 Documentation supplémentaire
+## 📚 Documentation
 
-- `docs/PHASE_1_2_COMPLET.md` — Détails complets Phase 1 & 2
-- `docs/CAHIER_DES_CHARGES.md` — Spécification produit complète
-- `/docs` (Swagger) — Documentation interactive de l'API
+- [docs/CAHIER_DES_CHARGES.md](docs/CAHIER_DES_CHARGES.md) — spécification produit
+- [docs/MCD.md](docs/MCD.md) — modèle conceptuel de données (Merise) et règles de gestion
+- [docs/MLD.md](docs/MLD.md) — modèle logique, contraintes, index
+- [docs/schema.sql](docs/schema.sql) — script SQL PostgreSQL
+- [docs/CHARTE_GRAPHIQUE.md](docs/CHARTE_GRAPHIQUE.md) — identité visuelle, couleurs, typographie, accessibilité
+- [SECURITY.md](SECURITY.md) — signalement de vulnérabilités et durcissement
+- `/docs` (Swagger) — API interactive, hors production
 
 ---
 
@@ -294,7 +286,7 @@ Pour les questions ou bugs :
 
 ## 📄 Licence
 
-Propriétaire - Work 2000 (2026)
+Propriétaire - Work 2000 (2026). Aucune licence open source n'est accordée.
 
 ---
 
