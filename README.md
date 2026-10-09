@@ -1,3 +1,5 @@
+<p align="center"><img src="brand/logo.png" alt="Work 2000, au coeur de l emploi" width="238"></p>
+
 # Work 2000 - Talent Management & AI Matching 🚀
 
 **Système de sourcing candidats intelligent avec IA intégrée pour l'intérim**
@@ -124,7 +126,7 @@ work-2000/
 │   │   ├── tests/                tests pytest
 │   │   └── Dockerfile
 │   └── mcp/                      serveur MCP (outils pour Claude)
-├── brand/                        logos et design tokens CSS
+├── brand/                        logo et design tokens CSS
 ├── docs/                         cahier des charges, MCD, MLD, schema.sql, charte graphique
 ├── docker-compose.yml            API + PostgreSQL
 └── .github/workflows/ci.yml      lint, tests, migrations, build Docker
