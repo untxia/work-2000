@@ -8,12 +8,21 @@ Work 2000 est un outil de travail quotidien pour des recruteurs d'agences d'int�
 
 ## Logo
 
-Fichier : [brand/logo.png](../brand/logo.png) (238 × 135 px, fond blanc). Il se compose d'un losange bleu portant un « W », du nom **WORK·2000** en bleu marine avec un point médian orange, et de la signature « au cœur de l'emploi » en bleu.
+| Fichier | Usage |
+|---|---|
+| [logo.png](../brand/logo.png) | logo complet sur fond clair (238 × 135 px) |
+| [logo-on-navy.png](../brand/logo-on-navy.png) | logo complet en blanc sur fond bleu marine `#263163` (553 × 256 px) : thème sombre, pieds de page, présentations |
+| [logo-mark.png](../brand/logo-mark.png) | losange « W » seul, fond transparent (256 × 256 px) : avatar, icône d'application |
+| [favicon.ico](../brand/favicon.ico) | favicon 16, 32 et 48 px, tiré du losange |
+| [apple-touch-icon.png](../brand/apple-touch-icon.png) | icône d'écran d'accueil iOS (180 × 180 px) |
+
+Le logo se compose d'un losange bleu portant un « W » italique, du nom **WORK·2000** (capitales arrondies, point médian orange) et de la signature **« au cœur de l'emploi »**.
 
 - Zone de protection : au moins la largeur du « W » du losange autour du logo.
 - Taille minimale : 120 px de large avec la signature ; en dessous, utiliser le losange seul.
-- Ne pas déformer, recolorer ni ajouter d'effet. Sur fond sombre, le placer sur un panneau blanc (classe `.w2k-logo-panel`), car le texte est bleu marine.
-- **À fournir : une version vectorielle (SVG), le losange seul (favicon, icône d'application) et une version pour fond sombre.** Le PNG actuel est trop petit pour l'impression ou les écrans haute densité : il ne doit pas être agrandi.
+- Ne pas déformer, recolorer ni ajouter d'effet.
+- Thème clair : `logo.png`. Thème sombre ou fond marine : `logo-on-navy.png` (ne jamais poser `logo.png` directement sur un fond sombre).
+- **Limite :** ce sont des PNG. Pour l'impression ou les écrans haute densité, il faudra les fichiers vectoriels (SVG, AI ou PDF) ; ne pas agrandir les PNG.
 
 ## Couleurs
 
@@ -54,7 +63,7 @@ Le thème suit la préférence du système ; l'attribut `data-theme="light"` ou 
 
 ## Typographie
 
-Le nom de marque est composé en capitales dans une police propre au logo, dont le fichier source n'est pas disponible : l'interface utilise donc une police sans empattement lisible, sans chercher à l'imiter.
+Le nom de marque est composé en capitales arrondies dans une police propre au logo, dont le fichier source n'est pas disponible : l'interface utilise donc une police sans empattement lisible, sans chercher à l'imiter. Le « W » du losange est en italique à empattements.
 
 | Usage | Police | Repli |
 |---|---|---|

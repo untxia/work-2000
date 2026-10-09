@@ -94,15 +94,14 @@
   --w2k-focus: 0 0 0 3px rgb(143 164 224 / 0.6);
 }
 
-/* Le logo est sombre : en thème sombre, le poser sur un panneau blanc */
+/* Logo : deux fichiers, à afficher selon le thème (voir docs/CHARTE_GRAPHIQUE.md) */
 .w2k-logo { display: block; height: 48px; width: auto; }
-:root[data-theme="dark"] .w2k-logo-panel {
-  background: #ffffff; padding: var(--w2k-space-2); border-radius: var(--w2k-radius-md);
-}
+.w2k-logo--dark { display: none; }
+:root[data-theme="dark"] .w2k-logo--light { display: none; }
+:root[data-theme="dark"] .w2k-logo--dark { display: block; }
 @media (prefers-color-scheme: dark) {
-  :root:not([data-theme="light"]) .w2k-logo-panel {
-    background: #ffffff; padding: var(--w2k-space-2); border-radius: var(--w2k-radius-md);
-  }
+  :root:not([data-theme="light"]) .w2k-logo--light { display: none; }
+  :root:not([data-theme="light"]) .w2k-logo--dark { display: block; }
 }
 
 /* Niveaux de score de matching : toujours accompagnés d'une icône et d'un libellé */
