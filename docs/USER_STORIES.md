@@ -80,6 +80,17 @@ Statut : **Livré** = l'API le permet aujourd'hui (voir [ENDPOINTS.md](ENDPOINTS
 | US-G4 | En tant que **responsable**, je veux configurer les canaux de messagerie et tester l'envoi afin d'activer l'automatisation. | Écran Paramètres → Messagerie avec bouton « Tester ». | S | À faire |
 | US-G5 | En tant que **responsable**, je veux modifier les modèles de messages afin de coller à mon ton. | Variables validées avant enregistrement. | C | À faire |
 
+## Épic H — Écosystème Tempo et CVLink
+
+Tout est **À faire** et **à cadrer** : le périmètre de l'échange avec Tempo n'est pas défini, CVLink est un projet distinct en cours.
+
+| ID | Histoire | Critères d'acceptation | Prio | Statut |
+|---|---|---|---|---|
+| US-H1 | En tant que **recruteur**, je veux que Work 2000 échange avec Tempo afin de ne pas ressaisir mes données. | Données, sens et fréquence de l'échange définis avec l'équipe Tempo ; erreurs d'échange visibles. | M | À faire (à cadrer) |
+| US-H2 | En tant que **recruteur**, je veux retrouver dans Work 2000 le statut d'un candidat ou d'un envoi mis à jour depuis Tempo afin d'avoir une vue unique. | Statut synchronisé, date de dernière synchronisation affichée. | S | À faire (à cadrer) |
+| US-H3 | En tant que **recruteur**, je veux que les candidats issus de CVLink arrivent dans Work 2000 sans doublon afin de les proposer aux entreprises. | Dédoublonnage par email ; consentement repris ou redemandé. | S | À faire (à cadrer) |
+| US-H4 | En tant que **responsable**, je veux, à terme, une vue commune Work 2000, CVLink et Tempo afin de piloter sans changer d'outil. | Forme du rapprochement décidée (intégration, socle commun ou produit unique). | C | À faire (à décider) |
+
 ## Parcours principal (bout en bout)
 
 1. Le recruteur crée un **périmètre** « Boucher, Pau, 30 km, 2 ans ».

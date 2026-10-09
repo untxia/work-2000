@@ -241,6 +241,14 @@ pip install -r apps/mcp/requirements.txt
 
 ---
 
+## 🔗 Écosystème prévu : Tempo et CVLink
+
+- **Tempo** : Work 2000 sera branché à Tempo. Le périmètre exact de l'échange (données, sens, mode d'intégration) reste à définir.
+- **CVLink** : autre application en cours de développement, dirigée par IA. Elle sera aussi branchée à Tempo, en parallèle de Work 2000.
+- **À terme** : rapprocher Work 2000, CVLink et Tempo. La forme du rapprochement (intégration, socle commun ou produit unique) est à décider une fois les trois bien avancés.
+
+Rien de cela n'est implémenté ni spécifié techniquement à ce jour. Voir [docs/CAHIER_DES_CHARGES.md](docs/CAHIER_DES_CHARGES.md), section 5.2, et les stories US-H1 à US-H4 de [docs/USER_STORIES.md](docs/USER_STORIES.md).
+
 ## 🛠️ Technologies utilisées
 
 | Composant | Tech |

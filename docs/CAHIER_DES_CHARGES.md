@@ -416,6 +416,16 @@ INDEX(Candidat: localisation, experience_annees)  -- Recherche candidats
 | Twilio | API | Envoyer SMS |
 | Outlook/Gmail | OAuth | Intégration email |
 
+### 5.3 Écosystème : Tempo et CVLink
+
+| Élément | Nature | Statut |
+|---|---|---|
+| **Tempo** | Branchement de Work 2000 à Tempo, prévu en parallèle du développement | À cadrer : données échangées, sens (lecture, écriture ou les deux), mode d'intégration |
+| **CVLink** | Autre application en cours de création, dirigée par IA, également branchée à Tempo | Projet distinct, en cours |
+| **Rapprochement final** | Réunir Work 2000, CVLink et Tempo | À décider plus tard : intégration, socle commun ou produit unique |
+
+Conséquences à anticiper dès maintenant : identifiants stables et exportables pour candidats, entreprises et envois ; authentification compatible avec un usage entre applications (voir 6.3) ; éviter les doublons de données entre Work 2000 et CVLink.
+
 ---
 
 ## 6. SÉCURITÉ & CONFORMITÉ
