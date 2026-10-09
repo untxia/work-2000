@@ -1,0 +1,11 @@
+{
+  "mcpServers": {
+    "work-2000": {
+      "command": "python",
+      "args": ["apps/mcp/server.py"],
+      "env": {
+        "WORK2000_API_URL": "http://localhost:8000"
+      }
+    }
+  }
+}
