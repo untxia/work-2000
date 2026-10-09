@@ -262,6 +262,12 @@ pip install -r apps/mcp/requirements.txt
 - [docs/MLD.md](docs/MLD.md) — modèle logique, contraintes, index
 - [docs/schema.sql](docs/schema.sql) — script SQL PostgreSQL
 - [docs/CHARTE_GRAPHIQUE.md](docs/CHARTE_GRAPHIQUE.md) — identité visuelle, couleurs, typographie, accessibilité
+- [docs/USER_STORIES.md](docs/USER_STORIES.md) — user stories par épic, avec statut (livré / à faire)
+- [docs/ENDPOINTS.md](docs/ENDPOINTS.md) — référence de l'API telle qu'implémentée
+- [docs/DICTIONNAIRE_DONNEES.md](docs/DICTIONNAIRE_DONNEES.md) — champs, types, règles, données personnelles
+- [docs/WIREFRAMES.md](docs/WIREFRAMES.md) — schémas fonctionnels des écrans
+- [docs/maquettes/maquettes.pdf](docs/maquettes/maquettes.pdf) — les 8 maquettes en PDF (sources HTML : [docs/maquettes/index.html](docs/maquettes/index.html))
+- [Maquettes Figma](https://www.figma.com/design/NZRB4KpDY08a4x0UKTxeRJ) — les 7 écrans, composants et variables de couleur (clair et sombre)
 - [SECURITY.md](SECURITY.md) — signalement de vulnérabilités et durcissement
 - `/docs` (Swagger) — API interactive, hors production
 

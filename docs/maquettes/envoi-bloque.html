@@ -1,0 +1,83 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Envoi bloqué — Work 2000 (maquette)</title>
+<link rel="icon" href="../../brand/favicon.ico">
+<link rel="stylesheet" href="../../brand/tokens.css">
+<link rel="stylesheet" href="app.css">
+</head>
+<body>
+<div class="shell">
+  <header class="topbar">
+    <img class="w2k-logo w2k-logo--light" src="../../brand/logo.png" alt="Work 2000 — au cœur de l'emploi">
+    <img class="w2k-logo w2k-logo--dark" src="../../brand/logo-on-navy.png" alt="Work 2000 — au cœur de l'emploi">
+    <div class="search"><label class="small" for="q" style="position:absolute;left:-9999px">Rechercher</label><input id="q" type="search" placeholder="Rechercher un candidat, un périmètre…"></div>
+    <div class="user"><span class="avatar" aria-hidden="true">MB</span> Marie B.</div>
+  </header>
+  <nav class="side" aria-label="Navigation principale"><a href="tableau.html" class="futur">📊 Tableau de bord <span class="small" title="Écran prévu">◇</span></a><a href="perimetre.html" aria-current="page">📍 Périmètres</a><a href="candidat.html">👤 Candidats</a><a href="entreprises.html">🏢 Entreprises</a><a href="envois.html">✉️ Envois</a></nav>
+  <main>
+    <div class="proto" role="note">Maquette : les données affichées sont fictives.</div>
+    
+<div class="crumb"><a href="perimetre.html">Périmètres</a> › Boucher — Pau</div>
+<div class="pagehead"><h1>Boucher — Pau</h1>
+  <div><a class="btn secondary sm" href="#">Modifier</a> <a class="btn danger sm" href="#">Supprimer</a></div></div>
+<section class="card" aria-labelledby="crit">
+  <h2 id="crit">Critères de recherche</h2>
+  <p class="small muted" style="margin-top:0">ROME <span class="mono">D1104</span> · Pau, rayon 30 km · 2 à 5 ans d'expérience</p>
+  <div><span class="chip oblig">✱ Désossage <button class="btn secondary sm" style="height:24px;padding:0 6px" aria-label="Retirer Désossage">✕</button></span>
+  <span class="chip oblig">✱ Hygiène HACCP</span><span class="chip">Caisse</span>
+  <a class="btn secondary sm" href="#">+ Ajouter une compétence</a></div>
+  <p class="small muted">✱ = compétence obligatoire : si elle manque, le score tombe à 0.</p>
+</section>
+<div class="pagehead"><h2 style="margin:0">Candidats classés</h2>
+  <button class="btn sm" type="button">↻ Recalculer les scores</button></div>
+<div class="filters">
+  <div class="field"><label for="seuil">Score minimum</label><select id="seuil"><option>60</option><option>70</option><option>80</option></select></div>
+  <div class="field"><label for="lim">Afficher</label><select id="lim"><option>20</option><option>50</option></select></div>
+  <p class="small muted" style="margin:0">12 candidats au-dessus du seuil</p>
+</div>
+
+<details class="cand" open>
+  <summary><div class="who"><b>Jean Dupont</b><span class="small muted">Boucher · Pau · Immédiat</span></div>
+    <span class="score w2k-score--high"><span aria-hidden="true">✔</span>86,0 <span class="small">/100 · Excellent</span></span><a class="btn sm" href="envoi.html">Envoyer le profil</a></summary>
+  <div class="detail"><table><thead><tr><th>Critère</th><th>Poids</th><th></th><th>Note</th><th>Commentaire</th></tr></thead><tbody><tr><td>Localisation</td><td class="num">20 %</td><td><span class="bar" aria-hidden="true"><i style="width:100%"></i></span></td><td class="num">100</td><td class="muted">Distance : Pau vs Pau</td></tr><tr><td>Disponibilité</td><td class="num">25 %</td><td><span class="bar" aria-hidden="true"><i style="width:100%"></i></span></td><td class="num">100</td><td class="muted">Statut : immédiat</td></tr><tr><td>Expérience</td><td class="num">20 %</td><td><span class="bar" aria-hidden="true"><i style="width:100%"></i></span></td><td class="num">100</td><td class="muted">5 ans (min : 2)</td></tr><tr><td>Compétences</td><td class="num">20 %</td><td><span class="bar" aria-hidden="true"><i style="width:100%"></i></span></td><td class="num">100</td><td class="muted">Compétences obligatoires présentes</td></tr><tr><td>Métier</td><td class="num">15 %</td><td><span class="bar" aria-hidden="true"><i style="width:70%"></i></span></td><td class="num">70</td><td class="muted">Métier : Boucher (ROME : D1104), domaine connexe</td></tr></tbody></table></div>
+</details>
+<details class="cand">
+  <summary><div class="who"><b>Sara Martin</b><span class="small muted">Aide boucher · Tarbes · Sous 2 semaines</span></div>
+    <span class="score w2k-score--mid"><span aria-hidden="true">⚠</span>72,0 <span class="small">/100 · Correct</span></span><a class="btn sm" href="envoi.html">Envoyer le profil</a></summary>
+  <div class="detail"><table><thead><tr><th>Critère</th><th>Poids</th><th></th><th>Note</th><th>Commentaire</th></tr></thead><tbody><tr><td>Localisation</td><td class="num">20 %</td><td><span class="bar" aria-hidden="true"><i style="width:50%"></i></span></td><td class="num">50</td><td class="muted">Distance : Tarbes vs Pau</td></tr><tr><td>Disponibilité</td><td class="num">25 %</td><td><span class="bar" aria-hidden="true"><i style="width:80%"></i></span></td><td class="num">80</td><td class="muted">Statut : sous 2 semaines</td></tr><tr><td>Expérience</td><td class="num">20 %</td><td><span class="bar" aria-hidden="true"><i style="width:100%"></i></span></td><td class="num">100</td><td class="muted">3 ans (min : 2)</td></tr><tr><td>Compétences</td><td class="num">20 %</td><td><span class="bar" aria-hidden="true"><i style="width:100%"></i></span></td><td class="num">100</td><td class="muted">Compétences obligatoires présentes</td></tr><tr><td>Métier</td><td class="num">15 %</td><td><span class="bar" aria-hidden="true"><i style="width:70%"></i></span></td><td class="num">70</td><td class="muted">Métier : Aide boucher (ROME : D1104)</td></tr></tbody></table></div>
+</details>
+<details class="cand bloque">
+  <summary><div class="who"><b>Paul Girard</b><span class="small muted">Boucher · Pau · Immédiat</span></div>
+    <span class="badge ko">✖ Compétence obligatoire manquante : Désossage</span>
+    <span class="score w2k-score--low"><span aria-hidden="true">✖</span>0 <span class="small">/100 · Insuffisant</span></span></summary>
+  <div class="detail small muted">Ce candidat ne peut pas être proposé tant que la compétence n'est pas ajoutée à sa fiche.</div>
+</details>
+
+  </main>
+</div>
+
+<div class="overlay"><div class="dialog" role="dialog" aria-modal="true" aria-labelledby="dt">
+  <h2 id="dt">Envoyer le profil</h2>
+  <p class="small" style="margin-top:0"><b>Jean Dupont</b> · <span class="score w2k-score--high"><span aria-hidden="true">✔</span>86,0 <span class="small">/100 · Excellent</span></span><br><span class="muted">Périmètre : Boucher — Pau</span></p>
+  <div class="field"><label for="ent">Entreprise utilisatrice</label><select id="ent"><option>Boucherie Lafont</option><option>Resto Dubois</option></select></div>
+  <div class="field"><label id="cl">Canal</label><div class="radios" role="radiogroup" aria-labelledby="cl">
+    <label><input type="radio" name="c" checked> Email</label><label><input type="radio" name="c"> SMS</label><label><input type="radio" name="c"> WhatsApp</label></div></div>
+  <h3>Vérifications</h3>
+  <ul class="checks"><li><span class="ok" aria-hidden="true">✔</span> Consentement du candidat (12/09/2026)</li><li><span class="ok" aria-hidden="true">✔</span> Aucune interdiction chez cette entreprise</li><li><span class="ok" aria-hidden="true">✔</span> L'entreprise accepte les profils</li><li><span class="ok" aria-hidden="true">✔</span> Score 86,0 ≥ seuil 60</li><li class="ko"><span aria-hidden="true">✖</span> Profil déjà envoyé à cette entreprise pour ce périmètre</li></ul>
+  <div class="alert" role="alert"><span aria-hidden="true">✖</span> Envoi impossible : ce profil a déjà été envoyé à cette entreprise.</div>
+  <h3>Aperçu du message</h3>
+  <div class="preview">Bonjour,
+
+Nous vous proposons le candidat suivant pour votre mission :
+
+Nom: Jean Dupont
+Métier: Boucher
+Expérience: 5 ans
+Score de matching: 86%</div>
+  <div class="actions"><a class="btn secondary" href="perimetre.html">Annuler</a><button class="btn" disabled>Envoyer le profil</button></div>
+</div></div>
+</body>
+</html>

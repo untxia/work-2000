@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Tableau de bord — Work 2000 (maquette)</title>
+<link rel="icon" href="../../brand/favicon.ico">
+<link rel="stylesheet" href="../../brand/tokens.css">
+<link rel="stylesheet" href="app.css">
+</head>
+<body>
+<div class="shell">
+  <header class="topbar">
+    <img class="w2k-logo w2k-logo--light" src="../../brand/logo.png" alt="Work 2000 — au cœur de l'emploi">
+    <img class="w2k-logo w2k-logo--dark" src="../../brand/logo-on-navy.png" alt="Work 2000 — au cœur de l'emploi">
+    <div class="search"><label class="small" for="q" style="position:absolute;left:-9999px">Rechercher</label><input id="q" type="search" placeholder="Rechercher un candidat, un périmètre…"></div>
+    <div class="user"><span class="avatar" aria-hidden="true">MB</span> Marie B.</div>
+  </header>
+  <nav class="side" aria-label="Navigation principale"><a href="tableau.html" aria-current="page" class="futur">📊 Tableau de bord <span class="small" title="Écran prévu">◇</span></a><a href="perimetre.html">📍 Périmètres</a><a href="candidat.html">👤 Candidats</a><a href="entreprises.html">🏢 Entreprises</a><a href="envois.html">✉️ Envois</a></nav>
+  <main>
+    <div class="proto" role="note">Écran <b>prévu</b> : aucune route d'API n'existe encore (voir ENDPOINTS.md). Chiffres fictifs.</div>
+    
+<div class="pagehead"><h1>Tableau de bord</h1><div class="field" style="margin:0"><label for="per">Période</label><select id="per"><option>30 jours</option></select></div></div>
+<div class="kpis">
+ <div class="card kpi"><span class="muted small">Envois</span><b>48</b></div>
+ <div class="card kpi"><span class="muted small">Acceptés</span><b>31</b><span class="small">65 % des envois</span></div>
+ <div class="card kpi"><span class="muted small">Délai moyen de réponse</span><b>1,2 j</b></div>
+ <div class="card kpi"><span class="muted small">Candidats actifs</span><b>214</b></div>
+</div>
+<section class="card"><h2>Envois par semaine</h2>
+ <table><thead><tr><th>Semaine</th><th>Envois</th><th></th></tr></thead><tbody>
+ <tr><td>S36</td><td class="num">9</td><td><span class="bar" style="width:180px"><i style="width:56%"></i></span></td></tr>
+ <tr><td>S37</td><td class="num">14</td><td><span class="bar" style="width:180px"><i style="width:88%"></i></span></td></tr>
+ <tr><td>S38</td><td class="num">11</td><td><span class="bar" style="width:180px"><i style="width:69%"></i></span></td></tr>
+ <tr><td>S39</td><td class="num">14</td><td><span class="bar" style="width:180px"><i style="width:88%"></i></span></td></tr></tbody></table>
+ <p><a class="btn secondary sm" href="#">Exporter en CSV</a></p></section>
+
+  </main>
+</div>
+
+</body>
+</html>

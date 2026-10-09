@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Suivi des envois — Work 2000 (maquette)</title>
+<link rel="icon" href="../../brand/favicon.ico">
+<link rel="stylesheet" href="../../brand/tokens.css">
+<link rel="stylesheet" href="app.css">
+</head>
+<body>
+<div class="shell">
+  <header class="topbar">
+    <img class="w2k-logo w2k-logo--light" src="../../brand/logo.png" alt="Work 2000 — au cœur de l'emploi">
+    <img class="w2k-logo w2k-logo--dark" src="../../brand/logo-on-navy.png" alt="Work 2000 — au cœur de l'emploi">
+    <div class="search"><label class="small" for="q" style="position:absolute;left:-9999px">Rechercher</label><input id="q" type="search" placeholder="Rechercher un candidat, un périmètre…"></div>
+    <div class="user"><span class="avatar" aria-hidden="true">MB</span> Marie B.</div>
+  </header>
+  <nav class="side" aria-label="Navigation principale"><a href="tableau.html" class="futur">📊 Tableau de bord <span class="small" title="Écran prévu">◇</span></a><a href="perimetre.html">📍 Périmètres</a><a href="candidat.html">👤 Candidats</a><a href="entreprises.html">🏢 Entreprises</a><a href="envois.html" aria-current="page">✉️ Envois</a></nav>
+  <main>
+    <div class="proto" role="note">Maquette : les données affichées sont fictives.</div>
+    
+<div class="pagehead"><h1>Envois de profils</h1></div>
+<div class="filters"><div class="field"><label for="st">Statut</label><select id="st"><option>Tous</option><option>En attente</option><option>Envoyé</option><option>Lu</option><option>Accepté</option><option>Rejeté</option></select></div></div>
+<div class="grid2" style="grid-template-columns:2fr 1fr;align-items:start">
+<table><thead><tr><th>Date</th><th>Candidat</th><th>Entreprise</th><th>Canal</th><th>Score</th><th>Statut</th></tr></thead><tbody>
+<tr><td>02/10</td><td>Jean Dupont</td><td>Lafont</td><td>Email</td><td class="num">86,0</td><td><span class="badge ok">✔ Accepté</span></td></tr>
+<tr><td>01/10</td><td>Sara Martin</td><td>Lafont</td><td>SMS</td><td class="num">72,0</td><td><span class="badge info">● Envoyé</span></td></tr>
+<tr><td>30/09</td><td>Léa Roux</td><td>Adour</td><td>Email</td><td class="num">65,5</td><td><span class="badge ko">✖ Rejeté</span></td></tr>
+<tr><td>29/09</td><td>Tom Lacaze</td><td>Adour</td><td>WhatsApp</td><td class="num">91,0</td><td><span class="badge neutre">○ En attente</span></td></tr>
+</tbody></table>
+<aside class="card" aria-label="Détail de l'envoi"><h2>Envoi n° 4</h2>
+  <p class="small" style="margin-top:0">Jean Dupont → Boucherie Lafont<br>Périmètre : Boucher — Pau</p>
+  <div class="field"><label for="ns">Statut</label><select id="ns"><option>Envoyé</option><option>Lu</option><option selected>Accepté</option><option>Rejeté</option></select></div>
+  <button class="btn sm">Enregistrer</button>
+  <h3 style="margin-top:16px">Message</h3><p class="small muted">Statut du message : en attente (aucun fournisseur branché)</p>
+  <h3>Journal RGPD</h3>
+  <p class="small mono muted" style="margin:0">2026-10-02T09:14 envoi du candidat #42 à l'entreprise #5 (score 86.0, canal email)<br>2026-10-03T16:02 statut -&gt; accepte</p>
+</aside></div>
+
+  </main>
+</div>
+
+</body>
+</html>
