@@ -1,0 +1,100 @@
+/* Work 2000 — design tokens. Voir docs/CHARTE_GRAPHIQUE.md.
+   Tous les couples texte/fond ci-dessous atteignent au moins 4.5:1 (WCAG AA). */
+
+:root {
+  /* Marque */
+  --w2k-primary: #4338ca;
+  --w2k-primary-hover: #3730a3;
+  --w2k-primary-tint: #eef2ff;
+  --w2k-accent: #0f766e;
+  --w2k-accent-tint: #f0fdfa;
+  --w2k-on-primary: #ffffff;
+
+  /* Surfaces et texte */
+  --w2k-bg: #f8fafc;
+  --w2k-surface: #ffffff;
+  --w2k-border: #cbd5e1;
+  --w2k-text: #0f172a;
+  --w2k-text-muted: #475569;
+
+  /* États */
+  --w2k-success: #15803d;
+  --w2k-warning: #b45309;
+  --w2k-danger: #b91c1c;
+  --w2k-info: #1d4ed8;
+
+  /* Typographie */
+  --w2k-font-sans: "Inter", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --w2k-font-mono: "JetBrains Mono", ui-monospace, "Cascadia Mono", Consolas, monospace;
+  --w2k-text-xs: 0.75rem;
+  --w2k-text-sm: 0.875rem;
+  --w2k-text-base: 1rem;
+  --w2k-text-lg: 1.25rem;
+  --w2k-text-xl: 1.5rem;
+  --w2k-text-2xl: 2rem;
+
+  /* Espacement (base 4 px), rayons, ombres */
+  --w2k-space-1: 0.25rem;
+  --w2k-space-2: 0.5rem;
+  --w2k-space-3: 0.75rem;
+  --w2k-space-4: 1rem;
+  --w2k-space-6: 1.5rem;
+  --w2k-space-8: 2rem;
+  --w2k-radius-sm: 6px;
+  --w2k-radius-md: 10px;
+  --w2k-radius-lg: 16px;
+  --w2k-shadow-sm: 0 1px 2px rgb(15 23 42 / 0.08);
+  --w2k-shadow-md: 0 4px 12px rgb(15 23 42 / 0.12);
+  --w2k-focus: 0 0 0 3px rgb(67 56 202 / 0.45);
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --w2k-primary: #a5b4fc;
+    --w2k-primary-hover: #c7d2fe;
+    --w2k-primary-tint: #1e1b4b;
+    --w2k-accent: #5eead4;
+    --w2k-accent-tint: #042f2e;
+    --w2k-on-primary: #0b1020;
+    --w2k-bg: #0b1020;
+    --w2k-surface: #131a2e;
+    --w2k-border: #334155;
+    --w2k-text: #e2e8f0;
+    --w2k-text-muted: #94a3b8;
+    --w2k-success: #4ade80;
+    --w2k-warning: #fbbf24;
+    --w2k-danger: #f87171;
+    --w2k-info: #93c5fd;
+    --w2k-shadow-sm: 0 1px 2px rgb(0 0 0 / 0.5);
+    --w2k-shadow-md: 0 4px 12px rgb(0 0 0 / 0.6);
+    --w2k-focus: 0 0 0 3px rgb(165 180 252 / 0.55);
+  }
+}
+
+:root[data-theme="dark"] {
+  --w2k-primary: #a5b4fc;
+  --w2k-primary-hover: #c7d2fe;
+  --w2k-primary-tint: #1e1b4b;
+  --w2k-accent: #5eead4;
+  --w2k-accent-tint: #042f2e;
+  --w2k-on-primary: #0b1020;
+  --w2k-bg: #0b1020;
+  --w2k-surface: #131a2e;
+  --w2k-border: #334155;
+  --w2k-text: #e2e8f0;
+  --w2k-text-muted: #94a3b8;
+  --w2k-success: #4ade80;
+  --w2k-warning: #fbbf24;
+  --w2k-danger: #f87171;
+  --w2k-info: #93c5fd;
+  --w2k-shadow-sm: 0 1px 2px rgb(0 0 0 / 0.5);
+  --w2k-shadow-md: 0 4px 12px rgb(0 0 0 / 0.6);
+  --w2k-focus: 0 0 0 3px rgb(165 180 252 / 0.55);
+}
+
+/* Niveaux de score de matching : toujours accompagnés d'une icône et d'un libellé */
+.w2k-score--high { color: var(--w2k-success); }   /* >= 80 */
+.w2k-score--mid  { color: var(--w2k-warning); }   /* 60 à 79 */
+.w2k-score--low  { color: var(--w2k-danger); }    /* < 60 : sous le seuil d'envoi */
+
+:focus-visible { outline: none; box-shadow: var(--w2k-focus); }

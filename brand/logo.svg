@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 280 64" role="img" aria-label="Work 2000">
+  <style>.t{fill:#0F172A}.n{fill:#4338CA}@media (prefers-color-scheme:dark){.t{fill:#E2E8F0}.n{fill:#A5B4FC}}</style>
+  <rect width="64" height="64" rx="14" fill="#4338CA"/>
+  <path d="M13 20 L22.5 46 L32 28 L41.5 46 L51 20" fill="none" stroke="#FFFFFF" stroke-width="5.5" stroke-linecap="round" stroke-linejoin="round"/>
+  <circle cx="51" cy="14" r="5" fill="#5EEAD4"/>
+  <text x="80" y="43" font-family="Inter, system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="30" font-weight="700" class="t">Work <tspan class="n">2000</tspan></text>
+</svg>
