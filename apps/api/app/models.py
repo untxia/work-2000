@@ -1,0 +1,235 @@
+"""Modèles SQLAlchemy de Work 2000 (voir docs/MCD.md et docs/MLD.md)."""
+
+from datetime import datetime
+from typing import Optional
+
+from sqlalchemy import (
+    Boolean,
+    CheckConstraint,
+    DateTime,
+    Float,
+    ForeignKey,
+    Index,
+    Integer,
+    String,
+    Text,
+    UniqueConstraint,
+    func,
+)
+from sqlalchemy.orm import Mapped, mapped_column, relationship
+
+from app.database import Base
+
+CANAUX = ("email", "sms", "whatsapp")
+STATUTS_ENVOI = ("en_attente", "envoye", "lu", "accepte", "rejete")
+
+
+class Competence(Base):
+    __tablename__ = "competence"
+
+    id_competence: Mapped[int] = mapped_column(primary_key=True)
+    nom: Mapped[str] = mapped_column(String(120), unique=True)
+    description: Mapped[Optional[str]] = mapped_column(Text)
+
+
+class Candidat(Base):
+    __tablename__ = "candidat"
+    __table_args__ = (
+        Index("ix_candidat_localisation_exp", "localisation", "experience_annees"),
+    )
+
+    id_candidat: Mapped[int] = mapped_column(primary_key=True)
+    prenom: Mapped[str] = mapped_column(String(100))
+    nom: Mapped[str] = mapped_column(String(100))
+    email: Mapped[str] = mapped_column(String(254), unique=True)
+    telephone: Mapped[Optional[str]] = mapped_column(String(30))
+    localisation: Mapped[str] = mapped_column(String(120))
+    statut_disponibilite: Mapped[str] = mapped_column(String(50), default="indisponible")
+    experience_annees: Mapped[Optional[int]] = mapped_column(Integer)
+    metier: Mapped[Optional[str]] = mapped_column(String(120))
+    titre_poste: Mapped[Optional[str]] = mapped_column(String(120))
+    code_rome: Mapped[Optional[str]] = mapped_column(String(5))
+    consentement_envoi: Mapped[bool] = mapped_column(Boolean, default=False)
+    date_consentement: Mapped[Optional[datetime]] = mapped_column(DateTime)
+    cree_le: Mapped[datetime] = mapped_column(DateTime, server_default=func.now())
+    supprime_le: Mapped[Optional[datetime]] = mapped_column(DateTime)  # droit à l'oubli (soft delete)
+
+    competences: Mapped[list["CandidatCompetence"]] = relationship(
+        back_populates="candidat", cascade="all, delete-orphan"
+    )
+    interdictions: Mapped[list["Interdiction"]] = relationship(
+        back_populates="candidat", cascade="all, delete-orphan"
+    )
+    envois: Mapped[list["EnvoiProfil"]] = relationship(back_populates="candidat")
+
+
+class CandidatCompetence(Base):
+    __tablename__ = "candidat_competence"
+
+    id_candidat: Mapped[int] = mapped_column(
+        ForeignKey("candidat.id_candidat", ondelete="CASCADE"), primary_key=True
+    )
+    id_competence: Mapped[int] = mapped_column(
+        ForeignKey("competence.id_competence", ondelete="CASCADE"), primary_key=True
+    )
+
+    candidat: Mapped[Candidat] = relationship(back_populates="competences")
+    competence: Mapped[Competence] = relationship()
+
+
+class PerimetreRecherche(Base):
+    __tablename__ = "perimetre_recherche"
+
+    id_perimetre: Mapped[int] = mapped_column(primary_key=True)
+    metier: Mapped[Optional[str]] = mapped_column(String(120))
+    code_rome: Mapped[Optional[str]] = mapped_column(String(5))
+    localisation: Mapped[str] = mapped_column(String(120))
+    rayon_km: Mapped[Optional[int]] = mapped_column(Integer)
+    experience_min: Mapped[Optional[int]] = mapped_column(Integer)
+    experience_max: Mapped[Optional[int]] = mapped_column(Integer)
+    description: Mapped[Optional[str]] = mapped_column(Text)
+    cree_le: Mapped[datetime] = mapped_column(DateTime, server_default=func.now())
+
+    competences: Mapped[list["PerimetreCompetence"]] = relationship(
+        back_populates="perimetre", cascade="all, delete-orphan"
+    )
+    matchings: Mapped[list["Matching"]] = relationship(
+        back_populates="perimetre", cascade="all, delete-orphan"
+    )
+
+
+class PerimetreCompetence(Base):
+    __tablename__ = "perimetre_competence"
+
+    id_perimetre: Mapped[int] = mapped_column(
+        ForeignKey("perimetre_recherche.id_perimetre", ondelete="CASCADE"), primary_key=True
+    )
+    id_competence: Mapped[int] = mapped_column(
+        ForeignKey("competence.id_competence", ondelete="CASCADE"), primary_key=True
+    )
+    obligatoire: Mapped[bool] = mapped_column(Boolean, default=False)
+
+    perimetre: Mapped[PerimetreRecherche] = relationship(back_populates="competences")
+    competence: Mapped[Competence] = relationship()
+
+
+class Matching(Base):
+    __tablename__ = "matching"
+    __table_args__ = (
+        UniqueConstraint("id_candidat", "id_perimetre", name="uq_matching_candidat_perimetre"),
+        CheckConstraint("score >= 0 AND score <= 100", name="ck_matching_score"),
+        Index("ix_matching_perimetre_score", "id_perimetre", "score"),
+    )
+
+    id_matching: Mapped[int] = mapped_column(primary_key=True)
+    id_candidat: Mapped[int] = mapped_column(ForeignKey("candidat.id_candidat", ondelete="CASCADE"))
+    id_perimetre: Mapped[int] = mapped_column(
+        ForeignKey("perimetre_recherche.id_perimetre", ondelete="CASCADE")
+    )
+    score: Mapped[float] = mapped_column(Float)
+    date_matching: Mapped[datetime] = mapped_column(DateTime, server_default=func.now())
+
+    perimetre: Mapped[PerimetreRecherche] = relationship(back_populates="matchings")
+    criteres: Mapped[list["MatchingCritere"]] = relationship(
+        back_populates="matching", cascade="all, delete-orphan"
+    )
+
+
+class MatchingCritere(Base):
+    __tablename__ = "matching_critere"
+    __table_args__ = (
+        UniqueConstraint("id_matching", "nom_critere", name="uq_critere_matching_nom"),
+    )
+
+    id_critere: Mapped[int] = mapped_column(primary_key=True)
+    id_matching: Mapped[int] = mapped_column(ForeignKey("matching.id_matching", ondelete="CASCADE"))
+    nom_critere: Mapped[str] = mapped_column(String(50))
+    poids: Mapped[int] = mapped_column(Integer)
+    score_obtenu: Mapped[float] = mapped_column(Float)
+    commentaire: Mapped[Optional[str]] = mapped_column(Text)
+
+    matching: Mapped[Matching] = relationship(back_populates="criteres")
+
+
+class EntrepriseUtilisatrice(Base):
+    __tablename__ = "entreprise_utilisatrice"
+
+    id_entreprise: Mapped[int] = mapped_column(primary_key=True)
+    nom: Mapped[str] = mapped_column(String(150))
+    secteur: Mapped[Optional[str]] = mapped_column(String(120))
+    localisation: Mapped[Optional[str]] = mapped_column(String(120))
+    adresse: Mapped[Optional[str]] = mapped_column(String(255))
+    email_contact: Mapped[str] = mapped_column(String(254))
+    accepte_profils: Mapped[bool] = mapped_column(Boolean, default=True)
+    motif_refus: Mapped[Optional[str]] = mapped_column(Text)
+    cree_le: Mapped[datetime] = mapped_column(DateTime, server_default=func.now())
+
+    interdictions: Mapped[list["Interdiction"]] = relationship(back_populates="entreprise")
+    envois: Mapped[list["EnvoiProfil"]] = relationship(back_populates="entreprise")
+
+
+class Interdiction(Base):
+    __tablename__ = "interdiction"
+    __table_args__ = (
+        UniqueConstraint("id_candidat", "id_entreprise", name="uq_interdiction_candidat_entreprise"),
+    )
+
+    id_interdiction: Mapped[int] = mapped_column(primary_key=True)
+    id_candidat: Mapped[int] = mapped_column(ForeignKey("candidat.id_candidat", ondelete="CASCADE"))
+    id_entreprise: Mapped[int] = mapped_column(
+        ForeignKey("entreprise_utilisatrice.id_entreprise", ondelete="CASCADE")
+    )
+    raison: Mapped[Optional[str]] = mapped_column(Text)
+    date_creation: Mapped[datetime] = mapped_column(DateTime, server_default=func.now())
+
+    candidat: Mapped[Candidat] = relationship(back_populates="interdictions")
+    entreprise: Mapped[EntrepriseUtilisatrice] = relationship(back_populates="interdictions")
+
+
+class EnvoiProfil(Base):
+    __tablename__ = "envoi_profil"
+    __table_args__ = (
+        UniqueConstraint(
+            "id_candidat", "id_entreprise", "id_perimetre", name="uq_envoi_candidat_entreprise_perimetre"
+        ),
+        CheckConstraint("canal IN ('email','sms','whatsapp')", name="ck_envoi_canal"),
+        CheckConstraint(
+            "statut IN ('en_attente','envoye','lu','accepte','rejete')", name="ck_envoi_statut"
+        ),
+        Index("ix_envoi_candidat_entreprise", "id_candidat", "id_entreprise"),
+    )
+
+    id_envoi: Mapped[int] = mapped_column(primary_key=True)
+    id_candidat: Mapped[int] = mapped_column(ForeignKey("candidat.id_candidat"))
+    id_entreprise: Mapped[int] = mapped_column(ForeignKey("entreprise_utilisatrice.id_entreprise"))
+    id_perimetre: Mapped[Optional[int]] = mapped_column(
+        ForeignKey("perimetre_recherche.id_perimetre", ondelete="SET NULL")
+    )
+    canal: Mapped[str] = mapped_column(String(20), default="email")
+    statut: Mapped[str] = mapped_column(String(20), default="en_attente")
+    score: Mapped[Optional[float]] = mapped_column(Float)
+    date_envoi: Mapped[datetime] = mapped_column(DateTime, server_default=func.now())
+    log_rgpd: Mapped[Optional[str]] = mapped_column(Text)
+
+    candidat: Mapped[Candidat] = relationship(back_populates="envois")
+    entreprise: Mapped[EntrepriseUtilisatrice] = relationship(back_populates="envois")
+    messages: Mapped[list["Message"]] = relationship(
+        back_populates="envoi", cascade="all, delete-orphan"
+    )
+
+
+class Message(Base):
+    __tablename__ = "message"
+    __table_args__ = (
+        CheckConstraint("canal IN ('email','sms','whatsapp')", name="ck_message_canal"),
+    )
+
+    id_message: Mapped[int] = mapped_column(primary_key=True)
+    id_envoi: Mapped[int] = mapped_column(ForeignKey("envoi_profil.id_envoi", ondelete="CASCADE"))
+    template_id: Mapped[Optional[str]] = mapped_column(String(50))  # NULL = texte libre
+    canal: Mapped[str] = mapped_column(String(20))
+    contenu: Mapped[str] = mapped_column(Text)
+    statut: Mapped[str] = mapped_column(String(20), default="en_attente")
+    date_envoi: Mapped[datetime] = mapped_column(DateTime, server_default=func.now())
+
+    envoi: Mapped[EnvoiProfil] = relationship(back_populates="messages")

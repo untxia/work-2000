@@ -1,0 +1,135 @@
+"""Envois de profils (PAI) — Phase 4.
+
+Un envoi n'est créé que si : candidat actif et consentant, aucun blocage
+(interdiction, refus d'entreprise, doublon) et score >= seuil. Chaque envoi
+garde une trace RGPD (qui, quoi, quand, pourquoi).
+"""
+
+from datetime import datetime
+from typing import Literal, Optional
+
+from fastapi import APIRouter, Depends, HTTPException, Query
+from pydantic import BaseModel, ConfigDict
+from sqlalchemy.orm import Session
+
+from app import matching_ia
+from app import models as m
+from app.config import settings
+from app.database import get_db
+from app.services import messagerie, templates
+
+router = APIRouter(prefix="/envois-profil", tags=["envois"])
+
+Canal = Literal["email", "sms", "whatsapp"]
+Statut = Literal["en_attente", "envoye", "lu", "accepte", "rejete"]
+
+
+class EnvoiCreate(BaseModel):
+    id_candidat: int
+    id_entreprise: int
+    id_perimetre: int
+    canal: Canal = "email"
+
+
+class EnvoiUpdate(BaseModel):
+    statut: Statut
+
+
+class EnvoiOut(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+    id_envoi: int
+    id_candidat: int
+    id_entreprise: int
+    id_perimetre: Optional[int]
+    canal: str
+    statut: str
+    score: Optional[float]
+    date_envoi: datetime
+    log_rgpd: Optional[str]
+
+
+def _trouver(db: Session, modele, id_, nom: str):
+    obj = db.get(modele, id_)
+    if not obj or getattr(obj, "supprime_le", None):
+        raise HTTPException(status_code=404, detail=f"{nom} non trouvé(e)")
+    return obj
+
+
+@router.post("/", response_model=EnvoiOut, status_code=201)
+def creer_envoi(body: EnvoiCreate, db: Session = Depends(get_db)):
+    candidat = _trouver(db, m.Candidat, body.id_candidat, "Candidat")
+    entreprise = _trouver(db, m.EntrepriseUtilisatrice, body.id_entreprise, "Entreprise")
+    perimetre = _trouver(db, m.PerimetreRecherche, body.id_perimetre, "Périmètre")
+
+    if not candidat.consentement_envoi:
+        raise HTTPException(status_code=403, detail="Le candidat n'a pas donné son consentement")
+
+    raisons = matching_ia.raisons_blocage(db, candidat, entreprise, perimetre)
+    if raisons:
+        raise HTTPException(status_code=409, detail=" ; ".join(raisons))
+
+    score = matching_ia.calcul_score_candidat(db, candidat, perimetre).score
+    if score < settings.seuil_envoi:
+        raise HTTPException(
+            status_code=422,
+            detail=f"Score insuffisant: {score:.1f} < seuil {settings.seuil_envoi:.0f}",
+        )
+
+    envoi = m.EnvoiProfil(
+        id_candidat=candidat.id_candidat,
+        id_entreprise=entreprise.id_entreprise,
+        id_perimetre=perimetre.id_perimetre,
+        canal=body.canal,
+        score=round(score, 1),
+        log_rgpd=(
+            f"{datetime.now().isoformat(timespec='seconds')} envoi du candidat "
+            f"#{candidat.id_candidat} à l'entreprise #{entreprise.id_entreprise} "
+            f"(périmètre #{perimetre.id_perimetre}, score {score:.1f}, canal {body.canal}); "
+            f"consentement du {candidat.date_consentement}"
+        ),
+    )
+    db.add(envoi)
+    db.flush()
+
+    contenu = templates.rendre(
+        "notification_entreprise",
+        nom_candidat=f"{candidat.prenom} {candidat.nom}",
+        metier=candidat.metier or perimetre.metier or "N/A",
+        experience=candidat.experience_annees if candidat.experience_annees is not None else "N/A",
+        score=round(score),
+    )
+    messagerie.enregistrer_message(db, envoi, body.canal, contenu, "notification_entreprise")
+    db.commit()
+    return envoi
+
+
+@router.get("/", response_model=list[EnvoiOut])
+def lister_envois(
+    skip: int = Query(0, ge=0),
+    limit: int = Query(20, ge=1, le=100),
+    statut: Optional[Statut] = None,
+    db: Session = Depends(get_db),
+):
+    q = db.query(m.EnvoiProfil)
+    if statut:
+        q = q.filter(m.EnvoiProfil.statut == statut)
+    return q.order_by(m.EnvoiProfil.id_envoi.desc()).offset(skip).limit(limit).all()
+
+
+@router.get("/{id_envoi}", response_model=EnvoiOut)
+def obtenir_envoi(id_envoi: int, db: Session = Depends(get_db)):
+    envoi = db.get(m.EnvoiProfil, id_envoi)
+    if not envoi:
+        raise HTTPException(status_code=404, detail="Envoi non trouvé")
+    return envoi
+
+
+@router.patch("/{id_envoi}", response_model=EnvoiOut)
+def modifier_statut_envoi(id_envoi: int, body: EnvoiUpdate, db: Session = Depends(get_db)):
+    envoi = obtenir_envoi(id_envoi, db)
+    envoi.statut = body.statut
+    envoi.log_rgpd = (envoi.log_rgpd or "") + (
+        f"\n{datetime.now().isoformat(timespec='seconds')} statut -> {body.statut}"
+    )
+    db.commit()
+    return envoi

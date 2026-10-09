@@ -18,9 +18,10 @@ Blocages critiques:
 """
 
 from dataclasses import dataclass, field
-from typing import Optional, List, Tuple, Dict, Any
-from sqlalchemy.orm import Session
 from datetime import datetime
+from typing import Any, Dict, List, Tuple
+
+from sqlalchemy.orm import Session
 
 from app import models as m
 
@@ -272,7 +273,7 @@ def lister_candidats_matching(
         Liste de tuples (candidat, score)
     """
     # Récupérer tous les candidats
-    candidats = db.query(m.Candidat).all()
+    candidats = db.query(m.Candidat).filter(m.Candidat.supprime_le.is_(None)).all()
 
     # Calculer scores
     resultats = []
@@ -297,7 +298,7 @@ def actualiser_matchings(db: Session, perimetre: m.PerimetreRecherche) -> int:
     Returns:
         Nombre de matchings créés/mis à jour
     """
-    candidats = db.query(m.Candidat).all()
+    candidats = db.query(m.Candidat).filter(m.Candidat.supprime_le.is_(None)).all()
     count = 0
 
     for candidat in candidats:
@@ -316,32 +317,51 @@ def actualiser_matchings(db: Session, perimetre: m.PerimetreRecherche) -> int:
                 score=score_obj.score
             )
             db.add(matching)
+            db.flush()  # obtient id_matching avant de persister les critères
         else:
             matching.score = score_obj.score
             matching.date_matching = datetime.now()
 
-        # Persister critères détaillés
+        # Persister critères détaillés (créés ou mis à jour)
+        existants = {c.nom_critere: c for c in matching.criteres}
         for nom_critere, details in score_obj.criteres.items():
-            critere = db.query(m.MatchingCritere).filter(
-                m.MatchingCritere.id_matching == matching.id_matching,
-                m.MatchingCritere.nom_critere == nom_critere
-            ).first() if hasattr(matching, 'id_matching') else None
-
-            if not critere:
-                critere = m.MatchingCritere(
-                    nom_critere=nom_critere,
-                    poids=details['poids'],
-                    score_obtenu=details['obtenu'],
-                    commentaire=details['commentaire']
-                )
-                if hasattr(matching, 'id_matching'):
-                    critere.id_matching = matching.id_matching
-                    db.add(critere)
+            critere = existants.get(nom_critere)
+            if critere is None:
+                critere = m.MatchingCritere(id_matching=matching.id_matching, nom_critere=nom_critere)
+                db.add(critere)
+            critere.poids = details['poids']
+            critere.score_obtenu = details['obtenu']
+            critere.commentaire = details['commentaire']
 
         count += 1
 
     db.commit()
     return count
+
+
+def raisons_blocage(
+    db: Session,
+    candidat: m.Candidat,
+    entreprise: m.EntrepriseUtilisatrice,
+    perimetre: m.PerimetreRecherche
+) -> List[str]:
+    """Liste les raisons pour lesquelles l'envoi d'un profil est bloqué (vide = autorisé)."""
+    raisons = []
+
+    if any(i.id_entreprise == entreprise.id_entreprise for i in candidat.interdictions):
+        raisons.append("Candidat interdit chez cette entreprise")
+
+    if not entreprise.accepte_profils:
+        raisons.append("L'entreprise refuse les profils")
+
+    doublon = db.query(m.EnvoiProfil).filter(
+        m.EnvoiProfil.id_candidat == candidat.id_candidat,
+        m.EnvoiProfil.id_entreprise == entreprise.id_entreprise
+    ).first()
+    if doublon:
+        raisons.append("Profil déjà envoyé à cette entreprise")
+
+    return raisons
 
 
 def scorer_entreprise_pour_pai(
@@ -353,38 +373,10 @@ def scorer_entreprise_pour_pai(
     """
     Valide l'envoi d'un profil à une entreprise pour une PAI (Proposition d'Action Itinérante).
 
-    Vérifie les blocages:
-    - Candidat interdit chez cette entreprise → False
-    - Entreprise refuse les profils → False
-    - Profil déjà envoyé (doublon) → False
-    - Sinon → True
-
-    Args:
-        db: Session SQLAlchemy
-        candidat: Candidat à envoyer
-        entreprise: Entreprise cible
-        perimetre: Périmètre d'origine
+    Bloque si le candidat est interdit chez l'entreprise, si l'entreprise refuse
+    les profils, ou si le profil a déjà été envoyé (doublon).
 
     Returns:
         True si l'envoi est autorisé, False sinon
     """
-    # Vérifier interdictions
-    if hasattr(candidat, 'interdictions') and candidat.interdictions:
-        for inter in candidat.interdictions:
-            if inter.id_entreprise == entreprise.id_entreprise:
-                return False
-
-    # Vérifier si entreprise refuse les profils
-    if hasattr(entreprise, 'accepte_profils') and not entreprise.accepte_profils:
-        return False
-
-    # Vérifier les doublons (profil déjà envoyé)
-    doublon = db.query(m.EnvoiProfil).filter(
-        m.EnvoiProfil.id_candidat == candidat.id_candidat,
-        m.EnvoiProfil.id_entreprise == entreprise.id_entreprise
-    ).first()
-
-    if doublon:
-        return False
-
-    return True
+    return not raisons_blocage(db, candidat, entreprise, perimetre)

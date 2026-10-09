@@ -8,19 +8,22 @@ Un périmètre définit les critères de recherche pour trouver des candidats:
 - Compétences obligatoires/optionnelles
 """
 
-from fastapi import APIRouter, HTTPException, Depends, Query
-from sqlalchemy.orm import Session
+import logging
 from typing import Optional
 
+from fastapi import APIRouter, Depends, HTTPException, Query
+from pydantic import BaseModel
+from sqlalchemy.orm import Session
+
+from app import matching_ia
 from app import models as m
 from app.database import get_db
-from app import matching_ia
+
+logger = logging.getLogger(__name__)
 
 # ============================================================
 # SCHEMAS PYDANTIC
 # ============================================================
-
-from pydantic import BaseModel
 
 
 class PerimetreCompetenceSchema(BaseModel):
@@ -368,7 +371,9 @@ def recalculer_scores(
             "message": f"Scores recalculés pour {count} candidats"
         }
     except Exception as e:
+        db.rollback()
+        logger.exception("Échec du recalcul des scores du périmètre %s", id_perimetre)
         raise HTTPException(
             status_code=500,
-            detail=f"Erreur lors du recalcul: {str(e)}"
-        )
+            detail="Erreur lors du recalcul des scores"
+        ) from e
