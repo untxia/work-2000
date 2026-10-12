@@ -13,6 +13,8 @@ export interface Obligation {
   statut: StatutObligation
   echeance: string
   delai: DelaiObligation
+  /** Mission validée moins de 48 h avant son début : à traiter tout de suite. */
+  derniere_minute: boolean
   valide_le: string | null
   valide_par: string | null
   transmis_le: string | null

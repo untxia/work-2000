@@ -26,8 +26,38 @@ Journal de ce qui est fait, décidé et reste à faire. **Règle de tenue :** à
 - Un message peut-il partir sur plusieurs canaux à la fois, ou toujours sur un seul (aujourd'hui : un seul) ?
 - Quel fournisseur pour les SMS et WhatsApp (par exemple Twilio) ?
 - Que « délègue » exactement Tempo à l'agent ?
+- Mission de dernière minute : faut-il aussi générer les documents (DPAE, contrat) tout de suite, et sous quel délai ?
 - Signification précise de **F11** (terme des RH de la société).
 - Durée de conservation des envois après suppression d'un candidat.
+
+---
+
+## 2026-10-12 — Schéma fonctionnel, version 2 : annonce, absence, dernière minute
+
+**Demande** : intégrer la nouvelle version du schéma (PDF remplacé dans `docs/`).
+
+**Ce qui a changé dans le schéma**
+- L'agent « crée des annonces et envoie après clic de validation » (nouvelle flèche vers la messagerie).
+- Le lien agent ↔ planning (« F11 direct ») est à double sens.
+- Une mission de dernière minute envoie directement vers DPAE et contrats.
+- Nouvelle question : générer DPAE et contrat tout de suite depuis le planning, avec clic de validation ?
+
+**Fait**
+- **Annonce** : « Préparer l'annonce » crée un message par intérimaire proposable (modèle `annonce_mission`), à valider dans Messages ; pas d'annonce en double ; messages rattachés à la mission.
+- **Absence** : « Signaler une absence » libère le créneau, annule les formalités non transmises et fait proposer un remplaçant par l'agent, à valider ; l'absent n'est pas reproposé.
+- **Dernière minute** : formalités créées à la validation (donc tout de suite), badge « dernière minute » quand la mission commence dans moins de 48 h.
+- Migration `0008`, 115 tests API et 57 tests web.
+
+**Décisions**
+- La question 4 du schéma est traitée par le comportement existant : les formalités se créent dès la validation de l'affectation, avec clic de validation humain. À confirmer ; les documents ne sont toujours pas générés.
+- L'absence est saisie à la main : F11 n'étant pas défini, aucun lien avec le système des RH n'est supposé.
+
+**Limites**
+- L'annonce passe par la messagerie : seuls les mails peuvent partir tant qu'un fournisseur SMS et WhatsApp n'est pas choisi.
+- Les réponses « intéressé » ne sont pas suivies ; pas de publication sur un site d'offres.
+- L'agent ne réagit pas seul à une absence : il faut la signaler.
+
+**Commits** : ce lot.
 
 ---
 

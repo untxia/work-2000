@@ -84,11 +84,13 @@ def creer_message(
     canal: str | None = None,
     modele: str | None = None,
     id_envoi: int | None = None,
+    id_mission: int | None = None,
 ) -> m.Message:
     """Prépare un message à valider. Le canal par défaut est le canal habituel du destinataire, sinon le mail."""
     destinataire = charger_destinataire(db, destinataire_type, destinataire_id)
     message = m.Message(
         id_envoi=id_envoi,
+        id_mission=id_mission,
         destinataire_type=destinataire_type,
         destinataire_id=destinataire_id,
         template_id=modele,

@@ -93,6 +93,7 @@ class AffectationOut(BaseModel):
     origine: str
     valide_le: Optional[datetime]
     motif: Optional[str] = None
+    motif_absence: Optional[str] = None
     interimaire_nom: str = ""
     mission_metier: str = ""
     mission_debut: Optional[datetime] = None
@@ -104,6 +105,28 @@ class AffectationOut(BaseModel):
 class PropositionsAutomatiques(BaseModel):
     #: Nombre maximal de propositions ; par défaut, autant que de postes à pourvoir.
     nombre: Optional[int] = Field(default=None, ge=1, le=50)
+
+
+class AnnonceIn(BaseModel):
+    #: Nombre maximal de personnes à annoncer (les mieux classées d'abord).
+    nombre: int = Field(default=20, ge=1, le=100)
+
+
+class AnnonceOut(BaseModel):
+    #: Identifiants des messages préparés, à valider dans l'écran Messages.
+    ids_messages: list[int]
+    nombre: int
+
+
+class AbsenceIn(BaseModel):
+    motif: Optional[str] = None
+    #: Faire proposer un remplaçant par l'agent (à valider).
+    remplacer: bool = True
+
+
+class AbsenceOut(BaseModel):
+    absente: "AffectationOut"
+    remplacement: Optional["AffectationOut"] = None
 
 
 class DisponibleOut(BaseModel):
@@ -277,6 +300,15 @@ def proposer_automatiquement(
     return [_affectation_out(a) for a in creees]
 
 
+@router.post("/{id_mission}/annonce", response_model=AnnonceOut, status_code=201)
+def preparer_annonce(id_mission: int, body: AnnonceIn | None = None, db: Session = Depends(get_db)):
+    """L'agent prépare l'annonce de la mission pour les intérimaires proposables ; envoi après validation."""
+    mission = _mission(db, id_mission)
+    messages = agent.preparer_annonce(db, mission, (body or AnnonceIn()).nombre)
+    db.commit()
+    return AnnonceOut(ids_messages=[x.id_message for x in messages], nombre=len(messages))
+
+
 @router.get("/{id_mission}/affectations", response_model=list[AffectationOut])
 def lister_affectations(id_mission: int, db: Session = Depends(get_db)):
     mission = _mission(db, id_mission)
@@ -369,6 +401,31 @@ def valider_affectation(id_affectation: int, db: Session = Depends(get_db)):
     obligations.creer_pour_affectation(db, a)
     db.commit()
     return _affectation_out(a)
+
+
+@affectations_router.post("/{id_affectation}/signaler-absence", response_model=AbsenceOut)
+def signaler_absence(id_affectation: int, body: AbsenceIn, db: Session = Depends(get_db)):
+    """Absence ou annulation d'un intérimaire : le créneau est libéré et l'agent propose un remplaçant.
+
+    Le remplaçant n'est que **proposé** : un humain le valide dans « À valider ».
+    """
+    a = _affectation(db, id_affectation)
+    if a.statut == "annule":
+        raise HTTPException(status_code=409, detail="Affectation déjà annulée")
+    a.statut = "annule"
+    a.motif_absence = (body.motif or "").strip() or "Absence signalée"
+    obligations.annuler_pour_affectation(a)
+    db.flush()
+
+    remplacement = None
+    if body.remplacer and a.mission.statut not in ("finie", "annulee"):
+        creees = agent.proposer(db, a.mission, nombre=1)
+        remplacement = creees[0] if creees else None
+    db.commit()
+    return AbsenceOut(
+        absente=_affectation_out(a),
+        remplacement=_affectation_out(remplacement) if remplacement else None,
+    )
 
 
 @affectations_router.post("/{id_affectation}/annuler", response_model=AffectationOut)

@@ -83,7 +83,8 @@ src/
 | Validation d'une affectation (chevauchement, postes) | `routers/missions.py`, `valider_affectation` |
 | Pièces requises d'un intérimaire | `services/dossier.py` |
 | Valeurs autorisées | `valeurs.py` |
-| Classement et propositions de l'agent | `services/agent.py` (points en tête de fichier ; `classer` est le point à remplacer pour un modèle de langage) |
+| Classement, propositions, annonces et remplacement de l'agent | `services/agent.py` (points en tête de fichier ; `classer` est le point à remplacer pour un modèle de langage) |
+| Absence d'un intérimaire | `routers/missions.py`, `signaler_absence` |
 | Échéances de la DPAE et des contrats, délais, validation | `services/obligations.py` (délais regroupés en tête de fichier) |
 | Droits (rôles), authentification, comptes | `security.py` (dépendances `authentifier`, `exiger_admin`), `services/comptes.py`, `routers/comptes.py` |
 | Anonymisation à la suppression (sur demande ou par échéance) | `services/rgpd.py` (`anonymiser_candidat`, `anonymiser_interimaire`) |

@@ -1,6 +1,6 @@
 # Schéma fonctionnel — Logiciel intérim avec agent IA
 
-Transcription du schéma « Logiciel intérim avec agent IA » (version du 12 octobre 2026, **à valider**), rapprochée de l'existant. Source : [schema_logiciel_interim_ia.pdf](schema_logiciel_interim_ia.pdf). Ce schéma sert de cible ; il est plus large que le Work 2000 actuel (sourcing et matching).
+Transcription du schéma « Logiciel intérim avec agent IA » (version 2 du 12 octobre 2026, **à valider** ; la première version est dans l'historique git), rapprochée de l'existant. Source : [schema_logiciel_interim_ia.pdf](schema_logiciel_interim_ia.pdf). Ce schéma sert de cible ; il est plus large que le Work 2000 actuel (sourcing et matching).
 
 ## Le schéma
 
@@ -19,11 +19,12 @@ flowchart TD
     ENV --> PLAN
     DISPO --> PLAN
     MISS --> PLAN
-    IA -- "F11 direct" --> PLAN["Planning intérimaires<br/>Missions, créneaux"]
+    IA <-- "F11 direct" --> PLAN["Planning intérimaires<br/>Missions, créneaux"]
     IA --> DPAE["DPAE et contrats<br/>Dans les délais légaux"]
+    PLAN -. "Mission de dernière minute" .-> DPAE
     DPAE --> VALID["Clic de validation<br/>Contrôle humain"]
     PLAN -- "Mission validée :<br/>messages préparés" --> JOB
-    IA --> JOB
+    IA -- "Création d'annonce auto<br/>et envois auto après clic validation" --> JOB
     subgraph JOB["Job board messagerie · vers client ou intérimaire"]
         direction LR
         MSG["Message<br/>Pré-rempli auto"] --> DEST["Destinataire<br/>Tous ou nommés"] --> CANAL["Canal<br/>SMS, WhatsApp, mail"] --> CLIC["Clic pour valider<br/>Puis envoi auto"]
@@ -49,7 +50,10 @@ Le schéma pose deux garde-fous: la **règle légale** (suppression 2 ans après
 | **Planning intérimaires (missions, créneaux)** | **Livré (API)** : missions, affectations proposées puis validées, détection des chevauchements, qui est dispo | Interface ; événements « mission ajoutée ou finie » à brancher sur l'agent IA |
 | **DPAE et contrats dans les délais** | **Suivi livré** : échéances calculées à la validation d'une affectation, alerte de retard, validation humaine puis transmission tracée | Documents non générés ni transmis ; données manquantes pour une vraie DPAE ; délais à confirmer ; jours fériés ignorés |
 | **Tempo** | Rien | Branchement à cadrer (voir [CAHIER_DES_CHARGES.md](CAHIER_DES_CHARGES.md), 5.3) |
-| **F11 (absence, annulation)** | Rien | Terme utilisé par les RH de la société ; sens exact à documenter (voir glossaire ci-dessous) |
+| **F11 (absence, annulation)** | **Traité sans le nom F11** : « Signaler une absence » libère le créneau, annule les formalités non transmises et fait proposer un remplaçant à valider | Définition exacte de F11 à écrire ; l'absence se saisit à la main (pas de lien direct avec le système des RH) |
+| **Création d'annonce auto et envois auto après clic** | **Livré** : « Préparer l'annonce » crée un message par personne proposable (modèle « annonce de mission »), à valider dans Messages ; pas d'annonce en double | Pas de publication sur un site d'offres ; pas de réponse « intéressé » suivie |
+| **Planning ↔ agent à double sens (F11 direct)** | **Livré** dans les deux sens : l'agent propose vers le planning, une absence ou une annulation revient vers l'agent qui propose un remplaçant | L'agent ne réagit pas seul : il faut déclencher |
+| **Mission de dernière minute** | **Livré** : formalités créées à la validation, badge « dernière minute » sous 48 h | Pas de génération des documents (question 9) |
 
 ## Points à confirmer
 
@@ -65,6 +69,7 @@ Les trois questions du schéma lui-même, plus celles que le rapprochement soul�
 | 6 | Ce schéma remplace-t-il Work 2000 ? | **Non.** Il sert à définir ce que fera exactement le logiciel en cours de création. CVLink est mis de côté et sera peut-être mis en place plus tard | Un seul produit, ou plusieurs applications branchées à Tempo |
 | 7 | « 2 ans après le dernier contact » : qu'est-ce qu'un contact (message, mission, appel) ? | **À voir plus tard** | Définit la date qui déclenche la suppression |
 | 8 | La suppression à 2 ans s'applique-t-elle aussi aux envois et aux messages déjà tracés ? | **À voir plus tard** | Conflit possible avec la conservation des preuves d'envoi (voir DICTIONNAIRE_DONNEES.md) |
+| 9 | **Mission de dernière minute** : DPAE et contrat générés tout de suite depuis le planning, avec clic de validation ? | **À confirmer.** Aujourd'hui les formalités sont créées dès la validation de l'affectation (donc tout de suite) et signalées « dernière minute » quand la mission commence dans moins de 48 h ; la validation humaine est maintenue. Les documents ne sont pas générés | Détermine si l'on génère aussi les documents et sous quel délai |
 
 ### Glossaire à compléter
 

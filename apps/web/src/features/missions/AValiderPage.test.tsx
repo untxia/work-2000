@@ -10,6 +10,7 @@ const proposition: Affectation = {
   debut: '2026-11-02T08:00:00', fin: '2026-11-06T17:00:00', statut: 'propose', origine: 'agent', valide_le: null,
   alertes: ['Donnée manquante : RIB', "Pièce expirée : pièce d'identité"],
   motif: "Proposé par l'agent (70 points) : habite Pau (+40) ; dossier complet (+30)",
+  motif_absence: null,
 }
 
 const json = (corps: unknown, statut = 200) =>

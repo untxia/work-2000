@@ -5,15 +5,17 @@ import {
   changerStatutMission,
   interimairesDisponibles,
   obtenirMission,
+  preparerAnnonce,
   proposerAffectation,
   proposerAutomatiquement,
 } from '../../api/missions'
-import type { StatutMission } from '../../api/types'
+import type { Affectation, StatutMission } from '../../api/types'
 import { AffectationBadge } from '../../components/AffectationBadge'
 import { ErrorBanner } from '../../components/ErrorBanner'
 import { useAsync } from '../../hooks/useAsync'
 import { formatPeriode } from '../../lib/format'
 import { LIBELLES_ORIGINE, LIBELLES_STATUT_MISSION, TRANSITIONS_MISSION } from '../../lib/libelles'
+import { AbsenceDialog } from './AbsenceDialog'
 import { useActionsAffectation } from './useActionsAffectation'
 
 const ACTION_STATUT: Record<StatutMission, string> = {
@@ -30,6 +32,8 @@ export function MissionDetailPage() {
   const affectations = useAsync(() => affectationsDeMission(id), [id])
   const disponibles = useAsync(() => interimairesDisponibles(id), [id])
   const [erreurAction, setErreurAction] = useState<Error>()
+  const [absence, setAbsence] = useState<Affectation>()
+  const [info, setInfo] = useState<string>()
 
   const toutRecharger = () => {
     mission.reload()
@@ -81,6 +85,11 @@ export function MissionDetailPage() {
       {erreurAction && <ErrorBanner error={erreurAction} />}
       {actions.erreur && <ErrorBanner error={actions.erreur} />}
       {actions.message && <div className="info">{actions.message}</div>}
+      {info && (
+        <div className="info">
+          {info} <Link to="/messages">Voir les messages</Link>
+        </div>
+      )}
 
       <section className="card" aria-labelledby="titre-mission">
         <h2 id="titre-mission">Mission</h2>
@@ -138,9 +147,14 @@ export function MissionDetailPage() {
                       </>
                     )}
                     {a.statut === 'valide' && (
-                      <button type="button" className="btn secondaire petit" onClick={() => actions.annuler(a)}>
-                        Annuler
-                      </button>
+                      <>
+                        <button type="button" className="btn secondaire petit" onClick={() => actions.annuler(a)}>
+                          Annuler
+                        </button>{' '}
+                        <button type="button" className="btn secondaire petit" onClick={() => setAbsence(a)}>
+                          Absence
+                        </button>
+                      </>
                     )}
                   </td>
                 </tr>
@@ -156,14 +170,32 @@ export function MissionDetailPage() {
             <h2 id="titre-dispo" style={{ margin: 0 }}>
               Disponibles pour cette mission
             </h2>
-            <button
-              type="button"
-              className="btn"
-              onClick={() => agir(() => proposerAutomatiquement(id))}
-              disabled={validees >= m.nombre_postes}
-            >
-              Faire proposer par l'agent
-            </button>
+            <div className="actions">
+              <button
+                type="button"
+                className="btn secondaire"
+                onClick={() =>
+                  agir(async () => {
+                    const { nombre } = await preparerAnnonce(id)
+                    setInfo(
+                      nombre === 0
+                        ? "Personne de nouveau à annoncer pour cette mission."
+                        : `${nombre} annonce${nombre > 1 ? 's' : ''} préparée${nombre > 1 ? 's' : ''} : à valider dans Messages avant envoi.`,
+                    )
+                  })
+                }
+              >
+                Préparer l'annonce
+              </button>
+              <button
+                type="button"
+                className="btn"
+                onClick={() => agir(() => proposerAutomatiquement(id))}
+                disabled={validees >= m.nombre_postes}
+              >
+                Faire proposer par l'agent
+              </button>
+            </div>
           </div>
           <p className="small muted">
             Intérimaires sans créneau validé qui chevauche la mission. Proposer ne réserve pas : seule la validation
@@ -221,6 +253,22 @@ export function MissionDetailPage() {
             </table>
           )}
         </section>
+      )}
+
+      {absence && (
+        <AbsenceDialog
+          affectation={absence}
+          onFermer={() => setAbsence(undefined)}
+          onFait={(resultat) => {
+            setAbsence(undefined)
+            setInfo(
+              resultat.remplacement
+                ? `${resultat.absente.interimaire_nom} est signalé(e) absent(e). Remplaçant proposé : ${resultat.remplacement.interimaire_nom} (à valider dans « À valider »).`
+                : `${resultat.absente.interimaire_nom} est signalé(e) absent(e). Aucun remplaçant proposé.`,
+            )
+            toutRecharger()
+          }}
+        />
       )}
     </>
   )

@@ -7,8 +7,8 @@ import { ObligationsPage } from './ObligationsPage'
 const obligation = (surcharge: Partial<Obligation> = {}): Obligation => ({
   id_obligation: 4, id_affectation: 2, id_mission: 9, type_obligation: 'dpae', libelle: 'DPAE',
   description: "Déclaration préalable à l'embauche, avant le début de la mission", statut: 'a_faire',
-  echeance: '2026-11-02T08:00:00', delai: 'bientot', valide_le: null, valide_par: null, transmis_le: null,
-  reference: null, interimaire_nom: 'Marc Lacaze', entreprise_nom: 'Boucherie Lafont', mission_metier: 'Boucher',
+  echeance: '2026-11-02T08:00:00', delai: 'bientot', derniere_minute: false, valide_le: null, valide_par: null,
+  transmis_le: null, reference: null, interimaire_nom: 'Marc Lacaze', entreprise_nom: 'Boucherie Lafont', mission_metier: 'Boucher',
   mission_debut: '2026-11-02T08:00:00', ...surcharge,
 })
 
@@ -78,5 +78,26 @@ describe('ObligationsPage', () => {
     await vi.waitFor(() => expect(appels()).toContain('POST /api/obligations/4/transmettre'))
     const [, options] = vi.mocked(fetch).mock.calls.find(([, i]) => i?.method === 'POST')!
     expect(JSON.parse(String(options?.body))).toEqual({ reference: 'AR-2026-77' })
+  })
+})
+
+describe('ObligationsPage — dernière minute', () => {
+  beforeEach(() => vi.stubGlobal('fetch', vi.fn()))
+  afterEach(() => {
+    cleanup()
+    vi.unstubAllGlobals()
+  })
+
+  it('signale une mission de dernière minute à traiter tout de suite', async () => {
+    vi.mocked(fetch).mockReturnValue(json([obligation({ derniere_minute: true })]))
+    afficher()
+    expect(await screen.findByText('⚠ Dernière minute')).toBeTruthy()
+  })
+
+  it('ne signale rien pour une mission planifiée à l\'avance', async () => {
+    vi.mocked(fetch).mockReturnValue(json([obligation({ derniere_minute: false })]))
+    afficher()
+    await screen.findByText('DPAE')
+    expect(screen.queryByText('⚠ Dernière minute')).toBeNull()
   })
 })

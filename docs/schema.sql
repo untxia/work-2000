@@ -195,6 +195,7 @@ CREATE TABLE affectation (
 	origine VARCHAR(20) NOT NULL, 
 	valide_le TIMESTAMP WITHOUT TIME ZONE, 
 	motif TEXT, 
+	motif_absence TEXT, 
 	cree_le TIMESTAMP WITHOUT TIME ZONE DEFAULT now() NOT NULL, 
 	PRIMARY KEY (id_affectation), 
 	CONSTRAINT uq_affectation_creneau UNIQUE (id_mission, id_interimaire, debut), 
@@ -233,6 +234,7 @@ CREATE TABLE matching_critere (
 CREATE TABLE message (
 	id_message SERIAL NOT NULL, 
 	id_envoi INTEGER, 
+	id_mission INTEGER, 
 	destinataire_type VARCHAR(20) NOT NULL, 
 	destinataire_id INTEGER NOT NULL, 
 	template_id VARCHAR(50), 
@@ -248,7 +250,8 @@ CREATE TABLE message (
 	CONSTRAINT ck_message_canal CHECK (canal IN ('email','sms','whatsapp')), 
 	CONSTRAINT ck_message_statut CHECK (statut IN ('a_valider','envoye','echec','refuse')), 
 	CONSTRAINT ck_message_destinataire_type CHECK (destinataire_type IN ('candidat','interimaire','entreprise')), 
-	FOREIGN KEY(id_envoi) REFERENCES envoi_profil (id_envoi) ON DELETE CASCADE
+	FOREIGN KEY(id_envoi) REFERENCES envoi_profil (id_envoi) ON DELETE CASCADE, 
+	FOREIGN KEY(id_mission) REFERENCES mission (id_mission) ON DELETE SET NULL
 );
 CREATE INDEX ix_message_statut ON message (statut);
 

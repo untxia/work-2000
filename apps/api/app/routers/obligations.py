@@ -27,6 +27,8 @@ class ObligationOut(BaseModel):
     echeance: datetime
     #: `traite`, `en_retard`, `bientot` (sous 2 jours) ou `dans_les_delais`.
     delai: str
+    #: Mission validée moins de 48 h avant son début : à traiter tout de suite.
+    derniere_minute: bool
     valide_le: Optional[datetime]
     valide_par: Optional[str]
     transmis_le: Optional[datetime]
@@ -54,6 +56,7 @@ def _out(o: m.ObligationContrat) -> ObligationOut:
         statut=o.statut,
         echeance=o.echeance,
         delai=obligations.delai(o),
+        derniere_minute=obligations.derniere_minute(o),
         valide_le=o.valide_le,
         valide_par=o.valide_par,
         transmis_le=o.transmis_le,

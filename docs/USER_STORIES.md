@@ -122,6 +122,18 @@ Suivi des échéances avec validation humaine. Les documents ne sont ni génér�
 | US-J5 | En tant que **recruteur**, je veux que la DPAE soit transmise directement afin de ne pas la ressaisir. | Données complètes (naissance, nationalité) et accès au service officiel. | C | À faire |
 | US-J6 | En tant que **responsable**, je veux être prévenu avant une échéance afin d'éviter un retard. | Rappel par message ou notification, jours fériés pris en compte. | S | À faire |
 
+## Épic K — Annonces, absences et dernière minute
+
+Évolutions du schéma fonctionnel (version 2 du 12 octobre 2026).
+
+| ID | Histoire | Critères d'acceptation | Prio | Statut |
+|---|---|---|---|---|
+| US-K1 | En tant que **recruteur**, je veux que l'agent prépare l'annonce d'une mission pour les bons intérimaires afin de les prévenir vite. | Un message par personne proposable, pré-rempli ; rien ne part sans clic de validation ; personne n'est annoncé deux fois. | M | Livré |
+| US-K2 | En tant que **recruteur**, je veux signaler l'absence d'un intérimaire afin que le créneau soit libéré et remplacé. | Créneau libéré, formalités non transmises annulées, remplaçant proposé (à valider), l'absent n'est pas reproposé. | M | Livré |
+| US-K3 | En tant que **recruteur**, je veux repérer les missions de dernière minute afin de traiter tout de suite DPAE et contrats. | Badge « dernière minute » quand la mission commence dans moins de 48 h ; validation humaine maintenue. | M | Livré |
+| US-K4 | En tant que **recruteur**, je veux que l'absence vienne directement du système des RH afin de ne pas la ressaisir. | Lien avec la source « F11 » ; définition de F11 à écrire. | S | À faire |
+| US-K5 | En tant que **recruteur**, je veux savoir qui a répondu « intéressé » à une annonce afin de composer le planning. | Réponses reçues et rattachées à la mission. | S | À faire |
+
 ## Parcours principal (bout en bout)
 
 1. Le recruteur crée un **périmètre** « Boucher, Pau, 30 km, 2 ans ».

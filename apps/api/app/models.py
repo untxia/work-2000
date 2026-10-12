@@ -256,6 +256,9 @@ class Message(Base):
     id_envoi: Mapped[Optional[int]] = mapped_column(
         ForeignKey("envoi_profil.id_envoi", ondelete="CASCADE")
     )
+    id_mission: Mapped[Optional[int]] = mapped_column(
+        ForeignKey("mission.id_mission", ondelete="SET NULL")
+    )  # mission annoncée, pour les annonces
     destinataire_type: Mapped[str] = mapped_column(String(20))
     destinataire_id: Mapped[int] = mapped_column(Integer)
     template_id: Mapped[Optional[str]] = mapped_column(String(50))  # NULL = texte libre
@@ -378,6 +381,7 @@ class Affectation(Base):
     origine: Mapped[str] = mapped_column(String(20), default="manuel")
     valide_le: Mapped[Optional[datetime]] = mapped_column(DateTime)
     motif: Mapped[Optional[str]] = mapped_column(Text)  # pourquoi cette proposition (agent)
+    motif_absence: Mapped[Optional[str]] = mapped_column(Text)  # renseigné quand l'intérimaire est absent
     cree_le: Mapped[datetime] = mapped_column(DateTime, server_default=func.now())
 
     mission: Mapped[Mission] = relationship(back_populates="affectations")

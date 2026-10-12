@@ -27,8 +27,9 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app import models as m
-from app.services import dossier
+from app.services import dossier, messagerie, templates
 
+MODELE_ANNONCE = "annonce_mission"
 POINTS_VILLE = 40
 POINTS_DOSSIER = 30
 POINTS_CONTACT_RECENT = 20
@@ -56,6 +57,8 @@ def _proposables(db: Session, mission: m.Mission) -> list[m.Interimaire]:
             & (m.Affectation.fin > mission.date_debut)
         )
         | ((m.Affectation.id_mission == mission.id_mission) & (m.Affectation.statut != "annule"))
+        # une personne absente de cette mission n'est pas reproposée comme remplaçante
+        | ((m.Affectation.id_mission == mission.id_mission) & m.Affectation.motif_absence.is_not(None))
     )
     return (
         db.query(m.Interimaire)
@@ -87,6 +90,55 @@ def classer(interimaires: list[m.Interimaire], mission: m.Mission, maintenant: d
             raisons.append(f"canal habituel connu (+{POINTS_CANAL})")
         candidatures.append(Candidature(i, points, raisons or ["disponible, sans autre critère favorable"]))
     return sorted(candidatures, key=lambda c: (-c.points, c.interimaire.nom, c.interimaire.id_interimaire))
+
+
+def preparer_annonce(
+    db: Session, mission: m.Mission, limite: int = 20, maintenant: datetime | None = None
+) -> list[m.Message]:
+    """Prépare l'annonce de la mission pour les meilleurs intérimaires proposables, à valider dans Messages.
+
+    Rien n'est envoyé : chaque message attend le clic de validation. Une personne déjà annoncée sur cette
+    mission (message en attente ou envoyé) n'est pas annoncée une seconde fois.
+    """
+    maintenant = maintenant or datetime.now()
+    if mission.statut in ("finie", "annulee"):
+        return []
+    deja = {
+        id_dest
+        for (id_dest,) in db.query(m.Message.destinataire_id).filter(
+            m.Message.id_mission == mission.id_mission,
+            m.Message.template_id == MODELE_ANNONCE,
+            m.Message.destinataire_type == "interimaire",
+            m.Message.statut.in_(("a_valider", "envoye")),
+        )
+    }
+    valeurs_mission = {
+        "metier": mission.metier,
+        "entreprise": mission.entreprise.nom,
+        "localisation": mission.localisation,
+        "debut": f"{mission.date_debut:%d/%m/%Y}",
+        "fin": f"{mission.date_fin:%d/%m/%Y}",
+    }
+    messages = []
+    for candidature in classer(_proposables(db, mission), mission, maintenant):
+        if len(messages) >= limite:
+            break
+        i = candidature.interimaire
+        if i.id_interimaire in deja:
+            continue
+        valeurs = {**valeurs_mission, "prenom": i.prenom, "nom": i.nom}
+        messages.append(
+            messagerie.creer_message(
+                db,
+                destinataire_type="interimaire",
+                destinataire_id=i.id_interimaire,
+                contenu=templates.rendre(MODELE_ANNONCE, **valeurs),
+                objet=templates.rendre_objet(MODELE_ANNONCE, **valeurs),
+                modele=MODELE_ANNONCE,
+                id_mission=mission.id_mission,
+            )
+        )
+    return messages
 
 
 def postes_a_pourvoir(mission: m.Mission) -> int:

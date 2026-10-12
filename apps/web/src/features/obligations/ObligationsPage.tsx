@@ -148,6 +148,11 @@ export function ObligationsPage() {
                 <tr key={o.id_obligation}>
                   <td>
                     <b>{o.libelle}</b>
+                    {o.derniere_minute && o.statut !== 'transmis' && o.statut !== 'annule' && (
+                      <span className="badge warn" style={{ marginLeft: 8 }}>
+                        ⚠ Dernière minute
+                      </span>
+                    )}
                     <div className="small muted">{o.description}</div>
                     {o.reference && <div className="small mono">Réf. {o.reference}</div>}
                   </td>

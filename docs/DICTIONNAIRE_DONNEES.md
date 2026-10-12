@@ -150,9 +150,10 @@ Message préparé, à valider avant envoi. L'adresse n'est pas copiée : elle es
 |---|---|---|---|---|
 | id_message | SERIAL | ✓ | PK | Identifiant |
 | id_envoi | INTEGER | | FK → envoi_profil, cascade ; NULL pour un message sans envoi (prévenance, message libre) | Envoi de profil concerné |
+| id_mission | INTEGER | | FK → mission, `SET NULL` ; renseigné pour une annonce de mission | Mission annoncée |
 | destinataire_type | VARCHAR(20) | ✓ | `candidat`, `interimaire`, `entreprise` | Type du destinataire |
 | destinataire_id | INTEGER | ✓ | identifiant dans la table correspondante (pas de clé étrangère : le type varie) | Destinataire |
-| template_id | VARCHAR(50) | | NULL = texte libre ; `confirmation_candidat`, `notification_entreprise`, `aucun_candidat`, `mission_validee`, `prevenance_suppression` | Modèle utilisé |
+| template_id | VARCHAR(50) | | NULL = texte libre ; `confirmation_candidat`, `notification_entreprise`, `aucun_candidat`, `mission_validee`, `annonce_mission`, `prevenance_suppression` | Modèle utilisé |
 | canal | VARCHAR(20) | ✓ | `email`, `sms`, `whatsapp` | Canal choisi |
 | objet | VARCHAR(200) | | utilisé pour les mails | Objet |
 | contenu | TEXT | ✓ | | Texte final |
@@ -233,6 +234,7 @@ Créneau d'un intérimaire sur une mission, donc le **planning**. Proposée par 
 | origine | VARCHAR(20) | ✓ | `manuel` (défaut), `agent` | Qui a fait la proposition |
 | valide_le | TIMESTAMP | | posé à la validation | Date du clic de validation |
 | motif | TEXT | | renseigné pour une proposition de l'agent : points et raisons | Pourquoi cette proposition |
+| motif_absence | TEXT | | renseigné quand l'intérimaire est déclaré absent ; la personne n'est alors pas reproposée sur cette mission | Motif de l'absence |
 | cree_le | TIMESTAMP | ✓ | défaut `now()` | Date de création |
 
 Règle : un intérimaire n'a pas deux affectations `valide` qui se chevauchent. Index : `ix_affectation_interimaire_debut (id_interimaire, debut)`.

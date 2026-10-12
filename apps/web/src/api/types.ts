@@ -227,6 +227,8 @@ export interface Affectation {
   valide_le: string | null
   /** Pourquoi l'agent a proposé cette personne (points et raisons). */
   motif: string | null
+  /** Renseigné quand l'intérimaire a été déclaré absent. */
+  motif_absence: string | null
   /** Points d'attention sur le dossier de l'intérimaire ; ne bloquent pas la validation. */
   alertes: string[]
 }

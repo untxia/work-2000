@@ -27,6 +27,9 @@ from app import models as m
 DPAE_OUVERTURE_JOURS = 8
 #: Jours ouvrables après le début de la mission pour transmettre les contrats.
 CONTRATS_JOURS_OUVRABLES = 2
+#: Une mission validée moins de 48 h avant son début est « de dernière minute » : DPAE et contrats
+#: sont à traiter tout de suite (schéma fonctionnel).
+DERNIERE_MINUTE = timedelta(hours=48)
 #: Une échéance est « bientôt » quand elle tombe dans ce délai.
 BIENTOT = timedelta(days=2)
 
@@ -95,6 +98,13 @@ def annuler_pour_affectation(affectation: m.Affectation) -> None:
     for obligation in affectation.obligations:
         if obligation.statut != "transmis":
             obligation.statut = "annule"
+
+
+def derniere_minute(obligation: m.ObligationContrat) -> bool:
+    """Vrai si la formalité a été créée moins de 48 h avant le début de la mission."""
+    debut = obligation.affectation.debut
+    cree = obligation.cree_le or datetime.now()
+    return debut - cree < DERNIERE_MINUTE
 
 
 def delai(obligation: m.ObligationContrat, maintenant: datetime | None = None) -> Delai:

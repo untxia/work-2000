@@ -183,11 +183,13 @@ Une affectation est **proposée** (par un humain ou par l'agent IA, champ `origi
 | PATCH | `/missions/{id}` | Modifie ; `statut` suit `ajoutee` → `en_cours` → `finie`, ou `annulee` | 200 | 404, 409 (transition), 422 |
 | GET | `/missions/{id}/interimaires-disponibles` | Intérimaires proposables : sans créneau validé qui chevauche la mission et pas déjà proposés ou validés dessus | 200 | 404 |
 | POST | `/missions/{id}/propositions-automatiques` | **L'agent propose** des intérimaires pour les postes à pourvoir (`{"nombre": 2}` facultatif) ; propositions `origine=agent` avec leur `motif`, jamais validées | 201 | 404 |
+| POST | `/missions/{id}/annonce` | **L'agent prépare l'annonce** de la mission (`{"nombre": 20}` facultatif) : un message par personne proposable, à valider dans Messages ; personne n'est annoncé deux fois | 201 | 404 |
 | GET | `/missions/{id}/affectations` | Créneaux de la mission | 200 | 404 |
 | POST | `/missions/{id}/affectations` | Propose un intérimaire (`id_interimaire`, `debut` et `fin` facultatifs = toute la mission, `origine`) | 201 | 404, 409, 422 |
 | GET | `/affectations/?statut&skip&limit` | Affectations de toutes les missions, par exemple `statut=propose` pour la file « À valider » (`limit` 1–100, défaut 50) | 200 | 422 |
 | GET | `/affectations/{id}` | Détail avec alertes de dossier | 200 | 404 |
 | POST | `/affectations/{id}/valider` | **Clic de validation** : occupe le planning, met à jour la date de dernier contact | 200 | 404, 409 |
+| POST | `/affectations/{id}/signaler-absence` | `{"motif": "...", "remplacer": true}` : libère le créneau, annule les formalités non transmises et fait **proposer** un remplaçant par l'agent (à valider). Renvoie `absente` et `remplacement` | 200 | 404, 409 |
 | POST | `/affectations/{id}/annuler` | Libère le créneau | 200 | 404, 409 |
 
 **Règles de validation** (409) : affectation déjà traitée, mission finie ou annulée, intérimaire déjà pris sur un créneau qui chevauche, tous les postes pourvus. Les **alertes de dossier** (consentement de contact absent, donnée ou pièce manquante ou expirée) sont renvoyées dans `alertes` sans bloquer.
@@ -220,7 +222,7 @@ Un message est **préparé**, relu, puis **validé d'un clic** pour partir. Cycl
 
 **Règles d'envoi** : l'adresse est lue sur la fiche au moment de l'envoi ; un intérimaire sans consentement de contact ne reçoit rien (sauf la prévenance de suppression, obligation légale) ; un message lié à un envoi de profil fait passer l'envoi à `envoye` ; une prévenance envoyée enregistre la prévenance de suppression.
 
-**Statuts** : `a_valider`, `envoye`, `echec`, `refuse`. **Modèles** : `confirmation_candidat`, `notification_entreprise`, `aucun_candidat`, `mission_validee`, `prevenance_suppression`.
+**Statuts** : `a_valider`, `envoye`, `echec`, `refuse`. **Modèles** : `confirmation_candidat`, `notification_entreprise`, `aucun_candidat`, `mission_validee`, `annonce_mission`, `prevenance_suppression`.
 
 ## Échéances légales — `/obligations`
 
@@ -232,7 +234,7 @@ Quand une affectation est **validée**, trois formalités sont créées : la **D
 | POST | `/obligations/{id}/valider` | **Clic de validation** ; le valideur et la date sont conservés. La DPAE exige le numéro de sécurité sociale de l'intérimaire | 200 | 404, 409 |
 | POST | `/obligations/{id}/transmettre` | `{"reference": "..."}` : enregistre que le document est parti (la formalité doit être validée) | 200 | 404, 409 |
 
-**Statuts** : `a_faire`, `valide`, `transmis`, `annule`. **Délai** (calculé) : `traite`, `en_retard`, `bientot` (sous 2 jours), `dans_les_delais`.
+**Statuts** : `a_faire`, `valide`, `transmis`, `annule`. **Délai** (calculé) : `traite`, `en_retard`, `bientot` (sous 2 jours), `dans_les_delais`. `derniere_minute` est vrai quand la formalité est créée moins de 48 h avant le début de la mission.
 
 **Annulation** : annuler une affectation ou une mission annule ses formalités non transmises ; une formalité déjà transmise reste et est à défaire à la main.
 

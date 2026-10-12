@@ -49,6 +49,13 @@ MODELES: dict[str, Modele] = {
         "Votre mission de {metier} chez {entreprise} à {localisation} est confirmée "
         "du {debut} au {fin}.\n\nCordialement,\nWork 2000",
     ),
+    "annonce_mission": Modele(
+        "Annonce d'une mission disponible",
+        "Mission disponible : {metier}",
+        "Bonjour {prenom},\n\n"
+        "Une mission de {metier} est disponible chez {entreprise} à {localisation} du {debut} au {fin}.\n\n"
+        "Êtes-vous intéressé(e) ? Répondez simplement à ce message.\n\nCordialement,\nWork 2000",
+    ),
     "prevenance_suppression": Modele(
         "Prévenance avant suppression des données (RGPD)",
         "Suppression prochaine de vos données personnelles",

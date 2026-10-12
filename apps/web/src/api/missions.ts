@@ -36,3 +36,22 @@ export const validerAffectation = (id: number) =>
 
 export const annulerAffectation = (id: number) =>
   requete<Affectation>(`/affectations/${id}/annuler`, { method: 'POST' })
+
+/** L'agent prépare l'annonce de la mission ; les messages sont à valider dans Messages. */
+export const preparerAnnonce = (idMission: number, nombre?: number) =>
+  requete<{ ids_messages: number[]; nombre: number }>(`/missions/${idMission}/annonce`, {
+    method: 'POST',
+    body: nombre === undefined ? {} : { nombre },
+  })
+
+export interface ResultatAbsence {
+  absente: Affectation
+  /** Remplaçant proposé par l'agent, à valider ; absent s'il n'y a personne ou si le remplacement est refusé. */
+  remplacement: Affectation | null
+}
+
+export const signalerAbsence = (idAffectation: number, motif: string | null, remplacer: boolean) =>
+  requete<ResultatAbsence>(`/affectations/${idAffectation}/signaler-absence`, {
+    method: 'POST',
+    body: { motif, remplacer },
+  })
