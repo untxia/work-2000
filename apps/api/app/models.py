@@ -28,8 +28,10 @@ from app.valeurs import (
     STATUTS_ENVOI,
     STATUTS_MESSAGE,
     STATUTS_MISSION,
+    STATUTS_OBLIGATION,
     TYPES_DESTINATAIRE,
     TYPES_DOCUMENT,
+    TYPES_OBLIGATION,
     en_liste,
 )
 
@@ -379,6 +381,9 @@ class Affectation(Base):
 
     mission: Mapped[Mission] = relationship(back_populates="affectations")
     interimaire: Mapped[Interimaire] = relationship(back_populates="affectations")
+    obligations: Mapped[list["ObligationContrat"]] = relationship(
+        back_populates="affectation", cascade="all, delete-orphan"
+    )
 
 
 class Utilisateur(Base):
@@ -395,3 +400,34 @@ class Utilisateur(Base):
     actif: Mapped[bool] = mapped_column(Boolean, default=True)
     cree_le: Mapped[datetime] = mapped_column(DateTime, server_default=func.now())
     derniere_connexion: Mapped[Optional[datetime]] = mapped_column(DateTime)
+
+
+class ObligationContrat(Base):
+    """Formalité à accomplir pour une affectation validée : DPAE, contrat de mission, contrat de mise à disposition.
+
+    L'application suit l'échéance et la validation humaine ; elle ne génère ni ne transmet le document
+    (voir app/services/obligations.py).
+    """
+
+    __tablename__ = "obligation_contrat"
+    __table_args__ = (
+        UniqueConstraint("id_affectation", "type_obligation", name="uq_obligation_affectation_type"),
+        CheckConstraint(en_liste("type_obligation", TYPES_OBLIGATION), name="ck_obligation_type"),
+        CheckConstraint(en_liste("statut", STATUTS_OBLIGATION), name="ck_obligation_statut"),
+        Index("ix_obligation_statut_echeance", "statut", "echeance"),
+    )
+
+    id_obligation: Mapped[int] = mapped_column(primary_key=True)
+    id_affectation: Mapped[int] = mapped_column(
+        ForeignKey("affectation.id_affectation", ondelete="CASCADE")
+    )
+    type_obligation: Mapped[str] = mapped_column(String(40))
+    echeance: Mapped[datetime] = mapped_column(DateTime)
+    statut: Mapped[str] = mapped_column(String(20), default="a_faire")
+    valide_le: Mapped[Optional[datetime]] = mapped_column(DateTime)
+    valide_par: Mapped[Optional[str]] = mapped_column(String(254))
+    transmis_le: Mapped[Optional[datetime]] = mapped_column(DateTime)
+    reference: Mapped[Optional[str]] = mapped_column(String(120))  # accusé de réception, numéro de contrat
+    cree_le: Mapped[datetime] = mapped_column(DateTime, server_default=func.now())
+
+    affectation: Mapped[Affectation] = relationship(back_populates="obligations")

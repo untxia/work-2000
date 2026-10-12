@@ -221,6 +221,20 @@ Un message est **préparé**, relu, puis **validé d'un clic** pour partir. Cycl
 
 **Statuts** : `a_valider`, `envoye`, `echec`, `refuse`. **Modèles** : `confirmation_candidat`, `notification_entreprise`, `aucun_candidat`, `mission_validee`, `prevenance_suppression`.
 
+## Échéances légales — `/obligations`
+
+Quand une affectation est **validée**, trois formalités sont créées : la **DPAE**, le **contrat de mission** et le **contrat de mise à disposition**. L'application suit leur échéance et la validation humaine ; elle **ne génère ni ne transmet** les documents. Délais retenus (à faire confirmer par votre service juridique, jours fériés non pris en compte) : DPAE avant le début de la mission ; contrats sous 2 jours ouvrables après le début. Règles : [services/obligations.py](../apps/api/app/services/obligations.py).
+
+| Méthode | Route | Description | Succès | Erreurs |
+|---|---|---|---|---|
+| GET | `/obligations/?statut&skip&limit` | Formalités par échéance croissante (`limit` 1–200, défaut 100) | 200 | 422 |
+| POST | `/obligations/{id}/valider` | **Clic de validation** ; le valideur et la date sont conservés. La DPAE exige le numéro de sécurité sociale de l'intérimaire | 200 | 404, 409 |
+| POST | `/obligations/{id}/transmettre` | `{"reference": "..."}` : enregistre que le document est parti (la formalité doit être validée) | 200 | 404, 409 |
+
+**Statuts** : `a_faire`, `valide`, `transmis`, `annule`. **Délai** (calculé) : `traite`, `en_retard`, `bientot` (sous 2 jours), `dans_les_delais`.
+
+**Annulation** : annuler une affectation ou une mission annule ses formalités non transmises ; une formalité déjà transmise reste et est à défaire à la main.
+
 ## Conservation des données — `/rgpd`
 
 Règle : une personne sans contact depuis `RGPD_RETENTION_JOURS` (730) est supprimée, après une prévenance envoyée au moins `RGPD_PREAVIS_JOURS` (30) avant. Concerne les candidats et les intérimaires ; les intérimaires en relation en cours (affectation validée non terminée) ne sont jamais proposés. Définition du « dernier contact » et limites : [services/rgpd.py](../apps/api/app/services/rgpd.py).

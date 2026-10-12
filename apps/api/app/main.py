@@ -20,6 +20,7 @@ from app.routers import (
     interimaires,
     messages,
     missions,
+    obligations,
     perimetres,
     rgpd,
 )
@@ -76,7 +77,7 @@ async def _donnee_illisible(request: Request, exc: DonneeIllisible):
 for r in (
     perimetres.router, candidats.router, competences.router, entreprises.router, envois.router,
     interimaires.router, missions.router, missions.affectations_router, rgpd.router,
-    messages.router,
+    messages.router, obligations.router,
 ):
     app.include_router(r, dependencies=[Depends(authentifier)])
 

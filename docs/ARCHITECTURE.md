@@ -67,7 +67,7 @@ src/
 
 **Limites connues** : la connexion repose sur un jeton gardé le temps de l'onglet (pas de double authentification ni de réinitialisation par mail) ; listes limitées à 100 éléments sans pagination ; l'aperçu du message à envoyer n'est pas affiché ; les libellés des alertes viennent de l'API (`services/dossier.py`), ceux des statuts de `lib/libelles.ts`.
 
-**Écrans** : `Candidats` (liste, fiche), `Entreprises`, `Messages` (file des messages à valider), `Conformité` (qui prévenir, qui supprimer), `À valider` (file des propositions de planning, page d'accueil), `Missions` (liste, détail avec créneaux et intérimaires disponibles), `Intérimaires` (liste, fiche avec dossier, pièces et planning), `Périmètres` (liste, détail avec candidats classés), `Envois`. Le compteur du menu se recharge à chaque changement de page.
+**Écrans** : `Échéances` (DPAE et contrats), `Candidats` (liste, fiche), `Entreprises`, `Messages` (file des messages à valider), `Conformité` (qui prévenir, qui supprimer), `À valider` (file des propositions de planning, page d'accueil), `Missions` (liste, détail avec créneaux et intérimaires disponibles), `Intérimaires` (liste, fiche avec dossier, pièces et planning), `Périmètres` (liste, détail avec candidats classés), `Envois`. Le compteur du menu se recharge à chaque changement de page.
 
 ## Où vivent les règles métier
 
@@ -81,6 +81,7 @@ src/
 | Validation d'une affectation (chevauchement, postes) | `routers/missions.py`, `valider_affectation` |
 | Pièces requises d'un intérimaire | `services/dossier.py` |
 | Valeurs autorisées | `valeurs.py` |
+| Échéances de la DPAE et des contrats, délais, validation | `services/obligations.py` (délais regroupés en tête de fichier) |
 | Droits (rôles), authentification, comptes | `security.py` (dépendances `authentifier`, `exiger_admin`), `services/comptes.py`, `routers/comptes.py` |
 | Anonymisation à la suppression (sur demande ou par échéance) | `services/rgpd.py` (`anonymiser_candidat`, `anonymiser_interimaire`) |
 | Délai de conservation, prévenance, purge, définition du « dernier contact » | `services/rgpd.py` ; réglages `RGPD_RETENTION_JOURS` et `RGPD_PREAVIS_JOURS` |

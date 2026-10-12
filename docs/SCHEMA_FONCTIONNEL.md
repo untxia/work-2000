@@ -47,7 +47,7 @@ Le schéma pose deux garde-fous: la **règle légale** (suppression 2 ans après
 | **Intérimaires : nom, RIB, sécu, permis** | **Livré (API)** : fiche, RIB et numéro de sécu chiffrés et masqués, contrôle de validité | Interface ; rotation de clé de chiffrement ; stockage des fichiers de pièces |
 | **Pièce manquante ⚠** | **Livré (API)** : route dossier (données, pièces manquantes et expirées) | Alerte à l'écran ; relance automatique |
 | **Planning intérimaires (missions, créneaux)** | **Livré (API)** : missions, affectations proposées puis validées, détection des chevauchements, qui est dispo | Interface ; événements « mission ajoutée ou finie » à brancher sur l'agent IA |
-| **DPAE et contrats dans les délais** | Rien | À créer, avec calcul d'échéances légales et validation humaine |
+| **DPAE et contrats dans les délais** | **Suivi livré** : échéances calculées à la validation d'une affectation, alerte de retard, validation humaine puis transmission tracée | Documents non générés ni transmis ; données manquantes pour une vraie DPAE ; délais à confirmer ; jours fériés ignorés |
 | **Tempo** | Rien | Branchement à cadrer (voir [CAHIER_DES_CHARGES.md](CAHIER_DES_CHARGES.md), 5.3) |
 | **F11 (absence, annulation)** | Rien | Terme utilisé par les RH de la société ; sens exact à documenter (voir glossaire ci-dessous) |
 

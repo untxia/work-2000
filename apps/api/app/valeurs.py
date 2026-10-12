@@ -19,6 +19,8 @@ ORIGINES_AFFECTATION = ("manuel", "agent")
 TYPES_DOCUMENT = ("piece_identite", "justificatif_rib", "attestation_secu", "permis_conduire")
 STATUTS_MESSAGE = ("a_valider", "envoye", "echec", "refuse")
 TYPES_DESTINATAIRE = ("candidat", "interimaire", "entreprise")
+TYPES_OBLIGATION = ("dpae", "contrat_mission", "contrat_mise_a_disposition")
+STATUTS_OBLIGATION = ("a_faire", "valide", "transmis", "annule")
 
 # Types utilisés dans les schémas de l'API : une valeur hors liste donne une erreur 422.
 Canal = Literal[*CANAUX]
@@ -29,6 +31,7 @@ StatutAffectation = Literal[*STATUTS_AFFECTATION]
 TypeDocument = Literal[*TYPES_DOCUMENT]
 StatutMessage = Literal[*STATUTS_MESSAGE]
 Role = Literal[*ROLES]
+StatutObligation = Literal[*STATUTS_OBLIGATION]
 TypeDestinataire = Literal[*TYPES_DESTINATAIRE]
 
 

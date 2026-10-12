@@ -11,6 +11,7 @@ import { MessagesPage } from './features/messages/MessagesPage'
 import { AValiderPage } from './features/missions/AValiderPage'
 import { MissionDetailPage } from './features/missions/MissionDetailPage'
 import { MissionsPage } from './features/missions/MissionsPage'
+import { ObligationsPage } from './features/obligations/ObligationsPage'
 import { PerimetreDetailPage } from './features/perimetres/PerimetreDetailPage'
 import { PerimetresPage } from './features/perimetres/PerimetresPage'
 import { UtilisateursPage } from './features/utilisateurs/UtilisateursPage'
@@ -35,6 +36,7 @@ export function App() {
         <Route index element={<Navigate to="/a-valider" replace />} />
         <Route path="/a-valider" element={<AValiderPage />} />
         <Route path="/messages" element={<MessagesPage />} />
+        <Route path="/echeances" element={<ObligationsPage />} />
         <Route path="/missions" element={<MissionsPage />} />
         <Route path="/missions/:id" element={<MissionDetailPage />} />
         <Route path="/interimaires" element={<InterimairesPage />} />

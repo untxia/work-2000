@@ -8,10 +8,10 @@ Journal de ce qui est fait, décidé et reste à faire. **Règle de tenue :** à
 |---|---|
 | Sourcing et matching (périmètres, scoring explicable, envois de profils) | Livré (API) |
 | Intérimaires, pièces, missions, planning | Livré (API) ; 71 tests API au total |
-| Interface web | **Livrée pour tous les domaines actuels** : à valider, messages, missions, intérimaires, candidats, entreprises, périmètres, envois, conformité, comptes (41 tests) ; listes sans pagination ni recherche |
+| Interface web | **Livrée pour tous les domaines actuels** : à valider, messages, missions, intérimaires, candidats, entreprises, périmètres, envois, conformité, comptes, échéances (45 tests) ; listes sans pagination ni recherche |
 | Messagerie (SMS, WhatsApp, mail) | **File à valider livrée** (API et écran Messages) ; **seuls les mails (SMTP) partent réellement**, SMS et WhatsApp à brancher ; pas de réponses reçues |
 | Suppression à 2 ans avec prévenance | **Livré** (API, écran Conformité, commande) ; prévenance à envoyer à la main, entreprises non couvertes, purge à planifier |
-| DPAE et contrats | À faire |
+| DPAE et contrats | **Suivi livré** (échéances, validation humaine, transmission) ; documents non générés ni transmis |
 | Agent IA | À faire (le planning accepte déjà des propositions d'origine `agent`) |
 | Branchement Tempo | À cadrer |
 | CVLink | Mis de côté |
@@ -28,6 +28,31 @@ Journal de ce qui est fait, décidé et reste à faire. **Règle de tenue :** à
 - Que « délègue » exactement Tempo à l'agent ?
 - Signification précise de **F11** (terme des RH de la société).
 - Durée de conservation des envois après suppression d'un candidat.
+
+---
+
+## 2026-10-12 — DPAE et contrats : suivi des échéances légales
+
+**Demande** : continuer ; brique « DPAE et contrats dans les délais légaux » avec clic de validation du schéma.
+
+**Fait**
+- À la validation d'une affectation, trois formalités sont créées : DPAE, contrat de mission, contrat de mise à disposition, chacune avec son échéance.
+- Échéances : DPAE avant le début de la mission ; contrats à la fin du 2ᵉ jour ouvrable après le début (week-ends exclus). Tous les délais sont regroupés dans `services/obligations.py`.
+- Cycle : à faire → **validée par un humain** (valideur et date conservés) → transmise (date et référence). La DPAE est refusée si le numéro de sécurité sociale manque.
+- Annuler une affectation ou une mission annule les formalités non transmises.
+- API `/obligations`, écran **Échéances** avec délai en toutes lettres (en retard, bientôt, dans les délais) et compteur dans le menu.
+- Migration `0006`, 97 tests API et 45 tests web.
+
+**Décisions**
+- L'application **suit** les formalités, elle ne les **génère** ni ne les **transmet** : il manque des données pour une vraie DPAE (date et lieu de naissance, nationalité…) et l'accès aux services officiels n'existe pas.
+- Un humain valide toujours avant qu'une formalité soit considérée prête, comme dans le schéma.
+
+**Limites**
+- Les délais légaux sont des **repères** à faire confirmer par le service juridique ; les jours fériés ne sont pas pris en compte.
+- Pas de génération de PDF ni de modèle de contrat ; pas de rappel automatique à l'approche de l'échéance (le compteur et le délai sont affichés dans l'application).
+- Une formalité déjà transmise n'est pas défaite automatiquement en cas d'annulation.
+
+**Commits** : ce lot.
 
 ---
 

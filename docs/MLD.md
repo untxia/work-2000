@@ -46,6 +46,10 @@ Le script SQL PostgreSQL complet est dans [schema.sql](schema.sql) ; en producti
 - destinataire_id désigne une ligne de candidat, interimaire ou entreprise_utilisatrice selon destinataire_type : pas de clé étrangère
 
 
+**obligation_contrat** (**id_obligation**, #id_affectation, type_obligation, echeance, statut, valide_le, valide_par, transmis_le, reference, cree_le)
+- `UQ` (id_affectation, type_obligation) ; `CK` type_obligation ∈ {dpae, contrat_mission, contrat_mise_a_disposition} ; statut ∈ {a_faire, valide, transmis, annule}
+- id_affectation → affectation (cascade)
+
 **interimaire** (**id_interimaire**, #id_candidat, prenom, nom, email `UQ`, telephone, localisation, canal_prefere, consentement_contact, date_consentement, permis_conduire, rib, numero_secu, date_dernier_contact, prevenu_le, cree_le, supprime_le)
 - `UQ` id_candidat ; id_candidat → candidat (mis à NULL si le candidat disparaît)
 - `CK` canal_prefere ∈ {email, sms, whatsapp} ou NULL

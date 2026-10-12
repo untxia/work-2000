@@ -250,3 +250,22 @@ CREATE TABLE message (
 	FOREIGN KEY(id_envoi) REFERENCES envoi_profil (id_envoi) ON DELETE CASCADE
 );
 CREATE INDEX ix_message_statut ON message (statut);
+
+CREATE TABLE obligation_contrat (
+	id_obligation SERIAL NOT NULL, 
+	id_affectation INTEGER NOT NULL, 
+	type_obligation VARCHAR(40) NOT NULL, 
+	echeance TIMESTAMP WITHOUT TIME ZONE NOT NULL, 
+	statut VARCHAR(20) NOT NULL, 
+	valide_le TIMESTAMP WITHOUT TIME ZONE, 
+	valide_par VARCHAR(254), 
+	transmis_le TIMESTAMP WITHOUT TIME ZONE, 
+	reference VARCHAR(120), 
+	cree_le TIMESTAMP WITHOUT TIME ZONE DEFAULT now() NOT NULL, 
+	PRIMARY KEY (id_obligation), 
+	CONSTRAINT uq_obligation_affectation_type UNIQUE (id_affectation, type_obligation), 
+	CONSTRAINT ck_obligation_type CHECK (type_obligation IN ('dpae','contrat_mission','contrat_mise_a_disposition')), 
+	CONSTRAINT ck_obligation_statut CHECK (statut IN ('a_faire','valide','transmis','annule')), 
+	FOREIGN KEY(id_affectation) REFERENCES affectation (id_affectation) ON DELETE CASCADE
+);
+CREATE INDEX ix_obligation_statut_echeance ON obligation_contrat (statut, echeance);

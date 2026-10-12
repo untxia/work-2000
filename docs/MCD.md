@@ -19,6 +19,7 @@ Le MLD correspondant est dans [MLD.md](MLD.md), le script SQL dans [schema.sql](
 | **INTÉRIMAIRE** | id_interimaire | prénom, nom, email (unique), téléphone, localisation, canal habituel, consentement de contact, date de consentement, permis, RIB (chiffré), numéro de sécu (chiffré), date du dernier contact, date de création, date de suppression |
 | **DOCUMENT** | id_document | type, date de réception, date d'expiration, commentaire |
 | **MISSION** | id_mission | métier, localisation, début, fin, nombre de postes, statut, date de création |
+| **OBLIGATION** | id_obligation | type (DPAE, contrat de mission, contrat de mise à disposition), échéance, statut, valideur et date de validation, date et référence de transmission |
 | **AFFECTATION** | id_affectation | début, fin, statut, origine (manuel ou agent), date de validation, date de création |
 
 ## Associations et cardinalités
@@ -63,6 +64,8 @@ Les associations de type (1,1)–(0,N) deviennent des clés étrangères dans le
 - **RG14** — La suppression par échéance est une anonymisation : l'historique des envois et du planning est conservé sans identité.
 - **RG15** — Un message est préparé puis validé d'un clic avant envoi ; sans fournisseur configuré, la validation échoue avec une raison explicite et le message peut être renvoyé.
 - **RG16** — Un intérimaire sans consentement de contact ne reçoit aucun message, sauf la prévenance de suppression (obligation légale).
+- **RG17** — La validation d'une affectation crée ses trois formalités (DPAE, contrat de mission, contrat de mise à disposition) avec leur échéance ; une formalité est validée par un humain avant d'être marquée transmise.
+- **RG18** — Annuler une affectation ou une mission annule ses formalités non transmises.
 
 ## Diagramme
 
@@ -86,6 +89,7 @@ erDiagram
     ENTREPRISE_UTILISATRICE ||--o{ MISSION : "commande"
     PERIMETRE_RECHERCHE |o--o{ MISSION : "est à l'origine"
     MISSION ||--o{ AFFECTATION : "planifie"
+    AFFECTATION ||--o{ OBLIGATION : "impose"
     INTERIMAIRE ||--o{ AFFECTATION : "occupe"
 
     CANDIDAT {

@@ -2,14 +2,16 @@ import { NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom'
 import { effacerJeton } from '../api/client'
 import { listerMessages } from '../api/messages'
 import { listerAffectations } from '../api/missions'
+import { listerObligations } from '../api/obligations'
 import { useAsync } from '../hooks/useAsync'
 import { useProfil } from '../session/Session'
 
-type Compteur = 'propositions' | 'messages'
+type Compteur = 'propositions' | 'messages' | 'echeances'
 
 const ENTREES: { vers: string; libelle: string; compteur?: Compteur; admin?: boolean }[] = [
   { vers: '/a-valider', libelle: 'À valider', compteur: 'propositions' },
   { vers: '/messages', libelle: 'Messages', compteur: 'messages' },
+  { vers: '/echeances', libelle: 'Échéances', compteur: 'echeances' },
   { vers: '/missions', libelle: 'Missions' },
   { vers: '/interimaires', libelle: 'Intérimaires' },
   { vers: '/candidats', libelle: 'Candidats' },
@@ -30,9 +32,11 @@ export function Layout() {
   const { pathname } = useLocation()
   const propositions = useAsync(() => listerAffectations('propose'), [pathname])
   const messages = useAsync(() => listerMessages('a_valider'), [pathname])
+  const echeances = useAsync(() => listerObligations('a_faire'), [pathname])
   const nombres: Record<Compteur, number> = {
     propositions: propositions.data?.length ?? 0,
     messages: messages.data?.length ?? 0,
+    echeances: echeances.data?.length ?? 0,
   }
 
   function deconnecter() {

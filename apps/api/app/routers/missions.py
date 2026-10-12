@@ -15,7 +15,7 @@ from sqlalchemy.orm import Session
 from app import models as m
 from app.database import get_db
 from app.routers.interimaires import trouver as trouver_interimaire
-from app.services import dossier
+from app.services import dossier, obligations
 from app.services.rgpd import enregistrer_contact
 from app.valeurs import OrigineAffectation, StatutAffectation, StatutMission
 from app.validation import naif
@@ -204,6 +204,7 @@ def modifier_mission(id_mission: int, body: MissionUpdate, db: Session = Depends
             for a in mission.affectations:
                 if a.statut != "annule":
                     a.statut = "annule"
+                    obligations.annuler_pour_affectation(a)
 
     for k in ("date_debut", "date_fin"):
         if champs.get(k) is not None:
@@ -342,6 +343,7 @@ def valider_affectation(id_affectation: int, db: Session = Depends(get_db)):
     enregistrer_contact(a.interimaire, a.valide_le)
     if mission.statut == "ajoutee" and mission.date_debut <= a.valide_le:
         mission.statut = "en_cours"
+    obligations.creer_pour_affectation(db, a)
     db.commit()
     return _affectation_out(a)
 
@@ -352,5 +354,6 @@ def annuler_affectation(id_affectation: int, db: Session = Depends(get_db)):
     if a.statut == "annule":
         raise HTTPException(status_code=409, detail="Affectation déjà annulée")
     a.statut = "annule"
+    obligations.annuler_pour_affectation(a)
     db.commit()
     return _affectation_out(a)

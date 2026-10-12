@@ -109,6 +109,19 @@ Socle côté serveur du [schéma fonctionnel](SCHEMA_FONCTIONNEL.md). « Livré 
 | US-I10 | En tant que **recruteur**, je veux un canal habituel pour chaque contact, modifiable à chaque envoi afin de gagner du temps. | Champ sur candidat, entreprise et intérimaire ; valeurs email, SMS, WhatsApp. **L'envoi réel n'est pas encore branché.** | S | Livré (champ seulement) |
 | US-I11 | En tant que **responsable**, je veux que les personnes sans contact depuis 2 ans soient prévenues puis supprimées afin de respecter le RGPD. | Liste des personnes à prévenir et à supprimer ; prévenance enregistrée puis préavis de 30 jours ; un nouveau contact annule la prévenance ; un intérimaire en mission n'est jamais supprimé ; suppression confirmée et irréversible. L'envoi automatique du message de prévenance dépend de la messagerie (non branchée). | M | Livré (prévenance saisie à la main) |
 
+## Épic J — DPAE et contrats
+
+Suivi des échéances avec validation humaine. Les documents ne sont ni générés ni transmis par l'application.
+
+| ID | Histoire | Critères d'acceptation | Prio | Statut |
+|---|---|---|---|---|
+| US-J1 | En tant que **recruteur**, je veux que la DPAE et les contrats d'une mission apparaissent avec leur échéance dès que j'ai validé l'intérimaire afin de ne rien oublier. | Trois formalités créées une seule fois par affectation ; échéance calculée ; délai affiché en toutes lettres (en retard, bientôt, dans les délais). | M | Livré |
+| US-J2 | En tant que **responsable**, je veux qu'un humain valide chaque formalité avant qu'elle soit considérée prête afin de garder le contrôle. | Valideur et date conservés ; DPAE refusée sans numéro de sécurité sociale ; transmission possible seulement après validation. | M | Livré |
+| US-J3 | En tant que **recruteur**, je veux noter qu'un document est parti, avec sa référence, afin de garder la preuve. | Date et référence (accusé de réception, numéro de contrat) enregistrées. | S | Livré |
+| US-J4 | En tant que **recruteur**, je veux que le contrat soit généré à partir de la mission afin de gagner du temps. | Modèle de contrat rempli, relu avant envoi. | S | À faire |
+| US-J5 | En tant que **recruteur**, je veux que la DPAE soit transmise directement afin de ne pas la ressaisir. | Données complètes (naissance, nationalité) et accès au service officiel. | C | À faire |
+| US-J6 | En tant que **responsable**, je veux être prévenu avant une échéance afin d'éviter un retard. | Rappel par message ou notification, jours fériés pris en compte. | S | À faire |
+
 ## Parcours principal (bout en bout)
 
 1. Le recruteur crée un **périmètre** « Boucher, Pau, 30 km, 2 ans ».

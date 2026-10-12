@@ -1,6 +1,6 @@
 # Dictionnaire de données — Work 2000
 
-Décrit chaque champ des 16 tables, d'après [schema.sql](schema.sql) et [apps/api/app/models.py](../apps/api/app/models.py). Voir aussi le [MCD](MCD.md) et le [MLD](MLD.md).
+Décrit chaque champ des 17 tables, d'après [schema.sql](schema.sql) et [apps/api/app/models.py](../apps/api/app/models.py). Voir aussi le [MCD](MCD.md) et le [MLD](MLD.md).
 
 Légende : **PK** clé primaire · **FK** clé étrangère · **UQ** unique · **Obl.** obligatoire (`NOT NULL`) · **Perso** donnée à caractère personnel (RGPD).
 
@@ -236,6 +236,25 @@ Créneau d'un intérimaire sur une mission, donc le **planning**. Proposée par 
 
 Règle : un intérimaire n'a pas deux affectations `valide` qui se chevauchent. Index : `ix_affectation_interimaire_debut (id_interimaire, debut)`.
 
+## obligation_contrat
+
+Formalité liée à une affectation validée : DPAE, contrat de mission, contrat de mise à disposition. Seul le suivi est conservé, pas le document.
+
+| Champ | Type | Obl. | Règle / valeurs | Description |
+|---|---|---|---|---|
+| id_obligation | SERIAL | ✓ | PK | Identifiant |
+| id_affectation | INTEGER | ✓ | FK → affectation, cascade ; UQ avec type_obligation | Affectation concernée |
+| type_obligation | VARCHAR(40) | ✓ | `dpae`, `contrat_mission`, `contrat_mise_a_disposition` | Formalité |
+| echeance | TIMESTAMP | ✓ | DPAE : début de la mission ; contrats : fin du 2ᵉ jour ouvrable après le début | Date limite |
+| statut | VARCHAR(20) | ✓ | `a_faire` (défaut), `valide`, `transmis`, `annule` | Avancement |
+| valide_le | TIMESTAMP | | posé au clic de validation | Date de validation |
+| valide_par | VARCHAR(254) | | email du compte valideur | Qui a validé |
+| transmis_le | TIMESTAMP | | posé au marquage « transmis » | Date de transmission |
+| reference | VARCHAR(120) | | accusé de réception, numéro de contrat | Référence de transmission |
+| cree_le | TIMESTAMP | ✓ | défaut `now()` | Date de création |
+
+Index : `ix_obligation_statut_echeance (statut, echeance)`.
+
 ## utilisateur
 
 Compte de connexion à l'application.
@@ -257,6 +276,8 @@ Compte de connexion à l'application.
 |---|---|
 | Canal | `email`, `sms`, `whatsapp` |
 | Statut d'envoi | `en_attente`, `envoye`, `lu`, `accepte`, `rejete` |
+| Statut de formalité | `a_faire`, `valide`, `transmis`, `annule` |
+| Type de formalité | `dpae`, `contrat_mission`, `contrat_mise_a_disposition` |
 | Rôle | `admin`, `recruteur`, `lecteur` |
 | Statut de message | `a_valider`, `envoye`, `echec`, `refuse` |
 | Type de destinataire | `candidat`, `interimaire`, `entreprise` |
