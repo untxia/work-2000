@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
-import { enregistrerPrevenance, listerEcheances, purger, type Echeance } from '../../api/rgpd'
+import { enregistrerPrevenance, listerEcheances, preparerPrevenance, purger, type Echeance } from '../../api/rgpd'
 import { ConfirmDialog } from '../../components/ConfirmDialog'
 import { ErrorBanner } from '../../components/ErrorBanner'
 import { useAsync } from '../../hooks/useAsync'
@@ -44,6 +44,12 @@ export function ConformitePage() {
       )}.`
     })
 
+  const preparer = (e: Echeance) =>
+    agir(async () => {
+      await preparerPrevenance(e.type, e.id)
+      return `Message de prévenance préparé pour ${e.nom} : validez-le dans « Messages ». La prévenance sera enregistrée à l'envoi.`
+    })
+
   const supprimer = () =>
     agir(async () => {
       const supprimes = await purger(false)
@@ -71,8 +77,8 @@ export function ConformitePage() {
           <section aria-labelledby="titre-prevenir">
             <h2 id="titre-prevenir">À prévenir ({data.a_prevenir.length})</h2>
             <p className="small muted">
-              Prévenez ces personnes, puis enregistrez la prévenance : le délai de préavis démarre alors. L'envoi
-              automatique du message viendra avec la messagerie.
+              Préparez le message de prévenance puis validez-le dans « Messages » : la prévenance est enregistrée à
+              l'envoi et le délai de préavis démarre. « Déjà prévenu » sert si la personne l'a été autrement.
             </p>
             {data.a_prevenir.length === 0 ? (
               <div className="card vide">Personne à prévenir.</div>
@@ -97,8 +103,11 @@ export function ConformitePage() {
                       <td>{formatDate(e.dernier_contact)}</td>
                       <td>{formatDate(e.suppression_possible_le)}</td>
                       <td>
+                        <button type="button" className="btn petit" onClick={() => preparer(e)}>
+                          Préparer le message
+                        </button>{' '}
                         <button type="button" className="btn secondaire petit" onClick={() => prevenir(e)}>
-                          Marquer comme prévenu
+                          Déjà prévenu
                         </button>
                       </td>
                     </tr>

@@ -18,6 +18,13 @@ class Settings:
     # Conservation des données personnelles (voir app/services/rgpd.py)
     rgpd_retention_jours: int = int(os.environ.get("RGPD_RETENTION_JOURS", "730"))
     rgpd_preavis_jours: int = int(os.environ.get("RGPD_PREAVIS_JOURS", "30"))
+    # Messagerie : aucun | journal (simulation, rien ne part) | smtp (mails seulement). Voir app/services/fournisseurs.py
+    messagerie_fournisseur: str = os.environ.get("MESSAGERIE_FOURNISSEUR", "aucun")
+    smtp_hote: str | None = os.environ.get("SMTP_HOTE") or None
+    smtp_port: int = int(os.environ.get("SMTP_PORT", "587"))
+    smtp_utilisateur: str | None = os.environ.get("SMTP_UTILISATEUR") or None
+    smtp_mot_de_passe: str | None = os.environ.get("SMTP_MOT_DE_PASSE") or None
+    smtp_expediteur: str | None = os.environ.get("SMTP_EXPEDITEUR") or None
 
     @property
     def is_production(self) -> bool:

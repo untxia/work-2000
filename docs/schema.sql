@@ -217,13 +217,22 @@ CREATE TABLE matching_critere (
 
 CREATE TABLE message (
 	id_message SERIAL NOT NULL, 
-	id_envoi INTEGER NOT NULL, 
+	id_envoi INTEGER, 
+	destinataire_type VARCHAR(20) NOT NULL, 
+	destinataire_id INTEGER NOT NULL, 
 	template_id VARCHAR(50), 
 	canal VARCHAR(20) NOT NULL, 
+	objet VARCHAR(200), 
 	contenu TEXT NOT NULL, 
 	statut VARCHAR(20) NOT NULL, 
-	date_envoi TIMESTAMP WITHOUT TIME ZONE DEFAULT now() NOT NULL, 
+	erreur TEXT, 
+	fournisseur VARCHAR(30), 
+	cree_le TIMESTAMP WITHOUT TIME ZONE DEFAULT now() NOT NULL, 
+	envoye_le TIMESTAMP WITHOUT TIME ZONE, 
 	PRIMARY KEY (id_message), 
 	CONSTRAINT ck_message_canal CHECK (canal IN ('email','sms','whatsapp')), 
+	CONSTRAINT ck_message_statut CHECK (statut IN ('a_valider','envoye','echec','refuse')), 
+	CONSTRAINT ck_message_destinataire_type CHECK (destinataire_type IN ('candidat','interimaire','entreprise')), 
 	FOREIGN KEY(id_envoi) REFERENCES envoi_profil (id_envoi) ON DELETE CASCADE
 );
+CREATE INDEX ix_message_statut ON message (statut);

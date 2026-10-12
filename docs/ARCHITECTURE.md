@@ -67,7 +67,7 @@ src/
 
 **Limites connues** : l'accès repose sur la clé API partagée, saisie dans le navigateur et gardée le temps de la session (pas de comptes) ; listes limitées à 100 éléments sans pagination ; pas d'écrans candidats ni entreprises (l'API les expose) ; l'aperçu du message à envoyer n'est pas affiché ; les libellés des alertes viennent de l'API (`services/dossier.py`), ceux des statuts de `lib/libelles.ts`.
 
-**Écrans** : `Conformité` (qui prévenir, qui supprimer), `À valider` (file des propositions de planning, page d'accueil), `Missions` (liste, détail avec créneaux et intérimaires disponibles), `Intérimaires` (liste, fiche avec dossier, pièces et planning), `Périmètres` (liste, détail avec candidats classés), `Envois`. Le compteur du menu se recharge à chaque changement de page.
+**Écrans** : `Messages` (file des messages à valider), `Conformité` (qui prévenir, qui supprimer), `À valider` (file des propositions de planning, page d'accueil), `Missions` (liste, détail avec créneaux et intérimaires disponibles), `Intérimaires` (liste, fiche avec dossier, pièces et planning), `Périmètres` (liste, détail avec candidats classés), `Envois`. Le compteur du menu se recharge à chaque changement de page.
 
 ## Où vivent les règles métier
 
@@ -105,7 +105,7 @@ Suivre la procédure en tête de `valeurs.py` : ajouter la valeur, écrire la mi
 Voir le mode d'emploi en tête de `matching_ia.py`. Les tests vérifient que les poids totalisent 100.
 
 **Brancher un vrai fournisseur de messagerie (SMS, WhatsApp, mail)**
-Implémenter `services/messagerie.transmettre` pour chaque canal : elle renvoie `True` quand le message est parti, et le statut du message passe alors à `envoye`. Rien d'autre à changer pour que `envois` en profite.
+Écrire une classe dans `services/fournisseurs.py` (attributs `nom` et `canaux`, méthode `envoyer` qui lève `ErreurEnvoi` en cas d'échec) et l'ajouter dans `fournisseur_pour`, puis choisir sa valeur dans `MESSAGERIE_FOURNISSEUR`. La file de messages, la validation, les échecs et le suivi des envois n'ont pas à changer.
 
 **Brancher Tempo ou un autre système**
 Créer un module dans `services/` (un client par système externe), appelé depuis les routeurs ou un traitement planifié. Garder les règles métier dans `matching_ia.py` et `services/`, jamais dans le client externe : c'est ce qui permet de changer de système sans toucher aux règles. Décision déjà prise : l'agent IA **propose**, un humain valide, et l'on n'écrit pas directement dans Tempo.
@@ -144,6 +144,6 @@ python -m app.services.rgpd                    # échéances de conservation (si
 - **Doublon d'envoi :** détecté par couple candidat/entreprise (`raisons_blocage`), alors que la base n'impose l'unicité que par triplet candidat/entreprise/périmètre. Les documents (MCD RG5 et RG6) décrivent les deux.
 - **Localisation :** le scoring compare des noms de ville ; la distance réelle et le rayon ne sont pas calculés.
 - **Authentification :** une seule clé API partagée ; pas de comptes ni de rôles.
-- **Messagerie :** rien n'est envoyé tant que `transmettre` n'est pas implémentée.
+- **Messagerie :** seuls les mails (SMTP) peuvent réellement partir ; SMS et WhatsApp n'ont pas de fournisseur. Sans fournisseur configuré, valider un message l'enregistre en échec avec la raison.
 - **SQLite et PostgreSQL :** le développement et les tests tournent sur SQLite ; la production sur PostgreSQL. Le test des migrations sur PostgreSQL est fait par la CI.
 - **Pièces :** seules les métadonnées sont stockées, pas les fichiers.

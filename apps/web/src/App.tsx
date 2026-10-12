@@ -5,6 +5,7 @@ import { EnvoisPage } from './features/envois/EnvoisPage'
 import { InterimaireDetailPage } from './features/interimaires/InterimaireDetailPage'
 import { InterimairesPage } from './features/interimaires/InterimairesPage'
 import { AValiderPage } from './features/missions/AValiderPage'
+import { MessagesPage } from './features/messages/MessagesPage'
 import { MissionDetailPage } from './features/missions/MissionDetailPage'
 import { MissionsPage } from './features/missions/MissionsPage'
 import { PerimetreDetailPage } from './features/perimetres/PerimetreDetailPage'
@@ -24,6 +25,7 @@ export function App() {
         <Route path="/perimetres" element={<PerimetresPage />} />
         <Route path="/perimetres/:id" element={<PerimetreDetailPage />} />
         <Route path="/envois" element={<EnvoisPage />} />
+        <Route path="/messages" element={<MessagesPage />} />
         <Route path="/conformite" element={<ConformitePage />} />
         <Route path="*" element={<p>Page introuvable.</p>} />
       </Route>

@@ -42,12 +42,23 @@ describe('ConformitePage', () => {
     expect(screen.getByText('Aucune suppression en attente.')).toBeTruthy()
   })
 
-  it('enregistre une prévenance d\'un clic', async () => {
+  it('prépare le message de prévenance, à valider dans la file des messages', async () => {
+    vi.mocked(fetch).mockImplementation((_url, init) =>
+      init?.method === 'POST' ? json({ id_message: 4, statut: 'a_valider' }, 201) : json(etat([echeance()], [])),
+    )
+    afficher()
+    fireEvent.click(await screen.findByRole('button', { name: 'Préparer le message' }))
+    expect(await screen.findByText(/Message de prévenance préparé pour Marc Lacaze/)).toBeTruthy()
+    const appels = vi.mocked(fetch).mock.calls.map(([u, i]) => `${i?.method ?? 'GET'} ${u}`)
+    expect(appels).toContain('POST /api/rgpd/prevenances/preparer')
+  })
+
+  it('enregistre d\'un clic une prévenance faite autrement', async () => {
     vi.mocked(fetch).mockImplementation((_url, init) =>
       init?.method === 'POST' ? json(echeance({ prevenu_le: '2026-10-12T10:00:00' })) : json(etat([echeance()], [])),
     )
     afficher()
-    fireEvent.click(await screen.findByRole('button', { name: 'Marquer comme prévenu' }))
+    fireEvent.click(await screen.findByRole('button', { name: 'Déjà prévenu' }))
     expect(await screen.findByText(/Marc Lacaze est enregistré\(e\) comme prévenu\(e\)/)).toBeTruthy()
     const appels = vi.mocked(fetch).mock.calls.map(([u, i]) => `${i?.method ?? 'GET'} ${u}`)
     expect(appels).toContain('POST /api/rgpd/prevenances')

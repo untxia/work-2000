@@ -7,9 +7,9 @@ Journal de ce qui est fait, décidé et reste à faire. **Règle de tenue :** à
 | Domaine | État |
 |---|---|
 | Sourcing et matching (périmètres, scoring explicable, envois de profils) | Livré (API) |
-| Intérimaires, pièces, missions, planning | Livré (API) ; 59 tests API au total |
-| Interface web | **Tranches 1 et 2 livrées** : À valider, missions, intérimaires, périmètres, candidats classés, envois (25 tests). Reste : comptes, écrans candidats et entreprises |
-| Messagerie (SMS, WhatsApp, mail) | Messages enregistrés, **rien ne part** (aucun fournisseur) |
+| Intérimaires, pièces, missions, planning | Livré (API) ; 71 tests API au total |
+| Interface web | **Tranches 1 à 3 livrées** : À valider, messages, missions, intérimaires, périmètres, candidats classés, envois, conformité (32 tests). Reste : comptes, écrans candidats et entreprises |
+| Messagerie (SMS, WhatsApp, mail) | **File à valider livrée** (API et écran Messages) ; **seuls les mails (SMTP) partent réellement**, SMS et WhatsApp à brancher ; pas de réponses reçues |
 | Suppression à 2 ans avec prévenance | **Livré** (API, écran Conformité, commande) ; prévenance à envoyer à la main, entreprises non couvertes, purge à planifier |
 | DPAE et contrats | À faire |
 | Agent IA | À faire (le planning accepte déjà des propositions d'origine `agent`) |
@@ -23,10 +23,49 @@ Journal de ce qui est fait, décidé et reste à faire. **Règle de tenue :** à
 - Une compétence obligatoire manquante doit-elle exclure le candidat (score global à 0) ou seulement baisser le critère ?
 - Qu'est-ce qu'un « dernier contact » pour le délai de 2 ans (message, mission, appel) ?
 - La suppression à 2 ans touche-t-elle aussi les envois et messages déjà tracés ?
-- Un message peut-il partir sur plusieurs canaux à la fois, ou toujours sur un seul ?
+- Un message peut-il partir sur plusieurs canaux à la fois, ou toujours sur un seul (aujourd'hui : un seul) ?
+- Quel fournisseur pour les SMS et WhatsApp (par exemple Twilio) ?
 - Que « délègue » exactement Tempo à l'agent ?
 - Signification précise de **F11** (terme des RH de la société).
 - Durée de conservation des envois après suppression d'un candidat.
+
+---
+
+## 2026-10-12 — Messagerie : file à valider, envoi derrière une interface
+
+**Demande** : continuer la construction ; suite recommandée = la messagerie (job board du schéma : message pré-rempli, destinataires tous ou nommés, canal, clic pour valider, envoi).
+
+**Fait**
+- File de messages : préparer (modèle ou texte libre), retoucher, valider d'un clic ou par lot, refuser ; un échec garde sa raison et peut être renvoyé.
+- Destinataires : candidats, intérimaires, entreprises, un ou plusieurs (« tous » ou nommés) ; canal habituel du destinataire proposé par défaut, modifiable.
+- Fournisseurs derrière une interface (`services/fournisseurs.py`) : `aucun` (défaut, l'envoi échoue avec une raison claire), `journal` (simulation) et `smtp` (vrais mails). SMS et WhatsApp : à brancher.
+- Les envois de profil créent désormais un message à valider adressé à l'entreprise ; une fois parti, l'envoi passe à « envoyé » et le journal RGPD le note.
+- La prévenance de suppression devient un message : « Préparer le message » dans Conformité, puis validation ; l'envoi enregistre la prévenance. Elle part même sans consentement de contact (obligation légale).
+- Modèles ajoutés : mission confirmée à un intérimaire, prévenance de suppression.
+- Écran **Messages** (file, filtre, retouche, validation, validation par lot, nouveau message) et compteur dans le menu.
+- Migration `0004` (reprend les messages existants), 71 tests API et 32 tests web.
+
+**Décisions**
+- Rien ne part sans clic de validation, comme dans le schéma.
+- L'adresse est lue sur la fiche au moment de l'envoi, pas copiée.
+- Sans fournisseur configuré, valider échoue de façon explicite plutôt que de faire croire à un envoi.
+- Un intérimaire sans consentement de contact ne reçoit rien, sauf la prévenance.
+
+**Constaté en route**
+- Un test a montré que le nom affiché d'un destinataire n'était que son nom de famille ; corrigé.
+- La migration de retour arrière échouait (mise à jour avant la suppression de la contrainte) ; corrigé et vérifié avec des données.
+- Le serveur de développement ne détecte pas toujours une modification faite par `sed -i` ; le redémarrer.
+
+**Limites**
+- Aucun fournisseur de **SMS ni de WhatsApp** n'est écrit : seuls les mails (SMTP) peuvent réellement partir. Le choix du fournisseur reste à faire.
+- SMTP non testé contre un vrai serveur (testé avec un faux).
+- Pas de réponse des destinataires (confirmation de disponibilité, accusé de lecture) : l'envoi est à sens unique.
+- Les candidats n'ont pas de consentement de contact distinct : seuls les intérimaires sont contrôlés.
+- Pas de planification ni de relance automatique.
+
+**Reste à faire** : choisir et brancher SMS et WhatsApp ; réception des réponses ; comptes et rôles ; écrans candidats et entreprises ; DPAE et contrats ; agent IA ; Tempo.
+
+**Commits** : ce lot.
 
 ---
 

@@ -144,15 +144,25 @@ Index : `ix_envoi_candidat_entreprise (id_candidat, id_entreprise)`.
 
 ## message
 
-| Champ | Type | Obl. | Règle | Description |
+Message préparé, à valider avant envoi. L'adresse n'est pas copiée : elle est lue sur la fiche du destinataire au moment de l'envoi.
+
+| Champ | Type | Obl. | Règle / valeurs | Description |
 |---|---|---|---|---|
 | id_message | SERIAL | ✓ | PK | Identifiant |
-| id_envoi | INTEGER | ✓ | FK → envoi_profil, cascade | Envoi concerné |
-| template_id | VARCHAR(50) | | NULL = texte libre ; `confirmation_candidat`, `notification_entreprise`, `aucun_candidat` | Modèle utilisé |
-| canal | VARCHAR(20) | ✓ | `email`, `sms`, `whatsapp` | Canal |
-| contenu | TEXT | ✓ | | Texte final envoyé |
-| statut | VARCHAR(20) | ✓ | défaut `en_attente` ; `envoye` quand un fournisseur est branché | Avancement |
-| date_envoi | TIMESTAMP | ✓ | défaut `now()` | Date |
+| id_envoi | INTEGER | | FK → envoi_profil, cascade ; NULL pour un message sans envoi (prévenance, message libre) | Envoi de profil concerné |
+| destinataire_type | VARCHAR(20) | ✓ | `candidat`, `interimaire`, `entreprise` | Type du destinataire |
+| destinataire_id | INTEGER | ✓ | identifiant dans la table correspondante (pas de clé étrangère : le type varie) | Destinataire |
+| template_id | VARCHAR(50) | | NULL = texte libre ; `confirmation_candidat`, `notification_entreprise`, `aucun_candidat`, `mission_validee`, `prevenance_suppression` | Modèle utilisé |
+| canal | VARCHAR(20) | ✓ | `email`, `sms`, `whatsapp` | Canal choisi |
+| objet | VARCHAR(200) | | utilisé pour les mails | Objet |
+| contenu | TEXT | ✓ | | Texte final |
+| statut | VARCHAR(20) | ✓ | `a_valider` (défaut), `envoye`, `echec`, `refuse` | Avancement |
+| erreur | TEXT | | renseigné quand le statut est `echec` | Raison de l'échec |
+| fournisseur | VARCHAR(30) | | `journal` (simulation), `smtp` | Fournisseur ayant envoyé |
+| cree_le | TIMESTAMP | ✓ | défaut `now()` | Date de préparation |
+| envoye_le | TIMESTAMP | | NULL tant que non envoyé | Date d'envoi |
+
+Index : `ix_message_statut (statut)`.
 
 ## interimaire
 
@@ -232,12 +242,14 @@ Règle : un intérimaire n'a pas deux affectations `valide` qui se chevauchent. 
 |---|---|
 | Canal | `email`, `sms`, `whatsapp` |
 | Statut d'envoi | `en_attente`, `envoye`, `lu`, `accepte`, `rejete` |
+| Statut de message | `a_valider`, `envoye`, `echec`, `refuse` |
+| Type de destinataire | `candidat`, `interimaire`, `entreprise` |
 | Statut de mission | `ajoutee`, `en_cours`, `finie`, `annulee` |
 | Statut d'affectation | `propose`, `valide`, `annule` |
 | Origine d'affectation | `manuel`, `agent` |
 | Type de pièce | `piece_identite`, `justificatif_rib`, `attestation_secu`, `permis_conduire` |
 | Niveau de score | ≥ 80 élevé · 60–79 moyen · < 60 insuffisant (seuil d'envoi `SEUIL_ENVOI`, 60) |
-| Variables de modèle | `prenom`, `nom_candidat`, `metier`, `entreprise`, `localisation`, `experience`, `score` |
+| Variables de modèle | selon le modèle ; `nom` et `prenom` sont remplis avec le destinataire (liste : `GET /messages/modeles`) |
 
 ## Données personnelles et conservation
 

@@ -109,7 +109,16 @@ def creer_envoi(body: EnvoiCreate, db: Session = Depends(get_db)):
         experience=candidat.experience_annees if candidat.experience_annees is not None else "N/A",
         score=round(score),
     )
-    messagerie.enregistrer_message(db, envoi, body.canal, contenu, "notification_entreprise")
+    messagerie.creer_message(
+        db,
+        destinataire_type="entreprise",
+        destinataire_id=entreprise.id_entreprise,
+        contenu=contenu,
+        objet=templates.rendre_objet("notification_entreprise"),
+        canal=body.canal,
+        modele="notification_entreprise",
+        id_envoi=envoi.id_envoi,
+    )
     db.commit()
     return _out(envoi)
 

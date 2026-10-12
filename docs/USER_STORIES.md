@@ -58,9 +58,9 @@ Statut : **Livré** = l'API le permet aujourd'hui (voir [ENDPOINTS.md](ENDPOINTS
 | US-E3 | En tant que **recruteur**, je veux qu'un même profil ne parte jamais deux fois chez la même entreprise pour le même périmètre afin d'éviter les doublons. | Le deuxième envoi est refusé (409). | M | Livré |
 | US-E4 | En tant que **recruteur**, je veux suivre le statut des envois (en attente, envoyé, lu, accepté, rejeté) afin de relancer au bon moment. | Filtre par statut, tri du plus récent au plus ancien, pagination. | M | Livré |
 | US-E5 | En tant que **recruteur**, je veux mettre à jour le statut d'un envoi afin de refléter la réponse de l'entreprise. | Chaque changement s'ajoute au journal RGPD avec la date. | M | Livré |
-| US-E6 | En tant que **recruteur**, je veux que le message parte réellement par email, SMS ou WhatsApp afin de ne rien envoyer à la main. | Fournisseur configuré, statut du message mis à jour. **Aujourd'hui le message est seulement enregistré** (statut « en_attente »). | M | À faire |
-| US-E7 | En tant que **recruteur**, je veux envoyer à la volée une demande de disponibilité au candidat afin de le confirmer avant de le proposer. | Modèle « confirmation_candidat » envoyé, réponse tracée. | S | À faire |
-| US-E8 | En tant que **recruteur**, je veux prévenir une entreprise qu'aucun candidat n'a été trouvé afin de rester réactif. | Modèle « aucun_candidat » disponible. | C | À faire |
+| US-E6 | En tant que **recruteur**, je veux que le message parte réellement par email, SMS ou WhatsApp afin de ne rien envoyer à la main. | Message préparé, relu, validé d'un clic (ou par lot) ; statut et raison d'échec conservés ; l'envoi de profil passe à « envoyé ». **Seuls les mails (SMTP) partent réellement** : SMS et WhatsApp attendent le choix d'un fournisseur. | M | Livré pour les mails, à faire pour SMS et WhatsApp |
+| US-E7 | En tant que **recruteur**, je veux envoyer à la volée une demande de disponibilité au candidat afin de le confirmer avant de le proposer. | Modèle « confirmation_candidat » envoyé depuis Messages (livré) ; réponse tracée (à faire : l'envoi est à sens unique). | S | Partiel |
+| US-E8 | En tant que **recruteur**, je veux prévenir une entreprise qu'aucun candidat n'a été trouvé afin de rester réactif. | Modèle « aucun_candidat » disponible dans Messages. | C | Livré |
 
 ## Épic F — Conformité et traçabilité
 

@@ -15,7 +15,7 @@ Le MLD correspondant est dans [MLD.md](MLD.md), le script SQL dans [schema.sql](
 | **CRITÈRE DE MATCHING** | id_critere | nom du critère, poids (%), score obtenu, commentaire |
 | **INTERDICTION** | id_interdiction | raison, date de création |
 | **ENVOI DE PROFIL** | id_envoi | canal, statut, score, date d'envoi, journal RGPD |
-| **MESSAGE** | id_message | modèle (ou texte libre), canal, contenu, statut, date d'envoi |
+| **MESSAGE** | id_message | destinataire (candidat, intérimaire ou entreprise), modèle (ou texte libre), canal, objet, contenu, statut, raison d'échec, fournisseur, date de préparation, date d'envoi |
 | **INTÉRIMAIRE** | id_interimaire | prénom, nom, email (unique), téléphone, localisation, canal habituel, consentement de contact, date de consentement, permis, RIB (chiffré), numéro de sécu (chiffré), date du dernier contact, date de création, date de suppression |
 | **DOCUMENT** | id_document | type, date de réception, date d'expiration, commentaire |
 | **MISSION** | id_mission | métier, localisation, début, fin, nombre de postes, statut, date de création |
@@ -61,6 +61,8 @@ Les associations de type (1,1)–(0,N) deviennent des clés étrangères dans le
 - **RG12** — Supprimer un intérimaire est logique : identité, contact, RIB, numéro de sécu et pièces sont effacés ou anonymisés ; le planning reste, sans identité.
 - **RG13** — Une personne (candidat ou intérimaire) sans contact depuis 2 ans est prévenue puis supprimée au moins 30 jours après la prévenance ; un nouveau contact annule la prévenance. Un intérimaire en mission en cours n'est jamais supprimé.
 - **RG14** — La suppression par échéance est une anonymisation : l'historique des envois et du planning est conservé sans identité.
+- **RG15** — Un message est préparé puis validé d'un clic avant envoi ; sans fournisseur configuré, la validation échoue avec une raison explicite et le message peut être renvoyé.
+- **RG16** — Un intérimaire sans consentement de contact ne reçoit aucun message, sauf la prévenance de suppression (obligation légale).
 
 ## Diagramme
 

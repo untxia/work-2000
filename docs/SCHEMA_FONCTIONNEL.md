@@ -37,10 +37,10 @@ Le schéma pose deux garde-fous: la **règle légale** (suppression 2 ans après
 | Brique du schéma | Dans Work 2000 aujourd'hui | Écart |
 |---|---|---|
 | **Qui est dispo dans le périmètre** | Scoring de matching (candidats) et **disponibilité par créneau** (intérimaires) : livrés (API) | Pas de calendrier de disponibilité déclaré par l'intérimaire |
-| **Message pré-rempli** | 3 modèles de messages, aperçu à l'envoi : livré | Pas de modèle « mission validée » ni de message vers l'intérimaire |
-| **Canal SMS / WhatsApp / mail** | `canal` choisi à chaque envoi ; `canal_prefere` habituel sur candidat, entreprise et intérimaire | **Aucun fournisseur branché** : le message est enregistré, rien ne part |
-| **Clic pour valider** | L'envoi est déclenché par une action explicite du recruteur | Pas d'étape « préparer puis valider » ; pas de file de messages en attente |
-| **Destinataire : tous ou nommés** | Un envoi = un candidat vers une entreprise | Pas d'envoi groupé ni de choix de liste |
+| **Message pré-rempli** | **Livré** : 5 modèles (dont mission confirmée et prévenance de suppression), texte libre, retouche avant envoi | Variables de modèle saisies à la main (pas encore tirées de la mission) |
+| **Canal SMS / WhatsApp / mail** | **Livré côté application** : canal habituel par contact, modifiable à chaque message ; fournisseurs derrière une interface (`aucun`, `journal`, `smtp`) | **Seuls les mails (SMTP) peuvent réellement partir** : fournisseur SMS et WhatsApp à choisir et brancher |
+| **Clic pour valider** | **Livré** : file « à valider » (écran Messages), validation unitaire ou par lot, refus, échec avec raison et renvoi | Aucune planification ni relance automatique |
+| **Destinataire : tous ou nommés** | **Livré** : un ou plusieurs candidats, intérimaires ou entreprises, « Tous » ou une sélection | Pas de listes enregistrées ni de ciblage par critère |
 | **Agent IA** | Règles de scoring déterministes ; serveur MCP exposant 9 outils à un assistant | Pas d'agent qui regroupe et croise des sources, ni de décisions déléguées |
 | **Suppression auto à 2 ans** | **Livré (API et écran Conformité)** : échéances, prévenance enregistrée, préavis de 30 jours, purge simulée ou réelle, commande planifiable | L'envoi du message de prévenance est manuel tant que la messagerie n'est pas branchée ; entreprises non couvertes ; définition de « contact » à confirmer |
 | **Nouveaux candidats / sociétés + consentement** | Consentement candidat horodaté ; entreprise sans consentement | Pas de consentement côté société ; pas de contrôle « avant Tempo » |

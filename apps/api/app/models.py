@@ -25,7 +25,9 @@ from app.valeurs import (
     ORIGINES_AFFECTATION,
     STATUTS_AFFECTATION,
     STATUTS_ENVOI,
+    STATUTS_MESSAGE,
     STATUTS_MISSION,
+    TYPES_DESTINATAIRE,
     TYPES_DOCUMENT,
     en_liste,
 )
@@ -232,20 +234,38 @@ class EnvoiProfil(Base):
 
 
 class Message(Base):
+    """Message préparé, à valider d'un clic avant envoi (voir app/services/messagerie.py).
+
+    L'adresse n'est pas copiée : elle est lue sur la fiche du destinataire au moment de l'envoi.
+    """
+
     __tablename__ = "message"
     __table_args__ = (
         CheckConstraint(en_liste("canal", CANAUX), name="ck_message_canal"),
+        CheckConstraint(en_liste("statut", STATUTS_MESSAGE), name="ck_message_statut"),
+        CheckConstraint(
+            en_liste("destinataire_type", TYPES_DESTINATAIRE), name="ck_message_destinataire_type"
+        ),
+        Index("ix_message_statut", "statut"),
     )
 
     id_message: Mapped[int] = mapped_column(primary_key=True)
-    id_envoi: Mapped[int] = mapped_column(ForeignKey("envoi_profil.id_envoi", ondelete="CASCADE"))
+    id_envoi: Mapped[Optional[int]] = mapped_column(
+        ForeignKey("envoi_profil.id_envoi", ondelete="CASCADE")
+    )
+    destinataire_type: Mapped[str] = mapped_column(String(20))
+    destinataire_id: Mapped[int] = mapped_column(Integer)
     template_id: Mapped[Optional[str]] = mapped_column(String(50))  # NULL = texte libre
     canal: Mapped[str] = mapped_column(String(20))
+    objet: Mapped[Optional[str]] = mapped_column(String(200))
     contenu: Mapped[str] = mapped_column(Text)
-    statut: Mapped[str] = mapped_column(String(20), default="en_attente")
-    date_envoi: Mapped[datetime] = mapped_column(DateTime, server_default=func.now())
+    statut: Mapped[str] = mapped_column(String(20), default="a_valider")
+    erreur: Mapped[Optional[str]] = mapped_column(Text)
+    fournisseur: Mapped[Optional[str]] = mapped_column(String(30))
+    cree_le: Mapped[datetime] = mapped_column(DateTime, server_default=func.now())
+    envoye_le: Mapped[Optional[datetime]] = mapped_column(DateTime)
 
-    envoi: Mapped[EnvoiProfil] = relationship(back_populates="messages")
+    envoi: Mapped[Optional[EnvoiProfil]] = relationship(back_populates="messages")
 
 
 class Interimaire(Base):

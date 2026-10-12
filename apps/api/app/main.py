@@ -18,6 +18,7 @@ from app.routers import (
     entreprises,
     envois,
     interimaires,
+    messages,
     missions,
     perimetres,
     rgpd,
@@ -74,6 +75,7 @@ async def _donnee_illisible(request: Request, exc: DonneeIllisible):
 for r in (
     perimetres.router, candidats.router, competences.router, entreprises.router, envois.router,
     interimaires.router, missions.router, missions.affectations_router, rgpd.router,
+    messages.router,
 ):
     app.include_router(r, dependencies=[Depends(require_api_key)])
 

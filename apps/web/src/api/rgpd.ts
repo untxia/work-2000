@@ -27,3 +27,10 @@ export const enregistrerPrevenance = (type: TypePersonne, id: number) =>
 /** `simuler` vaut vrai par défaut côté API ; passer faux anonymise réellement les personnes échues. */
 export const purger = (simuler: boolean) =>
   requete<Echeance[]>('/rgpd/purge', { method: 'POST', params: { simuler } })
+
+/** Prépare le message de prévenance, à valider dans la file des messages ; l'envoi enregistre la prévenance. */
+export const preparerPrevenance = (type: TypePersonne, id: number) =>
+  requete<{ id_message: number; statut: string }>('/rgpd/prevenances/preparer', {
+    method: 'POST',
+    body: { type, id },
+  })

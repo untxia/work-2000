@@ -16,6 +16,8 @@ STATUTS_MISSION = ("ajoutee", "en_cours", "finie", "annulee")
 STATUTS_AFFECTATION = ("propose", "valide", "annule")
 ORIGINES_AFFECTATION = ("manuel", "agent")
 TYPES_DOCUMENT = ("piece_identite", "justificatif_rib", "attestation_secu", "permis_conduire")
+STATUTS_MESSAGE = ("a_valider", "envoye", "echec", "refuse")
+TYPES_DESTINATAIRE = ("candidat", "interimaire", "entreprise")
 
 # Types utilisés dans les schémas de l'API : une valeur hors liste donne une erreur 422.
 Canal = Literal[*CANAUX]
@@ -24,6 +26,8 @@ StatutMission = Literal[*STATUTS_MISSION]
 OrigineAffectation = Literal[*ORIGINES_AFFECTATION]
 StatutAffectation = Literal[*STATUTS_AFFECTATION]
 TypeDocument = Literal[*TYPES_DOCUMENT]
+StatutMessage = Literal[*STATUTS_MESSAGE]
+TypeDestinataire = Literal[*TYPES_DESTINATAIRE]
 
 
 def en_liste(colonne: str, valeurs: tuple[str, ...], *, nullable: bool = False) -> str:

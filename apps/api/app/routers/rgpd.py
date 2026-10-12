@@ -9,7 +9,7 @@ from sqlalchemy.orm import Session
 
 from app.config import settings
 from app.database import get_db
-from app.services import rgpd
+from app.services import messagerie, rgpd
 
 router = APIRouter(prefix="/rgpd", tags=["rgpd"])
 
@@ -60,6 +60,23 @@ def enregistrer_prevenance(body: PrevenanceIn, db: Session = Depends(get_db)):
         raise HTTPException(status_code=404, detail="Personne non trouvée") from e
     except rgpd.PrevenanceImpossible as e:
         raise HTTPException(status_code=409, detail=str(e)) from e
+
+
+class PreparationOut(BaseModel):
+    id_message: int
+    statut: str
+
+
+@router.post("/prevenances/preparer", response_model=PreparationOut, status_code=201)
+def preparer_prevenance(body: PrevenanceIn, db: Session = Depends(get_db)):
+    """Prépare le message de prévenance, à valider dans la file des messages ; l'envoi enregistre la prévenance."""
+    try:
+        message = messagerie.preparer_prevenance(db, body.type, body.id)
+    except messagerie.DestinataireIntrouvable as e:
+        raise HTTPException(status_code=404, detail="Personne non trouvée") from e
+    except rgpd.PrevenanceImpossible as e:
+        raise HTTPException(status_code=409, detail=str(e)) from e
+    return PreparationOut(id_message=message.id_message, statut=message.statut)
 
 
 @router.post("/purge", response_model=list[EcheanceOut])

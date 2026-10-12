@@ -133,7 +133,7 @@ Pas de modification ni de suppression de compétence à ce jour.
 
 **Réponse** : en plus des identifiants, `candidat_nom` et `entreprise_nom` sont renvoyés pour l'affichage.
 
-> **Limite connue.** Aucun fournisseur d'envoi n'est branché ([services/messagerie.py](../apps/api/app/services/messagerie.py)) : le message est enregistré avec le statut `en_attente` mais rien ne part. Les routes de messagerie (lecture des messages, modèles, paramètres) n'existent pas encore.
+> **Messagerie.** L'envoi crée un message à valider adressé à l'entreprise (voir `/messages`) ; l'envoi passe à `envoye` quand ce message part.
 
 ## Intérimaires — `/interimaires`
 
@@ -184,6 +184,28 @@ Une affectation est **proposée** (par un humain ou par l'agent IA, champ `origi
 
 `canal_prefere` (`email`, `sms`, `whatsapp`, facultatif) existe sur les candidats, les entreprises et les intérimaires. C'est le canal proposé par défaut ; il reste modifiable à chaque envoi.
 
+## Messages — `/messages`
+
+Un message est **préparé**, relu, puis **validé d'un clic** pour partir. Cycle : `a_valider` → `envoye`, `refuse` ou `echec` ; un message en échec peut être renvoyé. L'envoi réel passe par un fournisseur choisi par `MESSAGERIE_FOURNISSEUR` (`aucun` par défaut, `journal` = simulation, `smtp` = mails). Règles : [services/messagerie.py](../apps/api/app/services/messagerie.py).
+
+| Méthode | Route | Description | Succès | Erreurs |
+|---|---|---|---|---|
+| GET | `/messages/configuration` | Fournisseur actif et canaux qu'il sait envoyer (indique si valider enverra, simulera ou échouera) | 200 | 401 |
+| GET | `/messages/modeles` | Modèles disponibles et variables à fournir (hors nom et prénom, remplis automatiquement) | 200 | 401 |
+| GET | `/messages/?statut&skip&limit` | Liste, plus récents d'abord (`limit` 1–100, défaut 50) | 200 | 422 |
+| POST | `/messages/` | Prépare un message par destinataire, à valider | 201 | 404, 422 |
+| GET | `/messages/{id}` | Détail | 200 | 404 |
+| PATCH | `/messages/{id}` | Retouche `contenu`, `objet`, `canal` tant que le message n'est pas envoyé | 200 | 404, 409 |
+| POST | `/messages/{id}/valider` | **Clic de validation** : envoie. Le résultat est enregistré, succès ou échec (avec sa raison) | 200 | 404, 409 |
+| POST | `/messages/{id}/refuser` | Abandonne le message | 200 | 404, 409 |
+| POST | `/messages/valider-lot` | `{"ids": [1, 2]}` : valide plusieurs messages ; un échec n'arrête pas les autres | 200 | 422 |
+
+**Préparation** : `{"destinataires": [{"type": "interimaire", "id": 3}], "modele": "mission_validee", "variables": {...}, "canal": "sms"}` ou, en texte libre, `{"destinataires": [...], "contenu": "...", "objet": "..."}`. Destinataires : `candidat`, `interimaire` ou `entreprise`, un ou plusieurs (« tous » ou nommés). Sans `canal`, le canal habituel du destinataire est utilisé, sinon le mail.
+
+**Règles d'envoi** : l'adresse est lue sur la fiche au moment de l'envoi ; un intérimaire sans consentement de contact ne reçoit rien (sauf la prévenance de suppression, obligation légale) ; un message lié à un envoi de profil fait passer l'envoi à `envoye` ; une prévenance envoyée enregistre la prévenance de suppression.
+
+**Statuts** : `a_valider`, `envoye`, `echec`, `refuse`. **Modèles** : `confirmation_candidat`, `notification_entreprise`, `aucun_candidat`, `mission_validee`, `prevenance_suppression`.
+
 ## Conservation des données — `/rgpd`
 
 Règle : une personne sans contact depuis `RGPD_RETENTION_JOURS` (730) est supprimée, après une prévenance envoyée au moins `RGPD_PREAVIS_JOURS` (30) avant. Concerne les candidats et les intérimaires ; les intérimaires en relation en cours (affectation validée non terminée) ne sont jamais proposés. Définition du « dernier contact » et limites : [services/rgpd.py](../apps/api/app/services/rgpd.py).
@@ -191,6 +213,7 @@ Règle : une personne sans contact depuis `RGPD_RETENTION_JOURS` (730) est suppr
 | Méthode | Route | Description | Succès | Erreurs |
 |---|---|---|---|---|
 | GET | `/rgpd/echeances` | Personnes à prévenir et personnes dont la suppression est possible | 200 | 401 |
+| POST | `/rgpd/prevenances/preparer` | `{"type": "candidat", "id": 12}` : prépare le message de prévenance, à valider dans Messages ; l'envoi enregistre la prévenance | 201 | 404, 409 |
 | POST | `/rgpd/prevenances` | `{"type": "candidat", "id": 12}` : enregistre que la personne a été prévenue ; démarre le préavis | 200 | 404, 409 (pas à prévenir) |
 | POST | `/rgpd/purge?simuler=true` | Anonymise les personnes dont la prévenance est échue. **Simulation par défaut** : `simuler=false` agit, de façon irréversible | 200 | 401 |
 
