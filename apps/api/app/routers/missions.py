@@ -15,6 +15,7 @@ from sqlalchemy.orm import Session
 from app import models as m
 from app.config import settings
 from app.database import get_db
+from app.recherche import filtrer_par_texte
 from app.routers.interimaires import trouver as trouver_interimaire
 from app.services import agent, dossier, obligations
 from app.services.rgpd import enregistrer_contact
@@ -187,6 +188,7 @@ def _occupe(db: Session, id_interimaire: int, debut: datetime, fin: datetime, sa
 @router.get("/", response_model=list[MissionOut])
 def lister_missions(
     statut: Optional[StatutMission] = None,
+    recherche: Optional[str] = Query(None, max_length=100, description="Métier, ville ou entreprise"),
     skip: int = Query(0, ge=0),
     limit: int = Query(20, ge=1, le=100),
     db: Session = Depends(get_db),
@@ -194,6 +196,9 @@ def lister_missions(
     q = db.query(m.Mission)
     if statut:
         q = q.filter(m.Mission.statut == statut)
+    if recherche and recherche.strip():
+        q = q.join(m.EntrepriseUtilisatrice, m.Mission.id_entreprise == m.EntrepriseUtilisatrice.id_entreprise)
+        q = filtrer_par_texte(q, recherche, m.Mission.metier, m.Mission.localisation, m.EntrepriseUtilisatrice.nom)
     return [_mission_out(x) for x in q.order_by(m.Mission.date_debut, m.Mission.id_mission).offset(skip).limit(limit)]
 
 

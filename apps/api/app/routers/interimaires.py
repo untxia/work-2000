@@ -15,6 +15,7 @@ from sqlalchemy.orm import Session
 from app import models as m
 from app import validation
 from app.database import get_db
+from app.recherche import filtrer_par_texte
 from app.services import dossier
 from app.services.rgpd import anonymiser_interimaire
 from app.valeurs import Canal, TypeDocument
@@ -151,9 +152,15 @@ def trouver(db: Session, id_interimaire: int) -> m.Interimaire:
 
 @router.get("/", response_model=list[InterimaireOut])
 def lister_interimaires(
-    skip: int = Query(0, ge=0), limit: int = Query(20, ge=1, le=100), db: Session = Depends(get_db)
+    recherche: Optional[str] = Query(None, max_length=100, description="Nom, prénom, email ou ville"),
+    skip: int = Query(0, ge=0),
+    limit: int = Query(20, ge=1, le=100),
+    db: Session = Depends(get_db),
 ):
     q = db.query(m.Interimaire).filter(m.Interimaire.supprime_le.is_(None))
+    q = filtrer_par_texte(
+        q, recherche, m.Interimaire.prenom, m.Interimaire.nom, m.Interimaire.email, m.Interimaire.localisation
+    )
     return [_out(i) for i in q.order_by(m.Interimaire.id_interimaire).offset(skip).limit(limit)]
 
 

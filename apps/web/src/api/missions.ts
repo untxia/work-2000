@@ -1,8 +1,8 @@
-import { requete } from './client'
+import { parametresListe, requete, type ParametresListe } from './client'
 import type { Affectation, Disponible, Mission, MissionSaisie, StatutAffectation, StatutMission } from './types'
 
-export const listerMissions = (statut?: StatutMission) =>
-  requete<Mission[]>('/missions/', { params: { statut, limit: 100 } })
+export const listerMissions = (statut?: StatutMission, liste: ParametresListe = {}) =>
+  requete<Mission[]>('/missions/', { params: { statut, ...parametresListe(liste) } })
 
 export const obtenirMission = (id: number) => requete<Mission>(`/missions/${id}`)
 

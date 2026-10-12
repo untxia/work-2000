@@ -2,15 +2,21 @@ import { useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { creerInterimaire, listerInterimaires } from '../../api/interimaires'
 import type { InterimaireSaisie } from '../../api/types'
+import { ChampRecherche } from '../../components/ChampRecherche'
+import { ChargerPlus } from '../../components/ChargerPlus'
 import { ErrorBanner } from '../../components/ErrorBanner'
-import { useAsync } from '../../hooks/useAsync'
+import { useListePaginee } from '../../hooks/useListePaginee'
 import { formatDate } from '../../lib/format'
 import { LIBELLES_CANAL } from '../../lib/libelles'
 import { InterimaireForm } from './InterimaireForm'
 
 /** Liste des intérimaires. RIB et numéro de sécu n'y apparaissent jamais. */
 export function InterimairesPage() {
-  const { data: interimaires, error, loading } = useAsync(listerInterimaires, [])
+  const [recherche, setRecherche] = useState('')
+  const { elements: interimaires, error, loading, aPlus, chargementSuite, chargerPlus } = useListePaginee(
+    (skip, limit) => listerInterimaires({ recherche, skip, limit }),
+    [recherche],
+  )
   const navigate = useNavigate()
   const [creation, setCreation] = useState(false)
 
@@ -23,9 +29,17 @@ export function InterimairesPage() {
         </button>
       </div>
 
+      <div className="filtres">
+        <ChampRecherche id="recherche-interimaire" libelle="Rechercher" placeholder="Nom, ville…" onChange={setRecherche} />
+      </div>
+
       {error && <ErrorBanner error={error} />}
       {loading && !interimaires && <p className="muted">Chargement…</p>}
-      {interimaires?.length === 0 && <div className="card vide">Aucun intérimaire. Créez-en un pour constituer un dossier.</div>}
+      {interimaires?.length === 0 && (
+        <div className="card vide">
+          {recherche.trim() ? 'Aucun intérimaire ne correspond à cette recherche.' : 'Aucun intérimaire. Créez-en un pour constituer un dossier.'}
+        </div>
+      )}
 
       {interimaires && interimaires.length > 0 && (
         <table>
@@ -62,6 +76,9 @@ export function InterimairesPage() {
             ))}
           </tbody>
         </table>
+      )}
+      {interimaires && interimaires.length > 0 && (
+        <ChargerPlus affiche={interimaires.length} aPlus={aPlus} enCours={chargementSuite} onChargerPlus={chargerPlus} />
       )}
 
       {creation && (

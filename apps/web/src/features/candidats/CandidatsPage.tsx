@@ -2,14 +2,20 @@ import { useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { creerCandidat, listerCandidats } from '../../api/candidats'
 import type { CandidatSaisie } from '../../api/types'
+import { ChampRecherche } from '../../components/ChampRecherche'
+import { ChargerPlus } from '../../components/ChargerPlus'
 import { ErrorBanner } from '../../components/ErrorBanner'
-import { useAsync } from '../../hooks/useAsync'
+import { useListePaginee } from '../../hooks/useListePaginee'
 import { LIBELLES_CANAL } from '../../lib/libelles'
 import { CandidatForm } from './CandidatForm'
 
 /** Liste des candidats (vivier). */
 export function CandidatsPage() {
-  const { data: candidats, error, loading } = useAsync(listerCandidats, [])
+  const [recherche, setRecherche] = useState('')
+  const { elements: candidats, error, loading, aPlus, chargementSuite, chargerPlus } = useListePaginee(
+    (skip, limit) => listerCandidats({ recherche, skip, limit }),
+    [recherche],
+  )
   const navigate = useNavigate()
   const [creation, setCreation] = useState(false)
 
@@ -22,9 +28,17 @@ export function CandidatsPage() {
         </button>
       </div>
 
+      <div className="filtres">
+        <ChampRecherche id="recherche-candidat" libelle="Rechercher" placeholder="Nom, métier, ville…" onChange={setRecherche} />
+      </div>
+
       {error && <ErrorBanner error={error} />}
       {loading && !candidats && <p className="muted">Chargement…</p>}
-      {candidats?.length === 0 && <div className="card vide">Aucun candidat. Créez-en un pour constituer le vivier.</div>}
+      {candidats?.length === 0 && (
+        <div className="card vide">
+          {recherche.trim() ? 'Aucun candidat ne correspond à cette recherche.' : 'Aucun candidat. Créez-en un pour constituer le vivier.'}
+        </div>
+      )}
 
       {candidats && candidats.length > 0 && (
         <table>
@@ -61,6 +75,9 @@ export function CandidatsPage() {
             ))}
           </tbody>
         </table>
+      )}
+      {candidats && candidats.length > 0 && (
+        <ChargerPlus affiche={candidats.length} aPlus={aPlus} enCours={chargementSuite} onChargerPlus={chargerPlus} />
       )}
 
       {creation && (

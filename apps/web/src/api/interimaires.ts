@@ -1,7 +1,8 @@
-import { requete } from './client'
+import { parametresListe, requete, type ParametresListe } from './client'
 import type { DocumentInterimaire, Dossier, Interimaire, InterimaireSaisie, PlanningItem, TypeDocument } from './types'
 
-export const listerInterimaires = () => requete<Interimaire[]>('/interimaires/', { params: { limit: 100 } })
+export const listerInterimaires = (liste: ParametresListe = {}) =>
+  requete<Interimaire[]>('/interimaires/', { params: parametresListe(liste) })
 
 export const obtenirInterimaire = (id: number) => requete<Interimaire>(`/interimaires/${id}`)
 

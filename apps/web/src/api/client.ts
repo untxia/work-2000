@@ -90,3 +90,15 @@ export async function requete<T>(chemin: string, { method = 'GET', body, params 
   if (!reponse.ok) throw new ApiError(reponse.status, messageErreur(corps, reponse.status))
   return corps as T
 }
+
+/** Paramètres communs des listes : recherche texte et page demandée (`limit` par défaut : 100, le maximum de l'API). */
+export interface ParametresListe {
+  recherche?: string
+  skip?: number
+  limit?: number
+}
+
+/** Vide devient « pas de recherche » : l'API ne reçoit jamais `recherche=`. */
+export function parametresListe({ recherche, skip, limit = 100 }: ParametresListe): Parametres {
+  return { recherche: recherche?.trim() || undefined, skip, limit }
+}

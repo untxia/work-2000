@@ -13,6 +13,7 @@ from sqlalchemy.orm import Session
 
 from app import models as m
 from app.database import get_db
+from app.recherche import filtrer_par_texte
 from app.services.rgpd import anonymiser_candidat, enregistrer_contact
 from app.valeurs import Canal
 
@@ -94,9 +95,15 @@ def _candidat(db: Session, id_candidat: int) -> m.Candidat:
 
 @router.get("/", response_model=list[CandidatOut])
 def lister_candidats(
-    skip: int = Query(0, ge=0), limit: int = Query(20, ge=1, le=100), db: Session = Depends(get_db)
+    recherche: Optional[str] = Query(None, max_length=100, description="Nom, prénom, email, métier ou ville"),
+    skip: int = Query(0, ge=0),
+    limit: int = Query(20, ge=1, le=100),
+    db: Session = Depends(get_db),
 ):
     q = db.query(m.Candidat).filter(m.Candidat.supprime_le.is_(None))
+    q = filtrer_par_texte(
+        q, recherche, m.Candidat.prenom, m.Candidat.nom, m.Candidat.email, m.Candidat.metier, m.Candidat.localisation
+    )
     return [_out(c) for c in q.order_by(m.Candidat.id_candidat).offset(skip).limit(limit)]
 
 

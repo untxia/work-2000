@@ -8,7 +8,7 @@ Journal de ce qui est fait, décidé et reste à faire. **Règle de tenue :** à
 |---|---|
 | Sourcing et matching (périmètres, scoring explicable, envois de profils) | Livré (API) |
 | Intérimaires, pièces, missions, planning | Livré (API) ; 71 tests API au total |
-| Interface web | **Livrée pour tous les domaines actuels** : à valider, messages, missions, intérimaires, candidats, entreprises, périmètres, envois, conformité, comptes, échéances (45 tests) ; listes sans pagination ni recherche |
+| Interface web | **Livrée pour tous les domaines actuels** : à valider, messages, missions, intérimaires, candidats, entreprises, périmètres, envois, conformité, comptes, échéances (63 tests) ; **recherche et pagination** sur candidats, intérimaires, entreprises et missions ; les autres listes restent limitées à 100 |
 | Messagerie (SMS, WhatsApp, mail) | **File à valider livrée** (API et écran Messages) ; **seuls les mails (SMTP) partent réellement**, SMS et WhatsApp à brancher ; pas de réponses reçues |
 | Suppression à 2 ans avec prévenance | **Livré** (API, écran Conformité, commande) ; prévenance à envoyer à la main, entreprises non couvertes, purge à planifier |
 | DPAE et contrats | **Suivi livré** (échéances, validation humaine, transmission) ; documents non générés ni transmis |
@@ -29,6 +29,28 @@ Journal de ce qui est fait, décidé et reste à faire. **Règle de tenue :** à
 - Mission de dernière minute : faut-il aussi générer les documents (DPAE, contrat) tout de suite, et sous quel délai ?
 - Signification précise de **F11** (terme des RH de la société).
 - Durée de conservation des envois après suppression d'un candidat.
+
+---
+
+## 2026-10-12 — Recherche et pagination des listes
+
+**Demande** : continuer la construction (reste à faire de l'état des lieux : listes sans recherche ni pagination).
+
+**Fait**
+- **API** : paramètre `recherche` sur candidats, intérimaires, entreprises et missions (`app/recherche.py`) : chaque mot saisi doit se retrouver dans au moins un champ, sans tenir compte de la casse ; les jokers `%` et `_` sont cherchés tels quels. Missions : métier, ville ou nom de l'entreprise, combinable avec le statut.
+- **Interface** : champ de recherche (lancé 300 ms après la dernière frappe) et bouton « Charger plus » par pages de 20 sur les quatre écrans ; message dédié quand la recherche ne trouve rien.
+- 124 tests API (9 nouveaux) et 63 tests web (6 nouveaux).
+
+**Décisions**
+- Pagination par « Charger plus » plutôt que par numéros de page : plus simple à lire sur téléphone et suffisant tant que les volumes restent modestes.
+- Les listes déroulantes (choix d'une entreprise dans un formulaire, par exemple) gardent leur comportement : les 100 premiers éléments.
+
+**Limites**
+- Pas de compteur total (l'API ne renvoie pas le nombre de résultats) ; pas de tri choisi.
+- Sur SQLite (tests et démonstration), la casse n'est ignorée que pour les lettres sans accent ; PostgreSQL la gère aussi.
+- Pas de recherche sur périmètres, envois ni messages.
+
+**Commits** : ce lot.
 
 ---
 
@@ -144,7 +166,7 @@ Journal de ce qui est fait, décidé et reste à faire. **Règle de tenue :** à
 - 41 tests web.
 
 **Limites**
-- Les listes sont limitées à 100 éléments sans pagination ni recherche.
+- Les listes sont limitées à 100 éléments sans pagination ni recherche. (Corrigé le 2026-10-12 pour candidats, intérimaires, entreprises et missions.)
 - La fiche candidat ne montre pas les messages envoyés.
 - Pas de rattachement d'un candidat à un intérimaire dans l'interface (l'API le permet : `id_candidat`).
 

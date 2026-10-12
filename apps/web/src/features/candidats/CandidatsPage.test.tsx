@@ -1,4 +1,4 @@
-import { cleanup, render, screen } from '@testing-library/react'
+import { cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { MemoryRouter } from 'react-router-dom'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { Candidat } from '../../api/types'
@@ -45,5 +45,42 @@ describe('CandidatsPage', () => {
     vi.mocked(fetch).mockReturnValue(json([]))
     afficher()
     expect(await screen.findByText(/Aucun candidat/)).toBeTruthy()
+  })
+
+  it('envoie la recherche saisie à l’API, sans rechercher à chaque touche', async () => {
+    vi.mocked(fetch).mockImplementation(() => json([candidat()]))
+    afficher()
+    await screen.findByRole('link', { name: 'Jean Dupont' })
+
+    fireEvent.change(screen.getByLabelText('Rechercher'), { target: { value: 'dup' } })
+    await vi.waitFor(() => {
+      const urls = vi.mocked(fetch).mock.calls.map(([u]) => String(u))
+      expect(urls.some((u) => u.includes('recherche=dup'))).toBe(true)
+    })
+    const urls = vi.mocked(fetch).mock.calls.map(([u]) => String(u))
+    expect(urls.filter((u) => u.includes('recherche=')).length).toBe(1)
+  })
+
+  it('dit quand la recherche ne trouve personne', async () => {
+    vi.mocked(fetch).mockImplementation((url) =>
+      json(String(url).includes('recherche=zzz') ? [] : [candidat()]),
+    )
+    afficher()
+    await screen.findByRole('link', { name: 'Jean Dupont' })
+    fireEvent.change(screen.getByLabelText('Rechercher'), { target: { value: 'zzz' } })
+    expect(await screen.findByText('Aucun candidat ne correspond à cette recherche.')).toBeTruthy()
+  })
+
+  it('charge la suite avec « Charger plus »', async () => {
+    const page = (debut: number, n: number) =>
+      Array.from({ length: n }, (_, i) => candidat({ id_candidat: debut + i, prenom: `Prénom${debut + i}`, nom: 'X', email: `${debut + i}@x.fr` }))
+    vi.mocked(fetch).mockImplementation((url) =>
+      json(String(url).includes('skip=20') ? page(21, 2) : page(1, 20)),
+    )
+    afficher()
+    fireEvent.click(await screen.findByRole('button', { name: 'Charger plus' }))
+    expect(await screen.findByRole('link', { name: 'Prénom22 X' })).toBeTruthy()
+    expect(screen.queryByRole('button', { name: 'Charger plus' })).toBeNull()
+    expect(screen.getByText('22 affiché(s)')).toBeTruthy()
   })
 })

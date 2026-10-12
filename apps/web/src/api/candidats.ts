@@ -1,7 +1,8 @@
-import { requete } from './client'
+import { parametresListe, requete, type ParametresListe } from './client'
 import type { Candidat, CandidatSaisie, Interdiction } from './types'
 
-export const listerCandidats = () => requete<Candidat[]>('/candidats/', { params: { limit: 100 } })
+export const listerCandidats = (liste: ParametresListe = {}) =>
+  requete<Candidat[]>('/candidats/', { params: parametresListe(liste) })
 
 export const obtenirCandidat = (id: number) => requete<Candidat>(`/candidats/${id}`)
 

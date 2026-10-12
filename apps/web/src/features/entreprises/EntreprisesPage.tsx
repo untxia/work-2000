@@ -1,9 +1,11 @@
 import { useState, type FormEvent } from 'react'
 import { creerEntreprise, listerEntreprises, modifierEntreprise, refuserProfils } from '../../api/entreprises'
 import type { Entreprise } from '../../api/types'
+import { ChampRecherche } from '../../components/ChampRecherche'
+import { ChargerPlus } from '../../components/ChargerPlus'
 import { ErrorBanner } from '../../components/ErrorBanner'
 import { Modal } from '../../components/Modal'
-import { useAsync } from '../../hooks/useAsync'
+import { useListePaginee } from '../../hooks/useListePaginee'
 import { LIBELLES_CANAL } from '../../lib/libelles'
 import { EntrepriseForm } from './EntrepriseForm'
 
@@ -46,7 +48,11 @@ function RefusDialog({ entreprise, onFermer, onRefuse }: { entreprise: Entrepris
 
 /** Entreprises utilisatrices : créer, modifier, refuser ou réactiver la réception de profils. */
 export function EntreprisesPage() {
-  const { data: entreprises, error, loading, reload } = useAsync(listerEntreprises, [])
+  const [recherche, setRecherche] = useState('')
+  const { elements: entreprises, error, loading, aPlus, chargementSuite, chargerPlus, reload } = useListePaginee(
+    (skip, limit) => listerEntreprises({ recherche, skip, limit }),
+    [recherche],
+  )
   const [creation, setCreation] = useState(false)
   const [edition, setEdition] = useState<Entreprise>()
   const [refus, setRefus] = useState<Entreprise>()
@@ -71,10 +77,18 @@ export function EntreprisesPage() {
         </button>
       </div>
 
+      <div className="filtres">
+        <ChampRecherche id="recherche-entreprise" libelle="Rechercher" placeholder="Nom, secteur, ville…" onChange={setRecherche} />
+      </div>
+
       {error && <ErrorBanner error={error} />}
       {erreurAction && <ErrorBanner error={erreurAction} />}
       {loading && !entreprises && <p className="muted">Chargement…</p>}
-      {entreprises?.length === 0 && <div className="card vide">Aucune entreprise. Créez-en une pour lui adresser des profils.</div>}
+      {entreprises?.length === 0 && (
+        <div className="card vide">
+          {recherche.trim() ? 'Aucune entreprise ne correspond à cette recherche.' : 'Aucune entreprise. Créez-en une pour lui adresser des profils.'}
+        </div>
+      )}
 
       {entreprises && entreprises.length > 0 && (
         <table>
@@ -128,6 +142,9 @@ export function EntreprisesPage() {
             ))}
           </tbody>
         </table>
+      )}
+      {entreprises && entreprises.length > 0 && (
+        <ChargerPlus affiche={entreprises.length} aPlus={aPlus} enCours={chargementSuite} onChargerPlus={chargerPlus} />
       )}
 
       {creation && (

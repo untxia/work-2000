@@ -8,6 +8,7 @@ from sqlalchemy.orm import Session
 
 from app import models as m
 from app.database import get_db
+from app.recherche import filtrer_par_texte
 from app.valeurs import Canal
 
 router = APIRouter(prefix="/entreprises-utilisatrices", tags=["entreprises"])
@@ -59,9 +60,21 @@ def _entreprise(db: Session, id_entreprise: int) -> m.EntrepriseUtilisatrice:
 
 @router.get("/", response_model=list[EntrepriseOut])
 def lister_entreprises(
-    skip: int = Query(0, ge=0), limit: int = Query(20, ge=1, le=100), db: Session = Depends(get_db)
+    recherche: Optional[str] = Query(None, max_length=100, description="Nom, secteur, ville ou email"),
+    skip: int = Query(0, ge=0),
+    limit: int = Query(20, ge=1, le=100),
+    db: Session = Depends(get_db),
 ):
-    q = db.query(m.EntrepriseUtilisatrice).order_by(m.EntrepriseUtilisatrice.id_entreprise)
+    q = db.query(m.EntrepriseUtilisatrice)
+    q = filtrer_par_texte(
+        q,
+        recherche,
+        m.EntrepriseUtilisatrice.nom,
+        m.EntrepriseUtilisatrice.secteur,
+        m.EntrepriseUtilisatrice.localisation,
+        m.EntrepriseUtilisatrice.email_contact,
+    )
+    q = q.order_by(m.EntrepriseUtilisatrice.id_entreprise)
     return q.offset(skip).limit(limit).all()
 
 

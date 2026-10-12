@@ -9,6 +9,7 @@ Documente les routes **telles qu'implémentées** dans [apps/api/app/routers/](.
 | Format | JSON, UTF-8 |
 | Authentification | `Authorization: Bearer <jeton>` (voir « Comptes ») ou clé de service ; toutes les routes sauf `/health` et `/auth/connexion` |
 | Pagination | `skip` (≥ 0, défaut 0) et `limit` (voir tableaux) |
+| Recherche texte | `recherche` (100 caractères au plus) sur les listes candidats, intérimaires, entreprises et missions : chaque mot doit se retrouver, sans tenir compte de la casse, dans au moins un des champs cités ; les jokers `%` et `_` sont cherchés tels quels. Sur SQLite, la casse n'est ignorée que sans accent |
 | Erreurs | `{"detail": "message en français"}` |
 | Suppression | `204` sans corps |
 
@@ -90,7 +91,7 @@ Le jeton se transmet par `Authorization: Bearer <jeton>`. Premier administrateur
 
 | Méthode | Route | Description | Succès | Erreurs |
 |---|---|---|---|---|
-| GET | `/candidats/?skip&limit` | Liste des candidats non supprimés (`limit` 1–100, défaut 20) | 200 | 401 |
+| GET | `/candidats/?recherche&skip&limit` | Liste des candidats non supprimés (`limit` 1–100, défaut 20) ; recherche sur prénom, nom, email, métier, ville | 200 | 401 |
 | POST | `/candidats/` | Crée un candidat | 201 | 409 (email déjà pris), 422 |
 | GET | `/candidats/{id}` | Fiche avec ids des compétences | 200 | 404 |
 | PATCH | `/candidats/{id}` | Modifie les champs fournis ; passer le consentement à vrai horodate la date | 200 | 404 |
@@ -116,7 +117,7 @@ Pas de modification ni de suppression de compétence à ce jour.
 
 | Méthode | Route | Description | Succès | Erreurs |
 |---|---|---|---|---|
-| GET | `/entreprises-utilisatrices/?skip&limit` | Liste (`limit` 1–100, défaut 20) | 200 | 401 |
+| GET | `/entreprises-utilisatrices/?recherche&skip&limit` | Liste (`limit` 1–100, défaut 20) ; recherche sur nom, secteur, ville, email | 200 | 401 |
 | POST | `/entreprises-utilisatrices/` | Crée une entreprise | 201 | 422 |
 | GET | `/entreprises-utilisatrices/{id}` | Détail | 200 | 404 |
 | PATCH | `/entreprises-utilisatrices/{id}` | Modifie les champs fournis (y compris `accepte_profils`) | 200 | 404 |
@@ -156,7 +157,7 @@ RIB et numéro de sécurité sociale sont **chiffrés en base** et **jamais renv
 
 | Méthode | Route | Description | Succès | Erreurs |
 |---|---|---|---|---|
-| GET | `/interimaires/?skip&limit` | Liste des intérimaires non supprimés (`limit` 1–100, défaut 20) | 200 | 401 |
+| GET | `/interimaires/?recherche&skip&limit` | Liste des intérimaires non supprimés (`limit` 1–100, défaut 20) ; recherche sur prénom, nom, email, ville | 200 | 401 |
 | POST | `/interimaires/` | Crée un intérimaire | 201 | 404 (candidat), 409 (email ou candidat déjà lié), 422 (RIB ou numéro invalide), 503 |
 | GET | `/interimaires/{id}` | Fiche (valeurs sensibles masquées) | 200 | 404 |
 | PATCH | `/interimaires/{id}` | Modifie les champs fournis | 200 | 404, 422, 503 |
@@ -177,7 +178,7 @@ Une affectation est **proposée** (par un humain ou par l'agent IA, champ `origi
 
 | Méthode | Route | Description | Succès | Erreurs |
 |---|---|---|---|---|
-| GET | `/missions/?statut&skip&limit` | Liste, par date de début | 200 | 422 |
+| GET | `/missions/?statut&recherche&skip&limit` | Liste, par date de début ; recherche sur métier, ville, nom de l'entreprise | 200 | 422 |
 | POST | `/missions/` | Crée une mission (`id_entreprise`, `metier`, `localisation`, `date_debut`, `date_fin` obligatoires ; `nombre_postes` défaut 1, `id_perimetre`) | 201 | 404, 422 |
 | GET | `/missions/{id}` | Détail | 200 | 404 |
 | PATCH | `/missions/{id}` | Modifie ; `statut` suit `ajoutee` → `en_cours` → `finie`, ou `annulee` | 200 | 404, 409 (transition), 422 |

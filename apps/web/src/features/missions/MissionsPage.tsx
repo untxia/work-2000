@@ -2,8 +2,10 @@ import { useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { creerMission, listerMissions } from '../../api/missions'
 import type { StatutMission } from '../../api/types'
+import { ChampRecherche } from '../../components/ChampRecherche'
+import { ChargerPlus } from '../../components/ChargerPlus'
 import { ErrorBanner } from '../../components/ErrorBanner'
-import { useAsync } from '../../hooks/useAsync'
+import { useListePaginee } from '../../hooks/useListePaginee'
 import { formatPeriode } from '../../lib/format'
 import { LIBELLES_STATUT_MISSION, STATUTS_MISSION } from '../../lib/libelles'
 import { MissionForm } from './MissionForm'
@@ -11,9 +13,10 @@ import { MissionForm } from './MissionForm'
 /** Liste des missions, filtrable par statut. */
 export function MissionsPage() {
   const [filtre, setFiltre] = useState<StatutMission | ''>('')
-  const { data: missions, error, loading } = useAsync(
-    () => listerMissions(filtre === '' ? undefined : filtre),
-    [filtre],
+  const [recherche, setRecherche] = useState('')
+  const { elements: missions, error, loading, aPlus, chargementSuite, chargerPlus } = useListePaginee(
+    (skip, limit) => listerMissions(filtre === '' ? undefined : filtre, { recherche, skip, limit }),
+    [filtre, recherche],
   )
   const navigate = useNavigate()
   const [creation, setCreation] = useState(false)
@@ -28,6 +31,7 @@ export function MissionsPage() {
       </div>
 
       <div className="filtres">
+        <ChampRecherche id="recherche-mission" libelle="Rechercher" placeholder="Métier, ville, entreprise…" onChange={setRecherche} />
         <div className="champ">
           <label htmlFor="filtre-mission">Statut</label>
           <select
@@ -74,6 +78,9 @@ export function MissionsPage() {
             ))}
           </tbody>
         </table>
+      )}
+      {missions && missions.length > 0 && (
+        <ChargerPlus affiche={missions.length} aPlus={aPlus} enCours={chargementSuite} onChargerPlus={chargerPlus} />
       )}
 
       {creation && (
