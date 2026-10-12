@@ -270,6 +270,7 @@ Rien de cela n'est implémenté ni spécifié techniquement à ce jour. Voir [do
 - [docs/MLD.md](docs/MLD.md) — modèle logique, contraintes, index
 - [docs/schema.sql](docs/schema.sql) — script SQL PostgreSQL
 - [docs/CHARTE_GRAPHIQUE.md](docs/CHARTE_GRAPHIQUE.md) — identité visuelle, couleurs, typographie, accessibilité
+- [docs/SCHEMA_FONCTIONNEL.md](docs/SCHEMA_FONCTIONNEL.md) — schéma cible « logiciel intérim avec agent IA » comparé à l'existant, questions à valider
 - [docs/USER_STORIES.md](docs/USER_STORIES.md) — user stories par épic, avec statut (livré / à faire)
 - [docs/ENDPOINTS.md](docs/ENDPOINTS.md) — référence de l'API telle qu'implémentée
 - [docs/DICTIONNAIRE_DONNEES.md](docs/DICTIONNAIRE_DONNEES.md) — champs, types, règles, données personnelles
