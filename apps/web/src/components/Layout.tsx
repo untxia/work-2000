@@ -1,10 +1,11 @@
-import { useState } from 'react'
+import { useRef, useState } from 'react'
 import { NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom'
 import { effacerJeton } from '../api/client'
 import { listerMessages } from '../api/messages'
 import { listerAffectations } from '../api/missions'
 import { listerObligations } from '../api/obligations'
 import { useAsync } from '../hooks/useAsync'
+import { useEtiquettesTableaux } from '../hooks/useEtiquettesTableaux'
 import { useProfil } from '../session/Session'
 import { choisirTheme, lireTheme, type Theme } from '../session/theme'
 
@@ -29,6 +30,8 @@ const LIBELLES_ROLE = { admin: 'Administrateur', recruteur: 'Recruteur', lecteur
 /** Cadre de l'application : barre du haut, menu et zone de contenu. */
 export function Layout() {
   const profil = useProfil()
+  const contenu = useRef<HTMLElement>(null)
+  useEtiquettesTableaux(() => contenu.current)
   const navigate = useNavigate()
   const [theme, setTheme] = useState<Theme>(lireTheme)
   const changerTheme = (suivant: Theme) => {
@@ -90,7 +93,7 @@ export function Layout() {
           )
         })}
       </nav>
-      <main className="contenu">
+      <main className="contenu" ref={contenu}>
         <Outlet />
       </main>
     </div>

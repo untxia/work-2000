@@ -1,0 +1,15 @@
+{
+  "name": "Work 2000",
+  "short_name": "Work 2000",
+  "description": "Plateforme d'aide à l'intérim : propositions, messages et échéances à valider.",
+  "lang": "fr",
+  "start_url": "/a-valider",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#f7f9fc",
+  "theme_color": "#203060",
+  "icons": [
+    { "src": "/icone-256.png", "sizes": "256x256", "type": "image/png", "purpose": "any" },
+    { "src": "/apple-touch-icon.png", "sizes": "180x180", "type": "image/png" }
+  ]
+}

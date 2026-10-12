@@ -32,22 +32,24 @@ Journal de ce qui est fait, décidé et reste à faire. **Règle de tenue :** à
 
 ---
 
-## 2026-10-12 — Affichage sur téléphone
+## 2026-10-12 — Version mobile
 
-**Demande** : « est-ce qu'il y a la version mobile du logiciel ? »
+**Demande** : « est-ce qu'il y a la version mobile du logiciel ? », puis « sinon créer la version pour mobile en même temps ».
 
-**Constat** : pas d'application mobile séparée ; l'interface web s'adapte déjà aux petits écrans (menu en bande défilante, boutons de 44 px).
+**Décision** : pas d'application native séparée (deux bases de code à maintenir, publication sur les magasins) ; une seule interface web, adaptée au téléphone et ajoutable à l'écran d'accueil.
 
 **Fait**
-- Menu : la bande de navigation ne s'étire plus sur toute la hauteur de l'écran.
-- En-tête : le sélecteur de thème et le compte passent à la ligne au lieu de déborder.
-- Tableaux : ils défilent horizontalement au lieu d'être écrasés.
-- Champ de recherche : il reprenait le style du navigateur au lieu de celui de l'application.
+- **Tableaux en cartes** sur écran étroit (moins de 768 px) : une carte par ligne, chaque valeur sous son intitulé. Les intitulés viennent de `hooks/useEtiquettesTableaux.ts`, qui les recopie automatiquement depuis l'en-tête : aucun écran à modifier, les futurs tableaux en profitent.
+- **Menu** : la bande de navigation ne s'étire plus sur la hauteur de l'écran ; l'en-tête passe à la ligne au lieu de déborder.
+- **Champ de recherche** : style de l'application (il reprenait celui du navigateur).
+- **Ajout à l'écran d'accueil** : manifeste, icône et couleur de barre (`public/manifest.webmanifest`, `index.html`), ouverture directe sur « À valider ».
+- 65 tests web (2 nouveaux).
 
 **Limites**
-- Vérifié seulement dans un navigateur réduit à 390 px de large, pas sur un vrai téléphone.
-- Les tableaux défilent mais ne sont pas transformés en cartes ; ce n'est pas une version « mobile first ».
-- Pas d'application installable (PWA) ni de notifications.
+- Vérifié seulement dans un navigateur réduit à environ 390 px, pas sur un vrai téléphone.
+- Pas de mode hors ligne ni de notifications : il n'y a pas de service worker ; l'application a besoin du réseau.
+- Icônes de 180 et 256 px seulement ; certaines versions d'Android préfèrent 192 et 512 px.
+- Les formulaires (fenêtres modales) n'ont pas été retravaillés pour le clavier du téléphone.
 
 **Commits** : ce lot.
 
