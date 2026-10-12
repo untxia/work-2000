@@ -8,7 +8,8 @@ const proposition: Affectation = {
   id_affectation: 5, id_mission: 2, id_interimaire: 9, interimaire_nom: 'Léa Roux', mission_metier: 'Boucher',
   mission_debut: '2026-11-02T08:00:00', mission_fin: '2026-11-06T17:00:00', entreprise_nom: 'Boucherie Lafont',
   debut: '2026-11-02T08:00:00', fin: '2026-11-06T17:00:00', statut: 'propose', origine: 'agent', valide_le: null,
-  alertes: ['Donnée manquante : rib', 'Pièce expirée : piece_identite'],
+  alertes: ['Donnée manquante : RIB', "Pièce expirée : pièce d'identité"],
+  motif: "Proposé par l'agent (70 points) : habite Pau (+40) ; dossier complet (+30)",
 }
 
 const json = (corps: unknown, statut = 200) =>
@@ -34,7 +35,7 @@ describe('AValiderPage', () => {
     afficher()
     expect(await screen.findByText('Léa Roux')).toBeTruthy()
     expect(screen.getByText(/proposé par Agent IA/)).toBeTruthy()
-    expect(screen.getByText('Donnée manquante : rib')).toBeTruthy()
+    expect(screen.getByText('Donnée manquante : RIB')).toBeTruthy()
   })
 
   it('indique quand il n\'y a rien à valider', async () => {
@@ -66,5 +67,20 @@ describe('AValiderPage', () => {
     afficher()
     fireEvent.click(await screen.findByRole('button', { name: 'Valider' }))
     expect(await screen.findByText("L'intérimaire est déjà pris sur ce créneau")).toBeTruthy()
+  })
+})
+
+describe('AValiderPage — explicabilité', () => {
+  beforeEach(() => vi.stubGlobal('fetch', vi.fn()))
+  afterEach(() => {
+    cleanup()
+    vi.unstubAllGlobals()
+  })
+
+  it('explique pourquoi l\'agent a fait cette proposition', async () => {
+    vi.mocked(fetch).mockReturnValue(json([proposition]))
+    afficher()
+    expect(await screen.findByText('Pourquoi cette proposition')).toBeTruthy()
+    expect(screen.getByText(/habite Pau \(\+40\)/)).toBeTruthy()
   })
 })

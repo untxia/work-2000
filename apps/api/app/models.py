@@ -377,6 +377,7 @@ class Affectation(Base):
     statut: Mapped[str] = mapped_column(String(20), default="propose")
     origine: Mapped[str] = mapped_column(String(20), default="manuel")
     valide_le: Mapped[Optional[datetime]] = mapped_column(DateTime)
+    motif: Mapped[Optional[str]] = mapped_column(Text)  # pourquoi cette proposition (agent)
     cree_le: Mapped[datetime] = mapped_column(DateTime, server_default=func.now())
 
     mission: Mapped[Mission] = relationship(back_populates="affectations")

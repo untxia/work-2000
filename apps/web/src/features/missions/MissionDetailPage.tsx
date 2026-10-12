@@ -6,6 +6,7 @@ import {
   interimairesDisponibles,
   obtenirMission,
   proposerAffectation,
+  proposerAutomatiquement,
 } from '../../api/missions'
 import type { StatutMission } from '../../api/types'
 import { AffectationBadge } from '../../components/AffectationBadge'
@@ -115,6 +116,7 @@ export function MissionDetailPage() {
                 <tr key={a.id_affectation}>
                   <td>
                     <Link to={`/interimaires/${a.id_interimaire}`}>{a.interimaire_nom}</Link>
+                    {a.motif && <div className="small muted">{a.motif}</div>}
                     {a.statut === 'propose' && a.alertes.length > 0 && (
                       <div className="small muted">⚠ {a.alertes.join(' ; ')}</div>
                     )}
@@ -150,10 +152,23 @@ export function MissionDetailPage() {
 
       {!termine && (
         <section aria-labelledby="titre-dispo" style={{ marginTop: 24 }}>
-          <h2 id="titre-dispo">Disponibles pour cette mission</h2>
+          <div className="entete">
+            <h2 id="titre-dispo" style={{ margin: 0 }}>
+              Disponibles pour cette mission
+            </h2>
+            <button
+              type="button"
+              className="btn"
+              onClick={() => agir(() => proposerAutomatiquement(id))}
+              disabled={validees >= m.nombre_postes}
+            >
+              Faire proposer par l'agent
+            </button>
+          </div>
           <p className="small muted">
             Intérimaires sans créneau validé qui chevauche la mission. Proposer ne réserve pas : seule la validation
-            occupe le planning.
+            occupe le planning. L'agent propose les meilleurs pour les postes restants et explique chaque choix ; vous
+            validez.
           </p>
           {disponibles.error && <ErrorBanner error={disponibles.error} />}
           {disponibles.data?.length === 0 && <div className="card vide">Aucun intérimaire disponible.</div>}

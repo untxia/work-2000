@@ -182,6 +182,7 @@ Une affectation est **proposée** (par un humain ou par l'agent IA, champ `origi
 | GET | `/missions/{id}` | Détail | 200 | 404 |
 | PATCH | `/missions/{id}` | Modifie ; `statut` suit `ajoutee` → `en_cours` → `finie`, ou `annulee` | 200 | 404, 409 (transition), 422 |
 | GET | `/missions/{id}/interimaires-disponibles` | Intérimaires proposables : sans créneau validé qui chevauche la mission et pas déjà proposés ou validés dessus | 200 | 404 |
+| POST | `/missions/{id}/propositions-automatiques` | **L'agent propose** des intérimaires pour les postes à pourvoir (`{"nombre": 2}` facultatif) ; propositions `origine=agent` avec leur `motif`, jamais validées | 201 | 404 |
 | GET | `/missions/{id}/affectations` | Créneaux de la mission | 200 | 404 |
 | POST | `/missions/{id}/affectations` | Propose un intérimaire (`id_interimaire`, `debut` et `fin` facultatifs = toute la mission, `origine`) | 201 | 404, 409, 422 |
 | GET | `/affectations/?statut&skip&limit` | Affectations de toutes les missions, par exemple `statut=propose` pour la file « À valider » (`limit` 1–100, défaut 50) | 200 | 422 |

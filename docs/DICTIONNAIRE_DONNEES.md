@@ -232,6 +232,7 @@ Créneau d'un intérimaire sur une mission, donc le **planning**. Proposée par 
 | statut | VARCHAR(20) | ✓ | `propose` (défaut), `valide`, `annule` | Avancement |
 | origine | VARCHAR(20) | ✓ | `manuel` (défaut), `agent` | Qui a fait la proposition |
 | valide_le | TIMESTAMP | | posé à la validation | Date du clic de validation |
+| motif | TEXT | | renseigné pour une proposition de l'agent : points et raisons | Pourquoi cette proposition |
 | cree_le | TIMESTAMP | ✓ | défaut `now()` | Date de création |
 
 Règle : un intérimaire n'a pas deux affectations `valide` qui se chevauchent. Index : `ix_affectation_interimaire_debut (id_interimaire, debut)`.

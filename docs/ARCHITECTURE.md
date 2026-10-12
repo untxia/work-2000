@@ -81,6 +81,7 @@ src/
 | Validation d'une affectation (chevauchement, postes) | `routers/missions.py`, `valider_affectation` |
 | Pièces requises d'un intérimaire | `services/dossier.py` |
 | Valeurs autorisées | `valeurs.py` |
+| Classement et propositions de l'agent | `services/agent.py` (points en tête de fichier ; `classer` est le point à remplacer pour un modèle de langage) |
 | Échéances de la DPAE et des contrats, délais, validation | `services/obligations.py` (délais regroupés en tête de fichier) |
 | Droits (rôles), authentification, comptes | `security.py` (dépendances `authentifier`, `exiger_admin`), `services/comptes.py`, `routers/comptes.py` |
 | Anonymisation à la suppression (sur demande ou par échéance) | `services/rgpd.py` (`anonymiser_candidat`, `anonymiser_interimaire`) |
@@ -108,6 +109,9 @@ Voir le mode d'emploi en tête de `matching_ia.py`. Les tests vérifient que les
 
 **Brancher un vrai fournisseur de messagerie (SMS, WhatsApp, mail)**
 Écrire une classe dans `services/fournisseurs.py` (attributs `nom` et `canaux`, méthode `envoyer` qui lève `ErreurEnvoi` en cas d'échec) et l'ajouter dans `fournisseur_pour`, puis choisir sa valeur dans `MESSAGERIE_FOURNISSEUR`. La file de messages, la validation, les échecs et le suivi des envois n'ont pas à changer.
+
+**Brancher un modèle de langage à la place de l'agent à règles**
+Remplacer `agent.classer` : même entrée (intérimaires proposables, mission), même sortie (liste de `Candidature` avec points et motif). La création des propositions, la validation humaine et l'affichage du motif ne changent pas. À décider avant : fournisseur, coût, et quelles données personnelles peuvent lui être transmises.
 
 **Brancher Tempo ou un autre système**
 Créer un module dans `services/` (un client par système externe), appelé depuis les routeurs ou un traitement planifié. Garder les règles métier dans `matching_ia.py` et `services/`, jamais dans le client externe : c'est ce qui permet de changer de système sans toucher aux règles. Décision déjà prise : l'agent IA **propose**, un humain valide, et l'on n'écrit pas directement dans Tempo.

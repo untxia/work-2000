@@ -49,6 +49,14 @@ export function AValiderPage() {
               Refuser
             </button>
           </div>
+          {a.motif && (
+            <div className="candidat-detail">
+              <b className="small">Pourquoi cette proposition</b>
+              <p className="small muted" style={{ margin: '4px 0 0' }}>
+                {a.motif}
+              </p>
+            </div>
+          )}
           {a.alertes.length > 0 && (
             <div className="candidat-detail">
               <b className="small">À régulariser</b>

@@ -22,6 +22,12 @@ export const proposerAffectation = (idMission: number, idInterimaire: number) =>
     body: { id_interimaire: idInterimaire, origine: 'manuel' },
   })
 
+export const proposerAutomatiquement = (idMission: number, nombre?: number) =>
+  requete<Affectation[]>(`/missions/${idMission}/propositions-automatiques`, {
+    method: 'POST',
+    body: nombre === undefined ? {} : { nombre },
+  })
+
 export const listerAffectations = (statut: StatutAffectation) =>
   requete<Affectation[]>('/affectations/', { params: { statut } })
 

@@ -194,6 +194,7 @@ CREATE TABLE affectation (
 	statut VARCHAR(20) NOT NULL, 
 	origine VARCHAR(20) NOT NULL, 
 	valide_le TIMESTAMP WITHOUT TIME ZONE, 
+	motif TEXT, 
 	cree_le TIMESTAMP WITHOUT TIME ZONE DEFAULT now() NOT NULL, 
 	PRIMARY KEY (id_affectation), 
 	CONSTRAINT uq_affectation_creneau UNIQUE (id_mission, id_interimaire, debut), 

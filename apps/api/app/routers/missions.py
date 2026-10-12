@@ -8,14 +8,15 @@ from datetime import datetime
 from typing import Optional
 
 from fastapi import APIRouter, Depends, HTTPException, Query
-from pydantic import BaseModel, ConfigDict, model_validator
+from pydantic import BaseModel, ConfigDict, Field, model_validator
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app import models as m
+from app.config import settings
 from app.database import get_db
 from app.routers.interimaires import trouver as trouver_interimaire
-from app.services import dossier, obligations
+from app.services import agent, dossier, obligations
 from app.services.rgpd import enregistrer_contact
 from app.valeurs import OrigineAffectation, StatutAffectation, StatutMission
 from app.validation import naif
@@ -91,12 +92,18 @@ class AffectationOut(BaseModel):
     statut: str
     origine: str
     valide_le: Optional[datetime]
+    motif: Optional[str] = None
     interimaire_nom: str = ""
     mission_metier: str = ""
     mission_debut: Optional[datetime] = None
     mission_fin: Optional[datetime] = None
     entreprise_nom: str = ""
     alertes: list[str] = []
+
+
+class PropositionsAutomatiques(BaseModel):
+    #: Nombre maximal de propositions ; par défaut, autant que de postes à pourvoir.
+    nombre: Optional[int] = Field(default=None, ge=1, le=50)
 
 
 class DisponibleOut(BaseModel):
@@ -179,6 +186,9 @@ def creer_mission(body: MissionCreate, db: Session = Depends(get_db)):
         date_fin=naif(body.date_fin),
     )
     db.add(mission)
+    db.flush()
+    if settings.agent_proposition_auto:
+        agent.proposer(db, mission)
     db.commit()
     return _mission_out(mission)
 
@@ -252,6 +262,19 @@ def interimaires_disponibles(id_mission: int, db: Session = Depends(get_db)):
         )
         for i in libres
     ]
+
+
+@router.post(
+    "/{id_mission}/propositions-automatiques", response_model=list[AffectationOut], status_code=201
+)
+def proposer_automatiquement(
+    id_mission: int, body: PropositionsAutomatiques | None = None, db: Session = Depends(get_db)
+):
+    """L'agent propose des intérimaires pour les postes à pourvoir. Rien n'est validé : un humain décide."""
+    mission = _mission(db, id_mission)
+    creees = agent.proposer(db, mission, body.nombre if body else None)
+    db.commit()
+    return [_affectation_out(a) for a in creees]
 
 
 @router.get("/{id_mission}/affectations", response_model=list[AffectationOut])

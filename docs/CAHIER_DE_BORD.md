@@ -12,7 +12,7 @@ Journal de ce qui est fait, décidé et reste à faire. **Règle de tenue :** à
 | Messagerie (SMS, WhatsApp, mail) | **File à valider livrée** (API et écran Messages) ; **seuls les mails (SMTP) partent réellement**, SMS et WhatsApp à brancher ; pas de réponses reçues |
 | Suppression à 2 ans avec prévenance | **Livré** (API, écran Conformité, commande) ; prévenance à envoyer à la main, entreprises non couvertes, purge à planifier |
 | DPAE et contrats | **Suivi livré** (échéances, validation humaine, transmission) ; documents non générés ni transmis |
-| Agent IA | À faire (le planning accepte déjà des propositions d'origine `agent`) |
+| Agent IA | **Première version à règles livrée** (propositions classées et expliquées, validation humaine) ; pas de modèle de langage |
 | Branchement Tempo | À cadrer |
 | CVLink | Mis de côté |
 
@@ -28,6 +28,31 @@ Journal de ce qui est fait, décidé et reste à faire. **Règle de tenue :** à
 - Que « délègue » exactement Tempo à l'agent ?
 - Signification précise de **F11** (terme des RH de la société).
 - Durée de conservation des envois après suppression d'un candidat.
+
+---
+
+## 2026-10-12 — Agent de proposition (première version, à règles)
+
+**Demande** : continuer ; brique « Agent IA » du schéma (regroupe et croise les données, propose, le planning est validé par un humain).
+
+**Fait**
+- `services/agent.py` : pour une mission, classe les intérimaires **proposables** (actifs, contactables, libres sur la période, pas déjà sur la mission) et crée des propositions `origine = agent`, jamais validées.
+- Classement par points cumulés, ajustables en tête de fichier : même ville (40), dossier complet (30), contact récent (20), canal habituel connu (10).
+- **Explicabilité** : chaque proposition garde son `motif` (points et raisons), affiché dans « À valider » et sur la mission. Colonne `affectation.motif`, migration `0007`.
+- API `POST /missions/{id}/propositions-automatiques` ; bouton « Faire proposer par l'agent » sur la mission ; réglage `AGENT_PROPOSITION_AUTO` (désactivé par défaut) pour proposer dès la création d'une mission.
+- 106 tests API et 46 tests web.
+
+**Décisions**
+- Première version **à règles, sans modèle de langage externe** : rien n'est envoyé à un tiers (RGPD) et chaque choix est explicable (AI Act). Le point d'extension est documenté (`classer`).
+- L'agent **propose seulement** ; un humain valide toujours (et l'agent n'écrit jamais dans Tempo).
+- Les personnes sans consentement de contact ne sont pas proposées.
+
+**Limites**
+- Ce n'est pas un modèle d'IA : le nom « agent IA » vient du schéma. Brancher un modèle de langage suppose de décider du fournisseur, du coût et de ce qui peut lui être transmis.
+- Le classement ne tient pas compte du métier, des compétences ni du permis d'un intérimaire (non modélisés côté intérimaire) ni de la distance réelle.
+- Pas encore d'événement « mission terminée » qui déclenche quoi que ce soit.
+
+**Commits** : ce lot.
 
 ---
 

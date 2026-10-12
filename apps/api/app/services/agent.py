@@ -1,0 +1,122 @@
+"""Agent de proposition : croise les données pour proposer des intérimaires sur une mission.
+
+C'est la brique « Agent IA » du schéma fonctionnel (docs/SCHEMA_FONCTIONNEL.md), dans une première
+version **à règles, explicable** : aucun modèle externe, aucune donnée personnelle envoyée à un tiers.
+Il **propose seulement** : chaque proposition garde son origine `agent` et son motif, et attend le clic
+de validation d'un humain (écran « À valider »).
+
+Qui est proposable : intérimaire actif, ayant donné son consentement de contact, sans créneau validé qui
+chevauche la mission et pas déjà sur la mission.
+
+Classement (points, cumulés) — à ajuster ici :
+- même ville que la mission : 40 ;
+- dossier complet (données et pièces) : 30 ;
+- contact récent, moins de 90 jours : 20 ;
+- canal habituel renseigné (joignable sans question) : 10.
+Le motif de chaque proposition liste les points obtenus, pour pouvoir l'expliquer à la personne concernée
+(exigence d'explicabilité de l'AI Act).
+
+Pour brancher un modèle de langage plus tard : remplacer `classer` par un appel au modèle en gardant la même
+sortie (liste d'`Candidature` avec un motif), le reste (création des propositions, validation humaine) ne change pas.
+"""
+
+from dataclasses import dataclass
+from datetime import datetime, timedelta
+
+from sqlalchemy import select
+from sqlalchemy.orm import Session
+
+from app import models as m
+from app.services import dossier
+
+POINTS_VILLE = 40
+POINTS_DOSSIER = 30
+POINTS_CONTACT_RECENT = 20
+POINTS_CANAL = 10
+CONTACT_RECENT = timedelta(days=90)
+
+
+@dataclass(frozen=True)
+class Candidature:
+    interimaire: m.Interimaire
+    points: int
+    raisons: list[str]
+
+    @property
+    def motif(self) -> str:
+        return f"Proposé par l'agent ({self.points} points) : " + " ; ".join(self.raisons)
+
+
+def _proposables(db: Session, mission: m.Mission) -> list[m.Interimaire]:
+    """Intérimaires que l'on peut proposer : actifs, contactables, libres sur la période, pas déjà sur la mission."""
+    occupes = select(m.Affectation.id_interimaire).where(
+        (
+            (m.Affectation.statut == "valide")
+            & (m.Affectation.debut < mission.date_fin)
+            & (m.Affectation.fin > mission.date_debut)
+        )
+        | ((m.Affectation.id_mission == mission.id_mission) & (m.Affectation.statut != "annule"))
+    )
+    return (
+        db.query(m.Interimaire)
+        .filter(
+            m.Interimaire.supprime_le.is_(None),
+            m.Interimaire.consentement_contact.is_(True),
+            m.Interimaire.id_interimaire.not_in(occupes),
+        )
+        .all()
+    )
+
+
+def classer(interimaires: list[m.Interimaire], mission: m.Mission, maintenant: datetime) -> list[Candidature]:
+    """Classe les intérimaires du meilleur au moins bon ; égalité départagée par le nom (résultat stable)."""
+    candidatures = []
+    for i in interimaires:
+        points, raisons = 0, []
+        if i.localisation and i.localisation.strip().lower() == mission.localisation.strip().lower():
+            points += POINTS_VILLE
+            raisons.append(f"habite {i.localisation} comme la mission (+{POINTS_VILLE})")
+        if dossier.diagnostic(i, maintenant)["complet"]:
+            points += POINTS_DOSSIER
+            raisons.append(f"dossier complet (+{POINTS_DOSSIER})")
+        if maintenant - i.date_dernier_contact <= CONTACT_RECENT:
+            points += POINTS_CONTACT_RECENT
+            raisons.append(f"contact récent (+{POINTS_CONTACT_RECENT})")
+        if i.canal_prefere:
+            points += POINTS_CANAL
+            raisons.append(f"canal habituel connu (+{POINTS_CANAL})")
+        candidatures.append(Candidature(i, points, raisons or ["disponible, sans autre critère favorable"]))
+    return sorted(candidatures, key=lambda c: (-c.points, c.interimaire.nom, c.interimaire.id_interimaire))
+
+
+def postes_a_pourvoir(mission: m.Mission) -> int:
+    """Postes qui n'ont ni intérimaire validé ni proposition en attente."""
+    pris = {a.id_interimaire for a in mission.affectations if a.statut in ("valide", "propose")}
+    return max(0, mission.nombre_postes - len(pris))
+
+
+def proposer(
+    db: Session, mission: m.Mission, nombre: int | None = None, maintenant: datetime | None = None
+) -> list[m.Affectation]:
+    """Crée les propositions de l'agent (statut `propose`, origine `agent`) ; ne valide jamais rien.
+
+    `nombre` limite le nombre de propositions ; par défaut, autant que de postes à pourvoir.
+    """
+    maintenant = maintenant or datetime.now()
+    if mission.statut in ("finie", "annulee"):
+        return []
+    a_creer = postes_a_pourvoir(mission) if nombre is None else nombre
+    creees = []
+    for candidature in classer(_proposables(db, mission), mission, maintenant)[: max(0, a_creer)]:
+        affectation = m.Affectation(
+            id_mission=mission.id_mission,
+            id_interimaire=candidature.interimaire.id_interimaire,
+            debut=mission.date_debut,
+            fin=mission.date_fin,
+            origine="agent",
+            motif=candidature.motif,
+        )
+        db.add(affectation)
+        creees.append(affectation)
+    db.flush()
+    return creees

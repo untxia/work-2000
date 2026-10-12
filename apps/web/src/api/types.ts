@@ -225,6 +225,8 @@ export interface Affectation {
   statut: StatutAffectation
   origine: OrigineAffectation
   valide_le: string | null
+  /** Pourquoi l'agent a proposé cette personne (points et raisons). */
+  motif: string | null
   /** Points d'attention sur le dossier de l'intérimaire ; ne bloquent pas la validation. */
   alertes: string[]
 }
