@@ -1,0 +1,147 @@
+# Cahier de bord — Work 2000
+
+Journal de ce qui est fait, décidé et reste à faire. **Règle de tenue :** à chaque lot de travail, ajouter une entrée en haut (la plus récente d'abord) avec la date, ce qui a été fait, les décisions prises, ce qui reste ouvert, et les commits concernés. L'entrée se rédige avant le commit.
+
+## État actuel (12 octobre 2026)
+
+| Domaine | État |
+|---|---|
+| Sourcing et matching (périmètres, scoring explicable, envois de profils) | Livré (API), 17 tests |
+| Intérimaires, pièces, missions, planning | Livré (API), 26 tests |
+| Interface web | **Tranche 1 livrée** : périmètres, candidats classés, envoi de profil, suivi des envois (18 tests). Reste : intérimaires, missions, validation du planning, comptes |
+| Messagerie (SMS, WhatsApp, mail) | Messages enregistrés, **rien ne part** (aucun fournisseur) |
+| Suppression automatique à 2 ans avec prévenance | Champ « dernier contact » prêt, **tâche à faire** |
+| DPAE et contrats | À faire |
+| Agent IA | À faire (le planning accepte déjà des propositions d'origine `agent`) |
+| Branchement Tempo | À cadrer |
+| CVLink | Mis de côté |
+
+## Questions ouvertes
+
+- Le doublon d'envoi doit-il être détecté par entreprise (comportement actuel) ou par entreprise et périmètre (ce que la base impose) ?
+- Faut-il calculer la distance réelle entre villes pour la localisation et le rayon (aujourd'hui : comparaison de noms) ?
+- Une compétence obligatoire manquante doit-elle exclure le candidat (score global à 0) ou seulement baisser le critère ?
+- Qu'est-ce qu'un « dernier contact » pour le délai de 2 ans (message, mission, appel) ?
+- La suppression à 2 ans touche-t-elle aussi les envois et messages déjà tracés ?
+- Un message peut-il partir sur plusieurs canaux à la fois, ou toujours sur un seul ?
+- Que « délègue » exactement Tempo à l'agent ?
+- Signification précise de **F11** (terme des RH de la société).
+- Durée de conservation des envois après suppression d'un candidat.
+
+---
+
+## 2026-10-12 — Interface web, tranche 1 : périmètres, candidats classés, envois
+
+**Demande** : commencer l'application par le parcours « décrire un besoin, voir les meilleurs profils, comprendre leur score, envoyer ».
+
+**Fait**
+- `apps/web` : application React + TypeScript + Vite, couleurs et thème clair/sombre pris dans `brand/tokens.css`.
+- Écrans : liste des périmètres (créer, supprimer avec confirmation) ; détail d'un périmètre (modifier, compétences obligatoires ou souhaitées, référentiel) ; candidats classés avec seuil, limite, recalcul et détail du score déplié ; dialogue d'envoi de profil avec vérifications en toutes lettres ; suivi des envois (filtre, statut, journal RGPD).
+- Accès : clé API demandée au premier refus (401) et gardée le temps de la session ; en développement `/api` est relayé vers l'API.
+- API : les envois renvoient maintenant `candidat_nom` et `entreprise_nom` pour l'affichage.
+- Qualité : typage strict, linter, 18 tests (client HTTP, logique de score, liste, dialogue d'envoi et ses blocages), compilation ; job `web` ajouté à la CI.
+- Documentation : section « Interface web » dans `ARCHITECTURE.md`, démarrage dans le README, règles dans `CLAUDE.md`.
+
+**Décisions**
+- Aucune règle métier dans l'interface : elle affiche les messages de l'API tels quels.
+- Les vérifications du dialogue d'envoi se limitent à ce qui est connu à l'avance (consentement, interdiction, refus) ; doublon et seuil sont contrôlés par l'API à l'envoi.
+- Port dédié 5180 (`strictPort`) : un autre projet Vite de la machine occupait déjà 5173.
+
+**Constaté**
+- L'écran montre la limite connue du scoring : un candidat sans compétence obligatoire est signalé « Compétence obligatoire manquante » tout en affichant 80 « Excellent ». À arbitrer (voir questions ouvertes).
+
+**Limites** : pas de comptes (clé partagée), listes limitées à 100 sans pagination, pas d'écrans candidats, entreprises, intérimaires ni missions, pas d'aperçu du message, thème sombre vérifié seulement.
+
+**Reste à faire (tranche 2)** : écrans intérimaires, missions et « À valider » (maquettes à dessiner d'abord) ; comptes et rôles.
+
+**Commits** : ce lot.
+
+---
+
+## 2026-10-12 — Passe de propreté et guide de reprise
+
+**Demande** : un code très propre, compréhensible et modifiable par quelqu'un qui reprend le projet, même si le workflow change.
+
+**Fait**
+- Audit du code existant, puis corrections à comportement constant (43 tests, linter, migrations et `schema.sql` inchangés).
+- `matching_ia.py` réécrit : poids regroupés dans `POIDS`, vérifications `hasattr` inutiles supprimées, règles de chaque critère documentées, documentation de module corrigée (elle annonçait des blocages et des notes partielles qui n'existaient pas).
+- `valeurs.py` : source unique des canaux, statuts et types ; types de l'API et contraintes CHECK des modèles en découlent (avant : copiés dans cinq fichiers). Test dédié.
+- `routers/perimetres.py` allégé (recherche factorisée, style Pydantic v2 aligné sur les autres routeurs).
+- `docs/ARCHITECTURE.md` : carte du code, où vivent les règles, recettes pour les changements courants (champ, route, statut, scoring, messagerie, Tempo, workflow), conventions, commandes, pièges connus.
+- `CLAUDE.md` : standards de qualité à respecter à chaque modification.
+
+**Constaté (non corrigé, consigné)**
+- La localisation compare des noms de ville : distance et rayon ne sont pas calculés.
+- Doublon d'envoi par entreprise dans le code, par triplet dans la base et le MCD (RG5 et RG6 se contredisent).
+- Un candidat sans compétence obligatoire garde un score global non nul ; seul le critère passe à 0.
+- Deux fonctions de suppression avec anonymisation (candidat, intérimaire) se ressemblent : à factoriser quand un troisième cas apparaîtra.
+
+**Décisions à prendre** : voir « Questions ouvertes » (doublon, distance).
+
+**Commits** : ce lot.
+
+---
+
+## 2026-10-12 — Socle intérimaires, missions et planning
+
+**Fait**
+- Intérimaire : fiche, RIB et numéro de sécu chiffrés en base (clé `WORK2000_ENCRYPTION_KEY`, obligatoire en production) et masqués dans les réponses ; IBAN et numéro de sécu contrôlés.
+- Pièces reçues avec échéance ; route « dossier » qui liste données et pièces manquantes ou expirées.
+- Missions (statuts ajoutée, en cours, finie, annulée) et affectations : proposées par un humain ou par l'agent, validées d'un clic ; refus en cas de chevauchement, de postes pourvus ou de mission terminée ; annulation d'une mission = créneaux libérés.
+- « Qui est dispo » pour une mission ; planning d'un intérimaire.
+- Canal habituel (`canal_prefere`) sur candidats, entreprises et intérimaires.
+- Migration `0002`, 26 tests, `schema.sql`, MCD, MLD, dictionnaire, endpoints et user stories (épic I) mis à jour.
+- Schéma fonctionnel « Logiciel intérim avec agent IA » ajouté avec son PDF, rapproché de l'existant (`SCHEMA_FONCTIONNEL.md`).
+
+**Décisions**
+- Le schéma fonctionnel ne remplace pas Work 2000 : il décrit ce que fera le logiciel en cours de création.
+- L'agent n'écrit pas directement dans Tempo : il crée et propose, l'utilisateur valide.
+- « Légal » = RGPD ; la bulle « Mission ajoutée ou finie » est confirmée (l'IA s'en charge et alimente le planning).
+- Les trois canaux sont SMS, WhatsApp et mail. Choix retenu (laissé à l'appréciation) : canal habituel sur la fiche, modifiable à chaque envoi.
+- Chiffrement du RIB et du numéro de sécu dès maintenant, même si ces données vivront aussi dans Tempo.
+- Ordre : socle côté serveur d'abord, puis interface à partir des maquettes (qui évolueront).
+- CVLink est mis de côté.
+
+**Constaté en route**
+- Un test a révélé qu'une clé de chiffrement absente donnait une erreur 500 au lieu d'un 503 clair ; corrigé.
+- La migration n'a été testée en local que sur SQLite ; le test PostgreSQL est celui de la CI.
+
+**Reste à faire** : suppression automatique avec prévenance, messagerie réelle avec file « à valider », DPAE et contrats, agent IA, interface, Tempo.
+
+**Commits** : `516a45c` (socle), `8db324f` et `dfda96b` (schéma fonctionnel).
+
+---
+
+## 2026-10-09 — Documentation, maquettes et écosystème
+
+**Fait**
+- Documentation : user stories, référence de l'API, dictionnaire de données, wireframes (`c845981`).
+- Maquettes HTML (8 écrans) aux couleurs de la charte, exportées en un PDF (`docs/maquettes/maquettes.pdf`).
+- Maquettes dans Figma (7 écrans, composants, variables de couleur clair et sombre) : https://www.figma.com/design/NZRB4KpDY08a4x0UKTxeRJ
+- Branchement prévu à Tempo et projet CVLink consignés dans le cahier des charges (5.3), le README et l'épic H des user stories (`692259a`).
+
+**Décisions**
+- Tempo : branchement prévu, périmètre à cadrer. CVLink : application distincte, rapprochement à décider plus tard.
+
+**Limites connues**
+- Figma : un seul mode par collection sur le plan Starter, donc deux collections de couleurs ; logo redessiné à la main (pas le PNG) ; pas d'écran en thème sombre.
+- Le PDF des maquettes est produit depuis le HTML, pas depuis Figma.
+
+---
+
+## 2026-10-09 (plus tôt) — API, identité visuelle, industrialisation
+
+Reconstitué d'après l'historique git, sans détail supplémentaire.
+
+- API : modèles, base, authentification par clé, routes candidats, entreprises et envois, migrations Alembic, tests (`a4fbca7`).
+- Documentation : MCD, MLD, script SQL, charte graphique avec jetons de design (`6c6f603`).
+- Docker Compose, CI, politique de sécurité (`4d1e3fb`).
+- Serveur MCP exposant périmètres et matching (`e7abd56`).
+- Identité visuelle : vrai logo, palette alignée, version sur fond sombre, icônes, propositions 3D (`9e8ab25`, `de93621`, `60ce6f2`).
+- README et cahier des charges (`fac860d`, `fa6a4c7`).
+
+---
+
+## 2026-10-08 — Démarrage
+
+- Phases 1 (matching IA) et 2 (CRUD des périmètres) : mise en place initiale (`1718476`).

@@ -118,18 +118,19 @@ work-2000/
 │   ├── api/                      API FastAPI
 │   │   ├── app/
 │   │   │   ├── main.py           application, sécurité, /health
-│   │   │   ├── models.py         modèles SQLAlchemy (11 tables)
+│   │   │   ├── models.py         modèles SQLAlchemy (15 tables)
 │   │   │   ├── matching_ia.py    scoring explicable et règles de blocage
-│   │   │   ├── routers/          perimetres, candidats, competences, entreprises, envois
-│   │   │   └── services/         modèles de messages, messagerie
+│   │   │   ├── routers/          perimetres, candidats, competences, entreprises, envois, interimaires, missions
+│   │   │   └── services/         dossier intérimaire, modèles de messages, messagerie
 │   │   ├── migrations/           migrations Alembic
 │   │   ├── tests/                tests pytest
 │   │   └── Dockerfile
+│   ├── web/                      interface (React + TypeScript + Vite)
 │   └── mcp/                      serveur MCP (outils pour Claude)
 ├── brand/                        logo et design tokens CSS
 ├── docs/                         cahier des charges, MCD, MLD, schema.sql, charte graphique
 ├── docker-compose.yml            API + PostgreSQL
-└── .github/workflows/ci.yml      lint, tests, migrations, build Docker
+└── .github/workflows/ci.yml      lint, tests (API et web), migrations, build
 ```
 
 ---
@@ -160,6 +161,19 @@ curl http://127.0.0.1:8000/health
 Les migrations s'appliquent au démarrage du conteneur. En `APP_ENV=production`, l'API refuse de démarrer sans `WORK2000_API_KEY` ni `WORK2000_ENCRYPTION_KEY` (chiffrement du RIB et du numéro de sécu ; à sauvegarder à part de la base), et la documentation Swagger est désactivée. Toutes les routes (sauf `/health`) exigent l'en-tête `Authorization: Bearer <clé>`.
 
 Le port est exposé uniquement sur `127.0.0.1` : placer un reverse proxy HTTPS (Caddy, Nginx, Traefik) devant.
+
+### Interface web
+
+Depuis `apps/web` (Node 20 ou plus) :
+
+```bash
+npm install
+npm run dev          # http://127.0.0.1:5180, relaie /api vers l'API sur http://127.0.0.1:8000
+npm test             # tests
+npm run build        # compilation de production dans dist/
+```
+
+L'API doit tourner (voir ci-dessus). Si elle est protégée par une clé, l'interface la demande au premier refus et la garde le temps de la session. Voir [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) pour l'organisation du code.
 
 ### Serveur MCP
 
@@ -270,6 +284,8 @@ Rien de cela n'est implémenté ni spécifié techniquement à ce jour. Voir [do
 - [docs/MLD.md](docs/MLD.md) — modèle logique, contraintes, index
 - [docs/schema.sql](docs/schema.sql) — script SQL PostgreSQL
 - [docs/CHARTE_GRAPHIQUE.md](docs/CHARTE_GRAPHIQUE.md) — identité visuelle, couleurs, typographie, accessibilité
+- [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) — guide de reprise : organisation du code, où vivent les règles, recettes de modification
+- [docs/CAHIER_DE_BORD.md](docs/CAHIER_DE_BORD.md) — journal de ce qui est fait, décidé et reste à faire
 - [docs/SCHEMA_FONCTIONNEL.md](docs/SCHEMA_FONCTIONNEL.md) — schéma cible « logiciel intérim avec agent IA » comparé à l'existant, questions à valider
 - [docs/USER_STORIES.md](docs/USER_STORIES.md) — user stories par épic, avec statut (livré / à faire)
 - [docs/ENDPOINTS.md](docs/ENDPOINTS.md) — référence de l'API telle qu'implémentée

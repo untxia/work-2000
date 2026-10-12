@@ -131,6 +131,8 @@ Pas de modification ni de suppression de compétence à ce jour.
 
 **Statuts** : `en_attente` (défaut en base), `envoye`, `lu`, `accepte`, `rejete`.
 
+**Réponse** : en plus des identifiants, `candidat_nom` et `entreprise_nom` sont renvoyés pour l'affichage.
+
 > **Limite connue.** Aucun fournisseur d'envoi n'est branché ([services/messagerie.py](../apps/api/app/services/messagerie.py)) : le message est enregistré avec le statut `en_attente` mais rien ne part. Les routes de messagerie (lecture des messages, modèles, paramètres) n'existent pas encore.
 
 ## Intérimaires — `/interimaires`
