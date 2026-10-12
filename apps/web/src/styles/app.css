@@ -103,3 +103,7 @@ dialog.modal::backdrop { background: rgb(10 18 38 / .55); }
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
 
 .compteur { margin-left: var(--w2k-space-2); min-width: 22px; padding: 0 var(--w2k-space-2); border-radius: 999px; background: var(--w2k-accent); color: var(--w2k-on-primary); font-size: var(--w2k-text-xs); font-weight: 700; text-align: center; line-height: 22px; }
+
+.connexion { min-height: 100vh; display: grid; place-items: center; padding: var(--w2k-space-4); }
+.connexion .card { width: min(420px, 100%); }
+.utilisateur { margin-left: auto; display: flex; align-items: center; gap: var(--w2k-space-3); font-size: var(--w2k-text-sm); }

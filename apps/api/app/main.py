@@ -23,10 +23,11 @@ from app.routers import (
     perimetres,
     rgpd,
 )
-from app.security import require_api_key
+from app.routers.comptes import connexion_router, profil_router, utilisateurs_router
+from app.security import authentifier
 
-if settings.is_production and not settings.api_key:
-    raise RuntimeError("WORK2000_API_KEY est obligatoire quand APP_ENV=production")
+if settings.is_production and not settings.jwt_secret:
+    raise RuntimeError("WORK2000_JWT_SECRET est obligatoire quand APP_ENV=production")
 if settings.is_production and not settings.encryption_key:
     raise RuntimeError("WORK2000_ENCRYPTION_KEY est obligatoire quand APP_ENV=production")
 
@@ -77,7 +78,11 @@ for r in (
     interimaires.router, missions.router, missions.affectations_router, rgpd.router,
     messages.router,
 ):
-    app.include_router(r, dependencies=[Depends(require_api_key)])
+    app.include_router(r, dependencies=[Depends(authentifier)])
+
+# La connexion est publique ; le profil exige un compte ; les comptes exigent un administrateur.
+for r in (connexion_router, profil_router, utilisateurs_router):
+    app.include_router(r)
 
 
 @app.get("/health", tags=["system"])

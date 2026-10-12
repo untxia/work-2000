@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { ApiError, enregistrerCleApi, requete } from './client'
+import { ApiError, effacerJeton, enregistrerJeton, requete } from './client'
 
 /** Exécute une requête censée échouer et renvoie l'erreur. */
 async function echec(chemin: string, options?: Parameters<typeof requete>[1]): Promise<ApiError> {
@@ -20,7 +20,7 @@ describe('requete', () => {
 
   beforeEach(() => {
     vi.stubGlobal('fetch', fetchMock)
-    sessionStorage.clear()
+    effacerJeton()
   })
   afterEach(() => {
     fetchMock.mockReset()
@@ -34,7 +34,7 @@ describe('requete', () => {
   })
 
   it('envoie la clé d\'accès en Bearer quand elle est enregistrée', async () => {
-    enregistrerCleApi('secret')
+    enregistrerJeton('secret')
     fetchMock.mockResolvedValue(reponse(200, {}))
     await requete('/perimetres/')
     expect(fetchMock.mock.calls[0][1].headers.Authorization).toBe('Bearer secret')
@@ -73,5 +73,17 @@ describe('requete', () => {
     const erreur = await echec('/perimetres/')
     expect(erreur.status).toBe(0)
     expect(erreur.detail).toContain('injoignable')
+  })
+})
+
+describe('jeton de connexion', () => {
+  it('n\'envoie aucun en-tête d\'autorisation une fois déconnecté', async () => {
+    const fetchMock = vi.fn().mockResolvedValue(reponse(200, []))
+    vi.stubGlobal('fetch', fetchMock)
+    enregistrerJeton('abc')
+    effacerJeton()
+    await requete('/perimetres/')
+    expect(fetchMock.mock.calls[0][1].headers.Authorization).toBeUndefined()
+    vi.unstubAllGlobals()
   })
 })

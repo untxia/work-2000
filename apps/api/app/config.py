@@ -25,6 +25,9 @@ class Settings:
     smtp_utilisateur: str | None = os.environ.get("SMTP_UTILISATEUR") or None
     smtp_mot_de_passe: str | None = os.environ.get("SMTP_MOT_DE_PASSE") or None
     smtp_expediteur: str | None = os.environ.get("SMTP_EXPEDITEUR") or None
+    # Comptes : secret de signature des jetons de connexion (voir app/security.py et app/services/comptes.py)
+    jwt_secret: str | None = os.environ.get("WORK2000_JWT_SECRET") or None
+    jeton_duree_heures: int = int(os.environ.get("JETON_DUREE_HEURES", "8"))
 
     @property
     def is_production(self) -> bool:

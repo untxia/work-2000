@@ -1,7 +1,7 @@
-/** Client HTTP de l'API Work 2000 : un seul endroit pour l'adresse, la clé et les erreurs. */
+/** Client HTTP de l'API Work 2000 : un seul endroit pour l'adresse, le jeton de connexion et les erreurs. */
 
 const BASE_URL = import.meta.env.VITE_API_URL ?? '/api'
-const CLE_STOCKAGE = 'work2000.cleApi'
+const CLE_JETON = 'work2000.jeton'
 
 /** Erreur renvoyée par l'API : `detail` est le message en français destiné à l'utilisateur. */
 export class ApiError extends Error {
@@ -16,19 +16,28 @@ export class ApiError extends Error {
   }
 }
 
-export function lireCleApi(): string | null {
+export function lireJeton(): string | null {
   try {
-    return sessionStorage.getItem(CLE_STOCKAGE)
+    return sessionStorage.getItem(CLE_JETON)
   } catch {
     return null
   }
 }
 
-export function enregistrerCleApi(cle: string): void {
+/** Le jeton ne vit que le temps de l'onglet : fermer l'onglet déconnecte. */
+export function enregistrerJeton(jeton: string): void {
   try {
-    sessionStorage.setItem(CLE_STOCKAGE, cle)
+    sessionStorage.setItem(CLE_JETON, jeton)
   } catch {
-    // stockage indisponible (navigation privée stricte) : la clé sera redemandée
+    // stockage indisponible (navigation privée stricte) : la connexion sera redemandée
+  }
+}
+
+export function effacerJeton(): void {
+  try {
+    sessionStorage.removeItem(CLE_JETON)
+  } catch {
+    // rien à effacer
   }
 }
 
@@ -55,15 +64,15 @@ function messageErreur(corps: unknown, statut: number): string {
   if (Array.isArray(detail)) {
     return detail.map((d: { msg?: string }) => d.msg).filter(Boolean).join(' ; ') || 'Données invalides'
   }
-  if (statut === 401) return "Clé d'accès invalide ou absente"
+  if (statut === 401) return 'Connexion requise'
   return `Erreur ${statut}`
 }
 
 export async function requete<T>(chemin: string, { method = 'GET', body, params }: Options = {}): Promise<T> {
   const entetes: Record<string, string> = {}
   if (body !== undefined) entetes['Content-Type'] = 'application/json'
-  const cle = lireCleApi()
-  if (cle) entetes.Authorization = `Bearer ${cle}`
+  const jeton = lireJeton()
+  if (jeton) entetes.Authorization = `Bearer ${jeton}`
 
   let reponse: Response
   try {

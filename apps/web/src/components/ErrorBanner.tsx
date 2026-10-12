@@ -1,14 +1,12 @@
-import { useState } from 'react'
-import { ApiError, enregistrerCleApi } from '../api/client'
+import { ApiError } from '../api/client'
 
 interface Props {
   error: Error
 }
 
-/** Affiche une erreur de l'API en toutes lettres ; sur un refus d'accès (401), propose de saisir la clé. */
+/** Affiche une erreur de l'API en toutes lettres ; sur un refus d'accès (401), propose de se connecter. */
 export function ErrorBanner({ error }: Props) {
-  const [cle, setCle] = useState('')
-  const refus = error instanceof ApiError && error.status === 401
+  const nonConnecte = error instanceof ApiError && error.status === 401
   const message = error instanceof ApiError ? error.detail : error.message
 
   return (
@@ -16,20 +14,10 @@ export function ErrorBanner({ error }: Props) {
       <span aria-hidden="true">✖</span>
       <div>
         <div>{message}</div>
-        {refus && (
-          <form
-            onSubmit={(e) => {
-              e.preventDefault()
-              enregistrerCleApi(cle)
-              window.location.reload()
-            }}
-          >
-            <label htmlFor="cle-api">Clé d'accès à l'API</label>
-            <input id="cle-api" type="password" value={cle} onChange={(e) => setCle(e.target.value)} />
-            <button type="submit" className="btn petit" disabled={cle === ''}>
-              Enregistrer
-            </button>
-          </form>
+        {nonConnecte && (
+          <p style={{ margin: '8px 0 0' }}>
+            <a href="/connexion">Se connecter</a>
+          </p>
         )}
       </div>
     </div>

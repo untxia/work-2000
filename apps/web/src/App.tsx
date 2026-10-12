@@ -4,20 +4,34 @@ import { ConformitePage } from './features/conformite/ConformitePage'
 import { EnvoisPage } from './features/envois/EnvoisPage'
 import { InterimaireDetailPage } from './features/interimaires/InterimaireDetailPage'
 import { InterimairesPage } from './features/interimaires/InterimairesPage'
-import { AValiderPage } from './features/missions/AValiderPage'
 import { MessagesPage } from './features/messages/MessagesPage'
+import { AValiderPage } from './features/missions/AValiderPage'
 import { MissionDetailPage } from './features/missions/MissionDetailPage'
 import { MissionsPage } from './features/missions/MissionsPage'
 import { PerimetreDetailPage } from './features/perimetres/PerimetreDetailPage'
 import { PerimetresPage } from './features/perimetres/PerimetresPage'
+import { UtilisateursPage } from './features/utilisateurs/UtilisateursPage'
+import { ConnexionPage } from './session/ConnexionPage'
+import { Session } from './session/Session'
 
-/** Routes de l'application. Ajouter un écran = ajouter une route ici et une entrée dans Layout. */
+/**
+ * Routes de l'application. Ajouter un écran = ajouter une route ici et une entrée dans Layout.
+ * Tout est sous <Session> (connexion exigée) sauf la page de connexion.
+ */
 export function App() {
   return (
     <Routes>
-      <Route element={<Layout />}>
+      <Route path="/connexion" element={<ConnexionPage />} />
+      <Route
+        element={
+          <Session>
+            <Layout />
+          </Session>
+        }
+      >
         <Route index element={<Navigate to="/a-valider" replace />} />
         <Route path="/a-valider" element={<AValiderPage />} />
+        <Route path="/messages" element={<MessagesPage />} />
         <Route path="/missions" element={<MissionsPage />} />
         <Route path="/missions/:id" element={<MissionDetailPage />} />
         <Route path="/interimaires" element={<InterimairesPage />} />
@@ -25,8 +39,8 @@ export function App() {
         <Route path="/perimetres" element={<PerimetresPage />} />
         <Route path="/perimetres/:id" element={<PerimetreDetailPage />} />
         <Route path="/envois" element={<EnvoisPage />} />
-        <Route path="/messages" element={<MessagesPage />} />
         <Route path="/conformite" element={<ConformitePage />} />
+        <Route path="/utilisateurs" element={<UtilisateursPage />} />
         <Route path="*" element={<p>Page introuvable.</p>} />
       </Route>
     </Routes>

@@ -9,6 +9,7 @@ from sqlalchemy.orm import Session
 
 from app.config import settings
 from app.database import get_db
+from app.security import exiger_admin
 from app.services import messagerie, rgpd
 
 router = APIRouter(prefix="/rgpd", tags=["rgpd"])
@@ -79,7 +80,10 @@ def preparer_prevenance(body: PrevenanceIn, db: Session = Depends(get_db)):
     return PreparationOut(id_message=message.id_message, statut=message.statut)
 
 
-@router.post("/purge", response_model=list[EcheanceOut])
+@router.post("/purge", response_model=list[EcheanceOut], dependencies=[Depends(exiger_admin)])
 def purger(simuler: bool = True, db: Session = Depends(get_db)):
-    """Anonymise les personnes dont la prévenance est échue. Simulation par défaut : `simuler=false` agit."""
+    """Anonymise les personnes dont la prévenance est échue (administrateurs).
+
+    Simulation par défaut : `simuler=false` agit, de façon irréversible.
+    """
     return [_sortie(e) for e in rgpd.purger(db, simuler=simuler)]

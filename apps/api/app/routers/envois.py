@@ -16,6 +16,7 @@ from app import matching_ia
 from app import models as m
 from app.config import settings
 from app.database import get_db
+from app.security import Acteur, authentifier
 from app.services import messagerie, templates
 from app.services.rgpd import enregistrer_contact
 from app.valeurs import Canal, StatutEnvoi
@@ -66,7 +67,7 @@ def _trouver(db: Session, modele, id_, nom: str):
 
 
 @router.post("/", response_model=EnvoiOut, status_code=201)
-def creer_envoi(body: EnvoiCreate, db: Session = Depends(get_db)):
+def creer_envoi(body: EnvoiCreate, acteur: Acteur = Depends(authentifier), db: Session = Depends(get_db)):
     candidat = _trouver(db, m.Candidat, body.id_candidat, "Candidat")
     entreprise = _trouver(db, m.EntrepriseUtilisatrice, body.id_entreprise, "Entreprise")
     perimetre = _trouver(db, m.PerimetreRecherche, body.id_perimetre, "Périmètre")
@@ -95,7 +96,7 @@ def creer_envoi(body: EnvoiCreate, db: Session = Depends(get_db)):
             f"{datetime.now().isoformat(timespec='seconds')} envoi du candidat "
             f"#{candidat.id_candidat} à l'entreprise #{entreprise.id_entreprise} "
             f"(périmètre #{perimetre.id_perimetre}, score {score:.1f}, canal {body.canal}); "
-            f"consentement du {candidat.date_consentement}"
+            f"consentement du {candidat.date_consentement} ; par {acteur.email}"
         ),
     )
     db.add(envoi)
@@ -149,11 +150,13 @@ def obtenir_envoi(id_envoi: int, db: Session = Depends(get_db)):
 
 
 @router.patch("/{id_envoi}", response_model=EnvoiOut)
-def modifier_statut_envoi(id_envoi: int, body: EnvoiUpdate, db: Session = Depends(get_db)):
+def modifier_statut_envoi(
+    id_envoi: int, body: EnvoiUpdate, acteur: Acteur = Depends(authentifier), db: Session = Depends(get_db)
+):
     envoi = _envoi(db, id_envoi)
     envoi.statut = body.statut
     envoi.log_rgpd = (envoi.log_rgpd or "") + (
-        f"\n{datetime.now().isoformat(timespec='seconds')} statut -> {body.statut}"
+        f"\n{datetime.now().isoformat(timespec='seconds')} statut -> {body.statut} (par {acteur.email})"
     )
     db.commit()
     return _out(envoi)

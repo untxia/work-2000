@@ -63,6 +63,20 @@ CREATE TABLE perimetre_recherche (
 	PRIMARY KEY (id_perimetre)
 );
 
+CREATE TABLE utilisateur (
+	id_utilisateur SERIAL NOT NULL, 
+	email VARCHAR(254) NOT NULL, 
+	nom VARCHAR(150) NOT NULL, 
+	mot_de_passe_hash VARCHAR(255) NOT NULL, 
+	role VARCHAR(20) NOT NULL, 
+	actif BOOLEAN NOT NULL, 
+	cree_le TIMESTAMP WITHOUT TIME ZONE DEFAULT now() NOT NULL, 
+	derniere_connexion TIMESTAMP WITHOUT TIME ZONE, 
+	PRIMARY KEY (id_utilisateur), 
+	CONSTRAINT ck_utilisateur_role CHECK (role IN ('admin','recruteur','lecteur')), 
+	UNIQUE (email)
+);
+
 CREATE TABLE candidat_competence (
 	id_candidat INTEGER NOT NULL, 
 	id_competence INTEGER NOT NULL, 

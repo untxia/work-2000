@@ -23,6 +23,7 @@ from app.database import Base
 from app.valeurs import (
     CANAUX,
     ORIGINES_AFFECTATION,
+    ROLES,
     STATUTS_AFFECTATION,
     STATUTS_ENVOI,
     STATUTS_MESSAGE,
@@ -378,3 +379,19 @@ class Affectation(Base):
 
     mission: Mapped[Mission] = relationship(back_populates="affectations")
     interimaire: Mapped[Interimaire] = relationship(back_populates="affectations")
+
+
+class Utilisateur(Base):
+    """Compte de connexion. Le mot de passe n'est conservé que sous forme hachée (scrypt)."""
+
+    __tablename__ = "utilisateur"
+    __table_args__ = (CheckConstraint(en_liste("role", ROLES), name="ck_utilisateur_role"),)
+
+    id_utilisateur: Mapped[int] = mapped_column(primary_key=True)
+    email: Mapped[str] = mapped_column(String(254), unique=True)
+    nom: Mapped[str] = mapped_column(String(150))
+    mot_de_passe_hash: Mapped[str] = mapped_column(String(255))
+    role: Mapped[str] = mapped_column(String(20), default="recruteur")
+    actif: Mapped[bool] = mapped_column(Boolean, default=True)
+    cree_le: Mapped[datetime] = mapped_column(DateTime, server_default=func.now())
+    derniere_connexion: Mapped[Optional[datetime]] = mapped_column(DateTime)

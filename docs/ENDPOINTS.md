@@ -7,7 +7,7 @@ Documente les routes **telles qu'implémentées** dans [apps/api/app/routers/](.
 | Sujet | Règle |
 |---|---|
 | Format | JSON, UTF-8 |
-| Authentification | `Authorization: Bearer <WORK2000_API_KEY>` sur toutes les routes sauf `/health`. Sans clé configurée (développement), l'API est ouverte ; en production le démarrage échoue sans clé. OAuth2/JWT et rôles : à faire |
+| Authentification | `Authorization: Bearer <jeton>` (voir « Comptes ») ou clé de service ; toutes les routes sauf `/health` et `/auth/connexion` |
 | Pagination | `skip` (≥ 0, défaut 0) et `limit` (voir tableaux) |
 | Erreurs | `{"detail": "message en français"}` |
 | Suppression | `204` sans corps |
@@ -23,6 +23,21 @@ Documente les routes **telles qu'implémentées** dans [apps/api/app/routers/](.
 | 422 | Données invalides, ou score inférieur au seuil d'envoi |
 | 500 | Erreur interne (recalcul des scores) ou donnée chiffrée illisible (clé de chiffrement changée) |
 | 503 | Clé de chiffrement non configurée : RIB et numéro de sécu inaccessibles |
+
+## Comptes — `/auth`, `/utilisateurs`
+
+Trois façons d'accéder à l'API : un **jeton de connexion** (`POST /auth/connexion`), la **clé de service** `WORK2000_API_KEY` (automatismes, droits de recruteur) ou, **en développement seulement et tant qu'aucun compte n'existe**, aucun en-tête (accès ouvert). Rôles : `admin` (tout, comptes, suppression définitive), `recruteur` (lecture et écriture), `lecteur` (lecture seule : `403` sur toute écriture).
+
+| Méthode | Route | Description | Accès | Succès | Erreurs |
+|---|---|---|---|---|---|
+| POST | `/auth/connexion` | `{"email", "mot_de_passe"}` → `{"jeton", "nom", "email", "role"}` | public | 200 | 401, 429 (trop d'échecs) |
+| GET | `/auth/moi` | Compte courant : `email`, `nom`, `role`, `via` (`jeton`, `cle_service`, `acces_ouvert`) | connecté | 200 | 401 |
+| POST | `/auth/mot-de-passe` | `{"ancien", "nouveau"}` : change son propre mot de passe | compte | 204 | 400, 403, 422 |
+| GET | `/utilisateurs/` | Liste des comptes (sans mot de passe) | admin | 200 | 401, 403 |
+| POST | `/utilisateurs/` | `{"email", "nom", "mot_de_passe", "role"}` (10 caractères minimum) | admin | 201 | 409, 422 |
+| PATCH | `/utilisateurs/{id}` | `nom`, `role`, `actif`, `mot_de_passe` ; un compte ne peut pas se désactiver ni se rétrograder lui-même | admin | 200 | 404, 409, 422 |
+
+Le jeton se transmet par `Authorization: Bearer <jeton>`. Premier administrateur : `python -m app.services.comptes creer-admin --email ... --nom "..."`.
 
 ## Système
 

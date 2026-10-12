@@ -153,12 +153,12 @@ ruff check .                                          # lint
 ### Production (Docker + PostgreSQL)
 
 ```bash
-cp .env.example .env        # puis renseigner POSTGRES_PASSWORD, WORK2000_API_KEY et WORK2000_ENCRYPTION_KEY
+cp .env.example .env        # puis renseigner POSTGRES_PASSWORD, WORK2000_JWT_SECRET et WORK2000_ENCRYPTION_KEY
 docker compose up -d --build
 curl http://127.0.0.1:8000/health
 ```
 
-Les migrations s'appliquent au démarrage du conteneur. En `APP_ENV=production`, l'API refuse de démarrer sans `WORK2000_API_KEY` ni `WORK2000_ENCRYPTION_KEY` (chiffrement du RIB et du numéro de sécu ; à sauvegarder à part de la base), et la documentation Swagger est désactivée. Toutes les routes (sauf `/health`) exigent l'en-tête `Authorization: Bearer <clé>`. La messagerie envoie des mails si `MESSAGERIE_FOURNISSEUR=smtp` (variables `SMTP_*`) ; par défaut (`aucun`), valider un message l'enregistre en échec avec la raison.
+Les migrations s'appliquent au démarrage du conteneur. En `APP_ENV=production`, l'API refuse de démarrer sans `WORK2000_JWT_SECRET` ni `WORK2000_ENCRYPTION_KEY` (chiffrement du RIB et du numéro de sécu ; à sauvegarder à part de la base), et la documentation Swagger est désactivée. Toutes les routes (sauf `/health` et la connexion) exigent un compte (`Authorization: Bearer <jeton>`) ou la clé de service facultative `WORK2000_API_KEY`. Créez le premier administrateur : `docker compose exec api python -m app.services.comptes creer-admin --email vous@exemple.fr --nom "Votre Nom"`. La messagerie envoie des mails si `MESSAGERIE_FOURNISSEUR=smtp` (variables `SMTP_*`) ; par défaut (`aucun`), valider un message l'enregistre en échec avec la raison.
 
 Le port est exposé uniquement sur `127.0.0.1` : placer un reverse proxy HTTPS (Caddy, Nginx, Traefik) devant.
 

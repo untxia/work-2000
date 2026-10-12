@@ -65,7 +65,7 @@ src/
 
 **Commandes** (depuis `apps/web`) : `npm run dev`, `npm test`, `npm run typecheck`, `npm run lint`, `npm run build`.
 
-**Limites connues** : l'accès repose sur la clé API partagée, saisie dans le navigateur et gardée le temps de la session (pas de comptes) ; listes limitées à 100 éléments sans pagination ; pas d'écrans candidats ni entreprises (l'API les expose) ; l'aperçu du message à envoyer n'est pas affiché ; les libellés des alertes viennent de l'API (`services/dossier.py`), ceux des statuts de `lib/libelles.ts`.
+**Limites connues** : la connexion repose sur un jeton gardé le temps de l'onglet (pas de double authentification ni de réinitialisation par mail) ; listes limitées à 100 éléments sans pagination ; pas d'écrans candidats ni entreprises (l'API les expose) ; l'aperçu du message à envoyer n'est pas affiché ; les libellés des alertes viennent de l'API (`services/dossier.py`), ceux des statuts de `lib/libelles.ts`.
 
 **Écrans** : `Messages` (file des messages à valider), `Conformité` (qui prévenir, qui supprimer), `À valider` (file des propositions de planning, page d'accueil), `Missions` (liste, détail avec créneaux et intérimaires disponibles), `Intérimaires` (liste, fiche avec dossier, pièces et planning), `Périmètres` (liste, détail avec candidats classés), `Envois`. Le compteur du menu se recharge à chaque changement de page.
 
@@ -81,6 +81,7 @@ src/
 | Validation d'une affectation (chevauchement, postes) | `routers/missions.py`, `valider_affectation` |
 | Pièces requises d'un intérimaire | `services/dossier.py` |
 | Valeurs autorisées | `valeurs.py` |
+| Droits (rôles), authentification, comptes | `security.py` (dépendances `authentifier`, `exiger_admin`), `services/comptes.py`, `routers/comptes.py` |
 | Anonymisation à la suppression (sur demande ou par échéance) | `services/rgpd.py` (`anonymiser_candidat`, `anonymiser_interimaire`) |
 | Délai de conservation, prévenance, purge, définition du « dernier contact » | `services/rgpd.py` ; réglages `RGPD_RETENTION_JOURS` et `RGPD_PREAVIS_JOURS` |
 
@@ -136,6 +137,7 @@ alembic revision --autogenerate -m "..."     # créer une migration
 alembic check                                # modèles et migrations sont-ils alignés ?
 uvicorn app.main:app --reload                # lancer l'API
 python -m app.services.rgpd                    # échéances de conservation (simulation) ; --executer pour supprimer
+python -m app.services.comptes creer-admin --email x --nom "Nom"   # premier administrateur
 ```
 
 ## Pièges connus
@@ -143,7 +145,7 @@ python -m app.services.rgpd                    # échéances de conservation (si
 - **Clé de chiffrement :** `WORK2000_ENCRYPTION_KEY` perdue ou changée rend le RIB et le numéro de sécu illisibles ; il n'y a pas de rotation de clé.
 - **Doublon d'envoi :** détecté par couple candidat/entreprise (`raisons_blocage`), alors que la base n'impose l'unicité que par triplet candidat/entreprise/périmètre. Les documents (MCD RG5 et RG6) décrivent les deux.
 - **Localisation :** le scoring compare des noms de ville ; la distance réelle et le rayon ne sont pas calculés.
-- **Authentification :** une seule clé API partagée ; pas de comptes ni de rôles.
+- **Authentification :** comptes et rôles en place ; le blocage après échecs de connexion est en mémoire d'un seul processus (plusieurs instances = compteur par instance) ; un jeton vit jusqu'à expiration sauf compte désactivé ; rotation de la clé de chiffrement non faite.
 - **Messagerie :** seuls les mails (SMTP) peuvent réellement partir ; SMS et WhatsApp n'ont pas de fournisseur. Sans fournisseur configuré, valider un message l'enregistre en échec avec la raison.
 - **SQLite et PostgreSQL :** le développement et les tests tournent sur SQLite ; la production sur PostgreSQL. Le test des migrations sur PostgreSQL est fait par la CI.
 - **Pièces :** seules les métadonnées sont stockées, pas les fichiers.

@@ -2,7 +2,11 @@ import { cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { MemoryRouter } from 'react-router-dom'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { Echeance, Echeances } from '../../api/rgpd'
+import type { Profil } from '../../api/auth'
+import { ProfilProvider } from '../../session/Session'
 import { ConformitePage } from './ConformitePage'
+
+const admin: Profil = { email: 'a@a.fr', nom: 'Admin', role: 'admin', via: 'jeton' }
 
 const json = (corps: unknown, statut = 200) =>
   Promise.resolve(new Response(JSON.stringify(corps), { status: statut }))
@@ -15,10 +19,12 @@ const etat = (a_prevenir: Echeance[], a_supprimer: Echeance[]): Echeances => ({
   retention_jours: 730, preavis_jours: 30, a_prevenir, a_supprimer,
 })
 
-function afficher() {
+function afficher(profil: Profil = admin) {
   render(
     <MemoryRouter>
-      <ConformitePage />
+      <ProfilProvider value={profil}>
+        <ConformitePage />
+      </ProfilProvider>
     </MemoryRouter>,
   )
 }
@@ -79,5 +85,21 @@ describe('ConformitePage', () => {
     expect(await screen.findByText(/1 personne supprimée/)).toBeTruthy()
     const appels = vi.mocked(fetch).mock.calls.map(([u, i]) => `${i?.method ?? 'GET'} ${u}`)
     expect(appels).toContain('POST /api/rgpd/purge?simuler=false')
+  })
+})
+
+describe('ConformitePage selon le rôle', () => {
+  beforeEach(() => vi.stubGlobal('fetch', vi.fn()))
+  afterEach(() => {
+    cleanup()
+    vi.unstubAllGlobals()
+  })
+
+  it('n\'offre pas la suppression définitive à un recruteur', async () => {
+    const prevenue = echeance({ prevenu_le: '2026-08-01T10:00:00' })
+    vi.mocked(fetch).mockReturnValue(json(etat([], [prevenue])))
+    afficher({ email: 'r@r.fr', nom: 'Recruteur', role: 'recruteur', via: 'jeton' })
+    expect(await screen.findByText(/réservée aux administrateurs/)).toBeTruthy()
+    expect(screen.queryByRole('button', { name: /Supprimer ces/ })).toBeNull()
   })
 })

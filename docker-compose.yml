@@ -23,7 +23,8 @@ services:
     environment:
       APP_ENV: ${APP_ENV:-production}
       DATABASE_URL: postgresql+psycopg://work2000:${POSTGRES_PASSWORD}@db:5432/work2000
-      WORK2000_API_KEY: ${WORK2000_API_KEY:?définir WORK2000_API_KEY dans .env}
+      WORK2000_JWT_SECRET: ${WORK2000_JWT_SECRET:?définir WORK2000_JWT_SECRET dans .env}
+      WORK2000_API_KEY: ${WORK2000_API_KEY:-}
       WORK2000_ENCRYPTION_KEY: ${WORK2000_ENCRYPTION_KEY:?définir WORK2000_ENCRYPTION_KEY dans .env}
       CORS_ORIGINS: ${CORS_ORIGINS:-}
       SEUIL_ENVOI: ${SEUIL_ENVOI:-60}

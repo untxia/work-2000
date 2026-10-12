@@ -31,6 +31,40 @@ Journal de ce qui est fait, décidé et reste à faire. **Règle de tenue :** à
 
 ---
 
+## 2026-10-12 — Comptes utilisateurs et rôles
+
+**Demande** : continuer ; la clé API partagée était le principal blocage avant une mise en service.
+
+**Fait**
+- Comptes : table `utilisateur`, connexion par email et mot de passe, jeton JWT (8 heures), mots de passe hachés (scrypt), blocage de 15 minutes après 5 échecs.
+- Rôles : administrateur (tout, comptes, suppression définitive), recruteur (lecture et écriture), lecture seule (consultation). Appliqués sur toutes les routes.
+- Clé de service `WORK2000_API_KEY` conservée, facultative, pour le serveur MCP et les automatismes (droits de recruteur).
+- Accès ouvert uniquement en développement, tant qu'aucune clé ni aucun compte n'existe ; jamais en production.
+- Le journal RGPD des envois nomme maintenant l'auteur de chaque action.
+- Écrans : connexion, déconnexion, nom et rôle dans la barre du haut, gestion des comptes (créer, changer le rôle, désactiver, nouveau mot de passe). La suppression définitive n'est proposée qu'aux administrateurs.
+- Migration `0005`, commande `python -m app.services.comptes creer-admin`, 86 tests API et 36 tests web.
+- `SECURITY.md` réécrit pour refléter l'état réel.
+
+**Corrigé en route**
+- `cryptography` manquait dans `requirements.txt` alors que le code l'importe : la CI et l'image Docker auraient échoué. Ajouté, avec `pyjwt`.
+
+**Décisions**
+- En production, `WORK2000_JWT_SECRET` est obligatoire (comme la clé de chiffrement) ; `WORK2000_API_KEY` ne l'est plus.
+- Pas de création de compte publique : le premier administrateur se crée en ligne de commande, les suivants depuis l'écran Utilisateurs.
+- Un compte ne peut pas se désactiver ni se rétrograder lui-même.
+
+**Limites**
+- Pas de double authentification ni de réinitialisation par mail (un administrateur définit un nouveau mot de passe).
+- Le blocage après échecs est en mémoire d'un seul processus.
+- Un jeton reste valable jusqu'à expiration, sauf désactivation du compte (immédiate).
+- Le serveur MCP et l'interface n'ont pas de jeton de rafraîchissement.
+
+**Reste à faire** : voir « État actuel ».
+
+**Commits** : ce lot.
+
+---
+
 ## 2026-10-12 — Messagerie : file à valider, envoi derrière une interface
 
 **Demande** : continuer la construction ; suite recommandée = la messagerie (job board du schéma : message pré-rempli, destinataires tous ou nommés, canal, clic pour valider, envoi).

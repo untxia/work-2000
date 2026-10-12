@@ -74,8 +74,8 @@ Statut : **Livré** = l'API le permet aujourd'hui (voir [ENDPOINTS.md](ENDPOINTS
 
 | ID | Histoire | Critères d'acceptation | Prio | Statut |
 |---|---|---|---|---|
-| US-G1 | En tant que **recruteur**, je veux me connecter avec mon compte afin que mes actions soient attribuées. | OAuth2 / JWT. **Aujourd'hui : une clé API partagée.** | M | À faire |
-| US-G2 | En tant que **responsable**, je veux des rôles (admin, recruteur, lecteur) afin de limiter les droits. | Un lecteur ne peut ni créer ni envoyer. | S | À faire |
+| US-G1 | En tant que **recruteur**, je veux me connecter avec mon compte afin que mes actions soient attribuées. | Connexion par email et mot de passe, jeton de durée limitée, déconnexion, blocage après échecs répétés. Clé de service conservée pour les automatismes. | M | Livré |
+| US-G2 | En tant que **responsable**, je veux des rôles (admin, recruteur, lecteur) afin de limiter les droits. | Administrateur, recruteur et lecture seule ; un lecteur ne peut rien écrire (403) ; gestion des comptes réservée aux administrateurs. | S | Livré |
 | US-G3 | En tant que **responsable**, je veux un tableau de bord (envois du mois, taux d'acceptation, temps gagné) afin de piloter. | Chiffres + export CSV/PDF. | S | À faire |
 | US-G4 | En tant que **responsable**, je veux configurer les canaux de messagerie et tester l'envoi afin d'activer l'automatisation. | Écran Paramètres → Messagerie avec bouton « Tester ». | S | À faire |
 | US-G5 | En tant que **responsable**, je veux modifier les modèles de messages afin de coller à mon ton. | Variables validées avant enregistrement. | C | À faire |

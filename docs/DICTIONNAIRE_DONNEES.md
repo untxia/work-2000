@@ -1,6 +1,6 @@
 # Dictionnaire de données — Work 2000
 
-Décrit chaque champ des 15 tables, d'après [schema.sql](schema.sql) et [apps/api/app/models.py](../apps/api/app/models.py). Voir aussi le [MCD](MCD.md) et le [MLD](MLD.md).
+Décrit chaque champ des 16 tables, d'après [schema.sql](schema.sql) et [apps/api/app/models.py](../apps/api/app/models.py). Voir aussi le [MCD](MCD.md) et le [MLD](MLD.md).
 
 Légende : **PK** clé primaire · **FK** clé étrangère · **UQ** unique · **Obl.** obligatoire (`NOT NULL`) · **Perso** donnée à caractère personnel (RGPD).
 
@@ -236,12 +236,28 @@ Créneau d'un intérimaire sur une mission, donc le **planning**. Proposée par 
 
 Règle : un intérimaire n'a pas deux affectations `valide` qui se chevauchent. Index : `ix_affectation_interimaire_debut (id_interimaire, debut)`.
 
+## utilisateur
+
+Compte de connexion à l'application.
+
+| Champ | Type | Obl. | Règle / valeurs | Description | Perso |
+|---|---|---|---|---|---|
+| id_utilisateur | SERIAL | ✓ | PK | Identifiant | |
+| email | VARCHAR(254) | ✓ | UQ, en minuscules | Identifiant de connexion | ✓ |
+| nom | VARCHAR(150) | ✓ | | Nom affiché | ✓ |
+| mot_de_passe_hash | VARCHAR(255) | ✓ | `scrypt$sel$empreinte` ; jamais renvoyé par l'API | Mot de passe haché | ✓ sensible |
+| role | VARCHAR(20) | ✓ | `admin`, `recruteur` (défaut), `lecteur` | Droits | |
+| actif | BOOLEAN | ✓ | défaut vrai ; faux = connexion et jeton refusés immédiatement | Compte actif | |
+| cree_le | TIMESTAMP | ✓ | défaut `now()` | Date de création | |
+| derniere_connexion | TIMESTAMP | | NULL = jamais connecté | Dernière connexion réussie | |
+
 ## Valeurs de référence
 
 | Domaine | Valeurs |
 |---|---|
 | Canal | `email`, `sms`, `whatsapp` |
 | Statut d'envoi | `en_attente`, `envoye`, `lu`, `accepte`, `rejete` |
+| Rôle | `admin`, `recruteur`, `lecteur` |
 | Statut de message | `a_valider`, `envoye`, `echec`, `refuse` |
 | Type de destinataire | `candidat`, `interimaire`, `entreprise` |
 | Statut de mission | `ajoutee`, `en_cours`, `finie`, `annulee` |

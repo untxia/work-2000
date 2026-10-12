@@ -11,6 +11,7 @@ Pour ajouter une valeur (un canal, un statut, un type de pièce) :
 from typing import Literal
 
 CANAUX = ("email", "sms", "whatsapp")
+ROLES = ("admin", "recruteur", "lecteur")
 STATUTS_ENVOI = ("en_attente", "envoye", "lu", "accepte", "rejete")
 STATUTS_MISSION = ("ajoutee", "en_cours", "finie", "annulee")
 STATUTS_AFFECTATION = ("propose", "valide", "annule")
@@ -27,6 +28,7 @@ OrigineAffectation = Literal[*ORIGINES_AFFECTATION]
 StatutAffectation = Literal[*STATUTS_AFFECTATION]
 TypeDocument = Literal[*TYPES_DOCUMENT]
 StatutMessage = Literal[*STATUTS_MESSAGE]
+Role = Literal[*ROLES]
 TypeDestinataire = Literal[*TYPES_DESTINATAIRE]
 
 

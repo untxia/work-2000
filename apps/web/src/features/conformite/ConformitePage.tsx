@@ -5,6 +5,7 @@ import { ConfirmDialog } from '../../components/ConfirmDialog'
 import { ErrorBanner } from '../../components/ErrorBanner'
 import { useAsync } from '../../hooks/useAsync'
 import { formatDate } from '../../lib/format'
+import { useProfil } from '../../session/Session'
 
 const LIBELLES_TYPE = { candidat: 'Candidat', interimaire: 'Intérimaire' } as const
 
@@ -18,6 +19,7 @@ function lienFiche(e: Echeance) {
  * La suppression est irréversible : elle passe toujours par une confirmation.
  */
 export function ConformitePage() {
+  const profil = useProfil()
   const { data, error, loading, reload } = useAsync(listerEcheances, [])
   const [confirmation, setConfirmation] = useState(false)
   const [message, setMessage] = useState<string>()
@@ -147,11 +149,15 @@ export function ConformitePage() {
                     ))}
                   </tbody>
                 </table>
-                <p>
-                  <button type="button" className="btn danger" onClick={() => setConfirmation(true)}>
-                    Supprimer ces {data.a_supprimer.length} personne{data.a_supprimer.length > 1 ? 's' : ''}…
-                  </button>
-                </p>
+                {profil.role === 'admin' ? (
+                  <p>
+                    <button type="button" className="btn danger" onClick={() => setConfirmation(true)}>
+                      Supprimer ces {data.a_supprimer.length} personne{data.a_supprimer.length > 1 ? 's' : ''}…
+                    </button>
+                  </p>
+                ) : (
+                  <p className="small muted">La suppression définitive est réservée aux administrateurs.</p>
+                )}
               </>
             )}
           </section>

@@ -18,7 +18,7 @@ def test_api_key_requise_quand_configuree(client, monkeypatch):
 
 
 def _demarrer(**env):
-    base = {k: v for k, v in os.environ.items() if k != "WORK2000_API_KEY"}
+    base = {k: v for k, v in os.environ.items() if k not in ("WORK2000_API_KEY", "WORK2000_JWT_SECRET")}
     return subprocess.run(
         [sys.executable, "-c", "import app.main"],
         cwd=RACINE_API, env={**base, "DATABASE_URL": "sqlite://", **env},
@@ -26,11 +26,11 @@ def _demarrer(**env):
     )
 
 
-def test_production_sans_cle_refuse_de_demarrer():
+def test_production_sans_secret_de_jeton_refuse_de_demarrer():
     r = _demarrer(APP_ENV="production")
     assert r.returncode != 0
-    assert "WORK2000_API_KEY" in r.stderr
+    assert "WORK2000_JWT_SECRET" in r.stderr
 
 
-def test_production_avec_cle_demarre():
-    assert _demarrer(APP_ENV="production", WORK2000_API_KEY="x").returncode == 0
+def test_production_avec_secret_demarre():
+    assert _demarrer(APP_ENV="production", WORK2000_JWT_SECRET="x").returncode == 0
