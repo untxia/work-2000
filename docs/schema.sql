@@ -1,5 +1,6 @@
 -- Schéma PostgreSQL de Work 2000 (généré depuis les modèles SQLAlchemy).
 -- Source de vérité en production : les migrations Alembic (apps/api/migrations).
+-- rib et numero_secu contiennent des jetons chiffrés (Fernet), jamais la valeur en clair.
 
 CREATE TABLE candidat (
 	id_candidat SERIAL NOT NULL, 
@@ -15,12 +16,13 @@ CREATE TABLE candidat (
 	code_rome VARCHAR(5), 
 	consentement_envoi BOOLEAN NOT NULL, 
 	date_consentement TIMESTAMP WITHOUT TIME ZONE, 
+	canal_prefere VARCHAR(20), 
 	cree_le TIMESTAMP WITHOUT TIME ZONE DEFAULT now() NOT NULL, 
 	supprime_le TIMESTAMP WITHOUT TIME ZONE, 
 	PRIMARY KEY (id_candidat), 
+	CONSTRAINT ck_candidat_canal_prefere CHECK (canal_prefere IS NULL OR canal_prefere IN ('email','sms','whatsapp')), 
 	UNIQUE (email)
 );
-
 CREATE INDEX ix_candidat_localisation_exp ON candidat (localisation, experience_annees);
 
 CREATE TABLE competence (
@@ -31,7 +33,6 @@ CREATE TABLE competence (
 	UNIQUE (nom)
 );
 
-
 CREATE TABLE entreprise_utilisatrice (
 	id_entreprise SERIAL NOT NULL, 
 	nom VARCHAR(150) NOT NULL, 
@@ -41,10 +42,11 @@ CREATE TABLE entreprise_utilisatrice (
 	email_contact VARCHAR(254) NOT NULL, 
 	accepte_profils BOOLEAN NOT NULL, 
 	motif_refus TEXT, 
+	canal_prefere VARCHAR(20), 
 	cree_le TIMESTAMP WITHOUT TIME ZONE DEFAULT now() NOT NULL, 
-	PRIMARY KEY (id_entreprise)
+	PRIMARY KEY (id_entreprise), 
+	CONSTRAINT ck_entreprise_canal_prefere CHECK (canal_prefere IS NULL OR canal_prefere IN ('email','sms','whatsapp'))
 );
-
 
 CREATE TABLE perimetre_recherche (
 	id_perimetre SERIAL NOT NULL, 
@@ -59,7 +61,6 @@ CREATE TABLE perimetre_recherche (
 	PRIMARY KEY (id_perimetre)
 );
 
-
 CREATE TABLE candidat_competence (
 	id_candidat INTEGER NOT NULL, 
 	id_competence INTEGER NOT NULL, 
@@ -67,7 +68,6 @@ CREATE TABLE candidat_competence (
 	FOREIGN KEY(id_candidat) REFERENCES candidat (id_candidat) ON DELETE CASCADE, 
 	FOREIGN KEY(id_competence) REFERENCES competence (id_competence) ON DELETE CASCADE
 );
-
 
 CREATE TABLE envoi_profil (
 	id_envoi SERIAL NOT NULL, 
@@ -87,7 +87,6 @@ CREATE TABLE envoi_profil (
 	FOREIGN KEY(id_entreprise) REFERENCES entreprise_utilisatrice (id_entreprise), 
 	FOREIGN KEY(id_perimetre) REFERENCES perimetre_recherche (id_perimetre) ON DELETE SET NULL
 );
-
 CREATE INDEX ix_envoi_candidat_entreprise ON envoi_profil (id_candidat, id_entreprise);
 
 CREATE TABLE interdiction (
@@ -102,6 +101,29 @@ CREATE TABLE interdiction (
 	FOREIGN KEY(id_entreprise) REFERENCES entreprise_utilisatrice (id_entreprise) ON DELETE CASCADE
 );
 
+CREATE TABLE interimaire (
+	id_interimaire SERIAL NOT NULL, 
+	id_candidat INTEGER, 
+	prenom VARCHAR(100) NOT NULL, 
+	nom VARCHAR(100) NOT NULL, 
+	email VARCHAR(254) NOT NULL, 
+	telephone VARCHAR(30), 
+	localisation VARCHAR(120), 
+	canal_prefere VARCHAR(20), 
+	consentement_contact BOOLEAN NOT NULL, 
+	date_consentement TIMESTAMP WITHOUT TIME ZONE, 
+	permis_conduire VARCHAR(20), 
+	rib TEXT, 
+	numero_secu TEXT, 
+	date_dernier_contact TIMESTAMP WITHOUT TIME ZONE NOT NULL, 
+	cree_le TIMESTAMP WITHOUT TIME ZONE DEFAULT now() NOT NULL, 
+	supprime_le TIMESTAMP WITHOUT TIME ZONE, 
+	PRIMARY KEY (id_interimaire), 
+	CONSTRAINT ck_interimaire_canal_prefere CHECK (canal_prefere IS NULL OR canal_prefere IN ('email','sms','whatsapp')), 
+	UNIQUE (id_candidat), 
+	FOREIGN KEY(id_candidat) REFERENCES candidat (id_candidat) ON DELETE SET NULL, 
+	UNIQUE (email)
+);
 
 CREATE TABLE matching (
 	id_matching SERIAL NOT NULL, 
@@ -115,8 +137,27 @@ CREATE TABLE matching (
 	FOREIGN KEY(id_candidat) REFERENCES candidat (id_candidat) ON DELETE CASCADE, 
 	FOREIGN KEY(id_perimetre) REFERENCES perimetre_recherche (id_perimetre) ON DELETE CASCADE
 );
-
 CREATE INDEX ix_matching_perimetre_score ON matching (id_perimetre, score);
+
+CREATE TABLE mission (
+	id_mission SERIAL NOT NULL, 
+	id_entreprise INTEGER NOT NULL, 
+	id_perimetre INTEGER, 
+	metier VARCHAR(120) NOT NULL, 
+	localisation VARCHAR(120) NOT NULL, 
+	date_debut TIMESTAMP WITHOUT TIME ZONE NOT NULL, 
+	date_fin TIMESTAMP WITHOUT TIME ZONE NOT NULL, 
+	nombre_postes INTEGER NOT NULL, 
+	statut VARCHAR(20) NOT NULL, 
+	cree_le TIMESTAMP WITHOUT TIME ZONE DEFAULT now() NOT NULL, 
+	PRIMARY KEY (id_mission), 
+	CONSTRAINT ck_mission_dates CHECK (date_fin >= date_debut), 
+	CONSTRAINT ck_mission_statut CHECK (statut IN ('ajoutee','en_cours','finie','annulee')), 
+	CONSTRAINT ck_mission_postes CHECK (nombre_postes >= 1), 
+	FOREIGN KEY(id_entreprise) REFERENCES entreprise_utilisatrice (id_entreprise), 
+	FOREIGN KEY(id_perimetre) REFERENCES perimetre_recherche (id_perimetre) ON DELETE SET NULL
+);
+CREATE INDEX ix_mission_statut_debut ON mission (statut, date_debut);
 
 CREATE TABLE perimetre_competence (
 	id_perimetre INTEGER NOT NULL, 
@@ -127,6 +168,37 @@ CREATE TABLE perimetre_competence (
 	FOREIGN KEY(id_competence) REFERENCES competence (id_competence) ON DELETE CASCADE
 );
 
+CREATE TABLE affectation (
+	id_affectation SERIAL NOT NULL, 
+	id_mission INTEGER NOT NULL, 
+	id_interimaire INTEGER NOT NULL, 
+	debut TIMESTAMP WITHOUT TIME ZONE NOT NULL, 
+	fin TIMESTAMP WITHOUT TIME ZONE NOT NULL, 
+	statut VARCHAR(20) NOT NULL, 
+	origine VARCHAR(20) NOT NULL, 
+	valide_le TIMESTAMP WITHOUT TIME ZONE, 
+	cree_le TIMESTAMP WITHOUT TIME ZONE DEFAULT now() NOT NULL, 
+	PRIMARY KEY (id_affectation), 
+	CONSTRAINT uq_affectation_creneau UNIQUE (id_mission, id_interimaire, debut), 
+	CONSTRAINT ck_affectation_creneau CHECK (fin > debut), 
+	CONSTRAINT ck_affectation_statut CHECK (statut IN ('propose','valide','annule')), 
+	CONSTRAINT ck_affectation_origine CHECK (origine IN ('manuel','agent')), 
+	FOREIGN KEY(id_mission) REFERENCES mission (id_mission) ON DELETE CASCADE, 
+	FOREIGN KEY(id_interimaire) REFERENCES interimaire (id_interimaire)
+);
+CREATE INDEX ix_affectation_interimaire_debut ON affectation (id_interimaire, debut);
+
+CREATE TABLE document_interimaire (
+	id_document SERIAL NOT NULL, 
+	id_interimaire INTEGER NOT NULL, 
+	type_document VARCHAR(30) NOT NULL, 
+	date_reception TIMESTAMP WITHOUT TIME ZONE NOT NULL, 
+	date_expiration TIMESTAMP WITHOUT TIME ZONE, 
+	commentaire TEXT, 
+	PRIMARY KEY (id_document), 
+	CONSTRAINT ck_document_type CHECK (type_document IN ('piece_identite','justificatif_rib','attestation_secu','permis_conduire')), 
+	FOREIGN KEY(id_interimaire) REFERENCES interimaire (id_interimaire) ON DELETE CASCADE
+);
 
 CREATE TABLE matching_critere (
 	id_critere SERIAL NOT NULL, 
@@ -140,7 +212,6 @@ CREATE TABLE matching_critere (
 	FOREIGN KEY(id_matching) REFERENCES matching (id_matching) ON DELETE CASCADE
 );
 
-
 CREATE TABLE message (
 	id_message SERIAL NOT NULL, 
 	id_envoi INTEGER NOT NULL, 
@@ -153,4 +224,3 @@ CREATE TABLE message (
 	CONSTRAINT ck_message_canal CHECK (canal IN ('email','sms','whatsapp')), 
 	FOREIGN KEY(id_envoi) REFERENCES envoi_profil (id_envoi) ON DELETE CASCADE
 );
-

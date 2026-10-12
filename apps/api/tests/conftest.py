@@ -4,6 +4,7 @@ from pathlib import Path
 
 os.environ["DATABASE_URL"] = "sqlite://"  # base en mémoire
 os.environ.pop("WORK2000_API_KEY", None)
+os.environ["WORK2000_ENCRYPTION_KEY"] = "cle-de-test-uniquement"
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
 import pytest  # noqa: E402

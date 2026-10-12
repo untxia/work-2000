@@ -5,7 +5,7 @@ Le script SQL PostgreSQL complet est dans [schema.sql](schema.sql) ; en producti
 
 ## Tables
 
-**candidat** (**id_candidat**, prenom, nom, email `UQ`, telephone, localisation, statut_disponibilite, experience_annees, metier, titre_poste, code_rome, consentement_envoi, date_consentement, cree_le, supprime_le)
+**candidat** (**id_candidat**, prenom, nom, email `UQ`, telephone, localisation, statut_disponibilite, experience_annees, metier, titre_poste, code_rome, consentement_envoi, date_consentement, canal_prefere, cree_le, supprime_le)
 
 **competence** (**id_competence**, nom `UQ`, description)
 
@@ -28,7 +28,7 @@ Le script SQL PostgreSQL complet est dans [schema.sql](schema.sql) ; en producti
 - `UQ` (id_matching, nom_critere)
 - id_matching → matching (cascade)
 
-**entreprise_utilisatrice** (**id_entreprise**, nom, secteur, localisation, adresse, email_contact, accepte_profils, motif_refus, cree_le)
+**entreprise_utilisatrice** (**id_entreprise**, nom, secteur, localisation, adresse, email_contact, accepte_profils, motif_refus, canal_prefere, cree_le)
 
 **interdiction** (**id_interdiction**, #id_candidat, #id_entreprise, raison, date_creation)
 - `UQ` (id_candidat, id_entreprise)
@@ -44,6 +44,25 @@ Le script SQL PostgreSQL complet est dans [schema.sql](schema.sql) ; en producti
 - `CK` canal ∈ {email, sms, whatsapp}
 - id_envoi → envoi_profil (cascade) ; template_id NULL = texte libre
 
+**interimaire** (**id_interimaire**, #id_candidat, prenom, nom, email `UQ`, telephone, localisation, canal_prefere, consentement_contact, date_consentement, permis_conduire, rib, numero_secu, date_dernier_contact, cree_le, supprime_le)
+- `UQ` id_candidat ; id_candidat → candidat (mis à NULL si le candidat disparaît)
+- `CK` canal_prefere ∈ {email, sms, whatsapp} ou NULL
+- rib et numero_secu : **chiffrés** par l'application, la base ne voit que des jetons
+
+**document_interimaire** (**id_document**, #id_interimaire, type_document, date_reception, date_expiration, commentaire)
+- `CK` type_document ∈ {piece_identite, justificatif_rib, attestation_secu, permis_conduire}
+- id_interimaire → interimaire (cascade)
+
+**mission** (**id_mission**, #id_entreprise, #id_perimetre, metier, localisation, date_debut, date_fin, nombre_postes, statut, cree_le)
+- `CK` date_fin ≥ date_debut ; nombre_postes ≥ 1 ; statut ∈ {ajoutee, en_cours, finie, annulee}
+- id_entreprise → entreprise_utilisatrice (pas de cascade) ; id_perimetre → perimetre_recherche (mis à NULL)
+
+**affectation** (**id_affectation**, #id_mission, #id_interimaire, debut, fin, statut, origine, valide_le, cree_le)
+- `UQ` (id_mission, id_interimaire, debut)
+- `CK` fin > debut ; statut ∈ {propose, valide, annule} ; origine ∈ {manuel, agent}
+- id_mission → mission (cascade) ; id_interimaire → interimaire (pas de cascade : le planning garde sa trace)
+- Règle applicative : pas deux affectations `valide` qui se chevauchent pour un même intérimaire
+
 ## Index
 
 | Index | Colonnes | Usage |
@@ -51,6 +70,8 @@ Le script SQL PostgreSQL complet est dans [schema.sql](schema.sql) ; en producti
 | ix_matching_perimetre_score | matching(id_perimetre, score) | tri des meilleurs candidats d'un périmètre |
 | ix_envoi_candidat_entreprise | envoi_profil(id_candidat, id_entreprise) | détection des doublons |
 | ix_candidat_localisation_exp | candidat(localisation, experience_annees) | recherche de candidats |
+| ix_mission_statut_debut | mission(statut, date_debut) | liste des missions par statut |
+| ix_affectation_interimaire_debut | affectation(id_interimaire, debut) | planning d'un intérimaire et détection des chevauchements |
 
 Les clés primaires et contraintes `UQ` créent leurs propres index.
 
@@ -65,5 +86,5 @@ Les clés primaires et contraintes `UQ` créent leurs propres index.
 
 ## Écarts connus avec le cahier des charges
 
-- Le chiffrement des champs sensibles (email, téléphone) n'est pas implémenté : à traiter au niveau de la base (chiffrement du volume) ou par colonne avant la mise en production avec de vraies données.
+- **Chiffrement.** RIB et numéro de sécu des intérimaires sont chiffrés par colonne (Fernet, clé `WORK2000_ENCRYPTION_KEY`). Email et téléphone des candidats et intérimaires ne le sont pas : à traiter (chiffrement du volume ou par colonne) avant la mise en production avec de vraies données. Pas de rotation de clé pour l'instant.
 - Le journal d'audit RGPD est un champ texte (`envoi_profil.log_rgpd`), pas une table d'audit dédiée.

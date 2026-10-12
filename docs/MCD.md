@@ -16,6 +16,10 @@ Le MLD correspondant est dans [MLD.md](MLD.md), le script SQL dans [schema.sql](
 | **INTERDICTION** | id_interdiction | raison, date de création |
 | **ENVOI DE PROFIL** | id_envoi | canal, statut, score, date d'envoi, journal RGPD |
 | **MESSAGE** | id_message | modèle (ou texte libre), canal, contenu, statut, date d'envoi |
+| **INTÉRIMAIRE** | id_interimaire | prénom, nom, email (unique), téléphone, localisation, canal habituel, consentement de contact, date de consentement, permis, RIB (chiffré), numéro de sécu (chiffré), date du dernier contact, date de création, date de suppression |
+| **DOCUMENT** | id_document | type, date de réception, date d'expiration, commentaire |
+| **MISSION** | id_mission | métier, localisation, début, fin, nombre de postes, statut, date de création |
+| **AFFECTATION** | id_affectation | début, fin, statut, origine (manuel ou agent), date de validation, date de création |
 
 ## Associations et cardinalités
 
@@ -32,6 +36,12 @@ Le MLD correspondant est dans [MLD.md](MLD.md), le script SQL dans [schema.sql](
 | **À** | ENVOI (1,1) | ENTREPRISE (0,N) | un envoi est adressé à une entreprise | — |
 | **ISSU DE** | ENVOI (0,1) | PÉRIMÈTRE (0,N) | un envoi provient d'un périmètre (conservé si le périmètre est supprimé) | — |
 | **ACCOMPAGNE** | MESSAGE (1,1) | ENVOI (0,N) | un message est rattaché à un envoi | — |
+| **EST** | INTÉRIMAIRE (0,1) | CANDIDAT (0,1) | un intérimaire peut provenir d'un candidat | — |
+| **FOURNIT** | DOCUMENT (1,1) | INTÉRIMAIRE (0,N) | une pièce appartient à un intérimaire | — |
+| **POUR** | MISSION (1,1) | ENTREPRISE (0,N) | une mission est faite pour une entreprise cliente | — |
+| **DÉCOULE DE** | MISSION (0,1) | PÉRIMÈTRE (0,N) | une mission peut venir d'un périmètre | — |
+| **PLANIFIE** | AFFECTATION (1,1) | MISSION (0,N) | un créneau appartient à une mission | — |
+| **OCCUPE** | AFFECTATION (1,1) | INTÉRIMAIRE (0,N) | un créneau est occupé par un intérimaire | — |
 
 Les associations de type (1,1)–(0,N) deviennent des clés étrangères dans le MLD ; les deux associations (0,N)–(0,N) (MAÎTRISE, EXIGE) deviennent des tables de jointure.
 
@@ -44,6 +54,11 @@ Les associations de type (1,1)–(0,N) deviennent des clés étrangères dans le
 - **RG5** — Un envoi est impossible si : le candidat est interdit chez l'entreprise, l'entreprise refuse les profils, le profil a déjà été envoyé à cette entreprise, le candidat n'a pas consenti, ou le score est inférieur au seuil (60 par défaut).
 - **RG6** — Un même triplet (candidat, entreprise, périmètre) ne peut être envoyé qu'une fois.
 - **RG7** — Supprimer un candidat est logique : les données personnelles sont anonymisées, l'historique des envois est conservé.
+- **RG8** — Le RIB et le numéro de sécu d'un intérimaire sont chiffrés et jamais renvoyés en clair par l'API.
+- **RG9** — Une affectation est proposée (par un humain ou par l'agent IA) puis validée par un clic humain ; seule une affectation validée occupe le planning.
+- **RG10** — Un intérimaire n'a pas deux affectations validées qui se chevauchent ; une mission n'accepte pas plus d'intérimaires validés que de postes.
+- **RG11** — Une mission terminée ou annulée ne change plus de statut ; l'annulation libère tous ses créneaux.
+- **RG12** — Supprimer un intérimaire est logique : identité, contact, RIB, numéro de sécu et pièces sont effacés ou anonymisés ; le planning reste, sans identité.
 
 ## Diagramme
 
@@ -62,6 +77,12 @@ erDiagram
     ENTREPRISE_UTILISATRICE ||--o{ ENVOI_PROFIL : "reçoit"
     PERIMETRE_RECHERCHE |o--o{ ENVOI_PROFIL : "est à l'origine"
     ENVOI_PROFIL ||--o{ MESSAGE : "accompagne"
+    CANDIDAT |o--o| INTERIMAIRE : "devient"
+    INTERIMAIRE ||--o{ DOCUMENT_INTERIMAIRE : "fournit"
+    ENTREPRISE_UTILISATRICE ||--o{ MISSION : "commande"
+    PERIMETRE_RECHERCHE |o--o{ MISSION : "est à l'origine"
+    MISSION ||--o{ AFFECTATION : "planifie"
+    INTERIMAIRE ||--o{ AFFECTATION : "occupe"
 
     CANDIDAT {
         int id_candidat PK

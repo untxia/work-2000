@@ -91,6 +91,24 @@ Tout est **À faire** et **à cadrer** : le périmètre de l'échange avec Tempo
 | US-H3 | En tant que **recruteur**, je veux que les candidats issus de CVLink arrivent dans Work 2000 sans doublon afin de les proposer aux entreprises. | Dédoublonnage par email ; consentement repris ou redemandé. | S | À faire (à cadrer) |
 | US-H4 | En tant que **responsable**, je veux, à terme, une vue commune Work 2000, CVLink et Tempo afin de piloter sans changer d'outil. | Forme du rapprochement décidée (intégration, socle commun ou produit unique). | C | À faire (à décider) |
 
+## Épic I — Intérimaires, pièces et planning
+
+Socle côté serveur du [schéma fonctionnel](SCHEMA_FONCTIONNEL.md). « Livré » = faisable via l'API ; l'interface reste à construire à partir des maquettes.
+
+| ID | Histoire | Critères d'acceptation | Prio | Statut |
+|---|---|---|---|---|
+| US-I1 | En tant que **recruteur**, je veux créer la fiche d'un intérimaire (identité, contact, permis, RIB, numéro de sécu) afin de constituer son dossier. | Email unique ; IBAN et numéro de sécu contrôlés avant enregistrement ; lien facultatif avec un candidat. | M | Livré |
+| US-I2 | En tant que **responsable**, je veux que RIB et numéro de sécu soient chiffrés et jamais affichés en clair afin de protéger ces données. | Valeurs illisibles en base ; l'API ne renvoie qu'une version masquée ; sans clé de chiffrement, accès refusé (503) plutôt qu'écriture en clair. | M | Livré |
+| US-I3 | En tant que **recruteur**, je veux enregistrer les pièces reçues avec leur échéance afin de savoir ce qui manque. | Types de pièce contrôlés ; le permis n'est exigé que s'il est déclaré. Le fichier lui-même n'est pas stocké. | M | Livré |
+| US-I4 | En tant que **recruteur**, je veux voir les données et pièces manquantes ou expirées d'un intérimaire afin de relancer (alerte « pièce manquante »). | Liste des données, pièces manquantes et pièces expirées ; indicateur « dossier complet ». | M | Livré |
+| US-I5 | En tant que **recruteur**, je veux créer une mission (client, métier, lieu, dates, postes) et suivre son statut afin de gérer les besoins. | Dates cohérentes ; statuts ajoutée, en cours, finie, annulée ; une mission finie ou annulée ne change plus. | M | Livré |
+| US-I6 | En tant que **recruteur**, je veux voir qui est disponible pour une mission afin de proposer les bons intérimaires. | Exclut les intérimaires déjà pris sur un créneau validé qui chevauche ; indique dossier complet et consentement. | M | Livré |
+| US-I7 | En tant que **recruteur**, je veux proposer un intérimaire sur une mission puis le valider d'un clic afin de garder le contrôle. | Proposition sans effet sur le planning ; validation refusée en cas de chevauchement ou de postes pourvus ; alertes de dossier affichées sans bloquer. | M | Livré |
+| US-I8 | En tant que **recruteur**, je veux consulter le planning d'un intérimaire afin de connaître ses missions et créneaux. | Créneaux proposés et validés, filtrables par période, du plus proche au plus lointain. | M | Livré |
+| US-I9 | En tant que **recruteur**, je veux qu'annuler une mission libère tous ses créneaux afin que le planning reste juste. | Toutes les affectations passent à « annulée ». | S | Livré |
+| US-I10 | En tant que **recruteur**, je veux un canal habituel pour chaque contact, modifiable à chaque envoi afin de gagner du temps. | Champ sur candidat, entreprise et intérimaire ; valeurs email, SMS, WhatsApp. **L'envoi réel n'est pas encore branché.** | S | Livré (champ seulement) |
+| US-I11 | En tant que **responsable**, je veux que la suppression automatique à 2 ans, avec prévenance, s'applique aux intérimaires afin de respecter le RGPD. | Date de dernier contact tenue à jour (fait) ; tâche planifiée et prévenance (à faire). | M | À faire |
+
 ## Parcours principal (bout en bout)
 
 1. Le recruteur crée un **périmètre** « Boucher, Pau, 30 km, 2 ans ».

@@ -1,6 +1,6 @@
 # Dictionnaire de données — Work 2000
 
-Décrit chaque champ des 10 tables, d'après [schema.sql](schema.sql) et [apps/api/app/models.py](../apps/api/app/models.py). Voir aussi le [MCD](MCD.md) et le [MLD](MLD.md).
+Décrit chaque champ des 15 tables, d'après [schema.sql](schema.sql) et [apps/api/app/models.py](../apps/api/app/models.py). Voir aussi le [MCD](MCD.md) et le [MLD](MLD.md).
 
 Légende : **PK** clé primaire · **FK** clé étrangère · **UQ** unique · **Obl.** obligatoire (`NOT NULL`) · **Perso** donnée à caractère personnel (RGPD).
 
@@ -23,6 +23,7 @@ Personne sourcée. Suppression **logique** : `supprime_le` est renseigné et les
 | code_rome | VARCHAR(5) | | ex. `D1104` | Code ROME | |
 | consentement_envoi | BOOLEAN | ✓ | défaut faux ; vrai exigé pour tout envoi | Accord pour être proposé à des entreprises | ✓ |
 | date_consentement | TIMESTAMP | | posé quand le consentement passe à vrai | Preuve du consentement | ✓ |
+| canal_prefere | VARCHAR(20) | | `email`, `sms`, `whatsapp` ou NULL | Canal habituel, modifiable à chaque envoi | |
 | cree_le | TIMESTAMP | ✓ | défaut `now()` | Date de création | |
 | supprime_le | TIMESTAMP | | NULL = actif | Date de suppression logique | |
 
@@ -108,6 +109,7 @@ Détail du score, un enregistrement par critère (exigence d'explicabilité).
 | email_contact | VARCHAR(254) | ✓ | format email | Destinataire des profils | ✓ |
 | accepte_profils | BOOLEAN | ✓ | défaut vrai ; faux ⇒ tout envoi bloqué | Accepte de recevoir des profils | |
 | motif_refus | TEXT | | renseigné par `/refuser` | Raison du refus | |
+| canal_prefere | VARCHAR(20) | | `email`, `sms`, `whatsapp` ou NULL | Canal habituel | |
 | cree_le | TIMESTAMP | ✓ | défaut `now()` | Date de création | |
 
 ## interdiction
@@ -150,12 +152,87 @@ Index : `ix_envoi_candidat_entreprise (id_candidat, id_entreprise)`.
 | statut | VARCHAR(20) | ✓ | défaut `en_attente` ; `envoye` quand un fournisseur est branché | Avancement |
 | date_envoi | TIMESTAMP | ✓ | défaut `now()` | Date |
 
+## interimaire
+
+Personne placée ou à placer en mission. Suppression **logique** et anonymisation, comme `candidat`. `rib` et `numero_secu` sont **chiffrés** (Fernet) : la base ne contient que des jetons illisibles sans `WORK2000_ENCRYPTION_KEY`.
+
+| Champ | Type | Obl. | Règle / valeurs | Description | Perso |
+|---|---|---|---|---|---|
+| id_interimaire | SERIAL | ✓ | PK | Identifiant | |
+| id_candidat | INTEGER | | FK → candidat (`SET NULL`), UQ | Candidat d'origine, s'il y en a un | |
+| prenom | VARCHAR(100) | ✓ | « Anonyme » après suppression | Prénom | ✓ |
+| nom | VARCHAR(100) | ✓ | « Anonyme » après suppression | Nom | ✓ |
+| email | VARCHAR(254) | ✓ | UQ ; `supprime-interimaire-{id}@anonyme.invalid` après suppression | Email | ✓ |
+| telephone | VARCHAR(30) | | NULL après suppression | Téléphone | ✓ |
+| localisation | VARCHAR(120) | | | Ville | ✓ |
+| canal_prefere | VARCHAR(20) | | `email`, `sms`, `whatsapp` ou NULL | Canal habituel | |
+| consentement_contact | BOOLEAN | ✓ | défaut faux | Accord pour être contacté | ✓ |
+| date_consentement | TIMESTAMP | | posé quand le consentement passe à vrai | Preuve du consentement | ✓ |
+| permis_conduire | VARCHAR(20) | | catégories, ex. `B` ; rend la pièce « permis » obligatoire | Permis | ✓ |
+| rib | TEXT | | **chiffré** ; IBAN validé (modulo 97) avant stockage ; jamais renvoyé en clair | RIB | ✓ sensible |
+| numero_secu | TEXT | | **chiffré** ; 15 caractères, clé de contrôle validée ; jamais renvoyé en clair | Numéro de sécurité sociale | ✓ sensible |
+| date_dernier_contact | TIMESTAMP | ✓ | défaut maintenant ; mise à jour à la validation d'une affectation | Date qui servira à la suppression automatique à 2 ans (non encore implémentée) | |
+| cree_le | TIMESTAMP | ✓ | défaut `now()` | Date de création | |
+| supprime_le | TIMESTAMP | | NULL = actif | Date de suppression logique | |
+
+## document_interimaire
+
+Pièce reçue. Seules les **métadonnées** sont stockées ; le fichier lui-même n'est pas conservé par l'application.
+
+| Champ | Type | Obl. | Règle / valeurs | Description |
+|---|---|---|---|---|
+| id_document | SERIAL | ✓ | PK | Identifiant |
+| id_interimaire | INTEGER | ✓ | FK → interimaire, cascade | Intérimaire |
+| type_document | VARCHAR(30) | ✓ | `piece_identite`, `justificatif_rib`, `attestation_secu`, `permis_conduire` | Type de pièce |
+| date_reception | TIMESTAMP | ✓ | défaut maintenant | Date de réception |
+| date_expiration | TIMESTAMP | | NULL = sans échéance ; pièce expirée = considérée comme à renouveler | Échéance |
+| commentaire | TEXT | | | Note libre |
+
+## mission
+
+| Champ | Type | Obl. | Règle / valeurs | Description |
+|---|---|---|---|---|
+| id_mission | SERIAL | ✓ | PK | Identifiant |
+| id_entreprise | INTEGER | ✓ | FK → entreprise_utilisatrice (sans cascade) | Client |
+| id_perimetre | INTEGER | | FK → perimetre_recherche, `SET NULL` | Périmètre d'origine |
+| metier | VARCHAR(120) | ✓ | | Métier recherché |
+| localisation | VARCHAR(120) | ✓ | | Lieu de la mission |
+| date_debut | TIMESTAMP | ✓ | | Début |
+| date_fin | TIMESTAMP | ✓ | ≥ date_debut | Fin |
+| nombre_postes | INTEGER | ✓ | ≥ 1, défaut 1 | Postes à pourvoir |
+| statut | VARCHAR(20) | ✓ | `ajoutee` (défaut), `en_cours`, `finie`, `annulee` ; `finie` et `annulee` sont définitifs | Avancement |
+| cree_le | TIMESTAMP | ✓ | défaut `now()` | Date de création |
+
+Index : `ix_mission_statut_debut (statut, date_debut)`.
+
+## affectation
+
+Créneau d'un intérimaire sur une mission, donc le **planning**. Proposée par un humain ou par l'agent IA, puis validée par un clic humain ; seule une affectation `valide` occupe le planning.
+
+| Champ | Type | Obl. | Règle / valeurs | Description |
+|---|---|---|---|---|
+| id_affectation | SERIAL | ✓ | PK | Identifiant |
+| id_mission | INTEGER | ✓ | FK → mission, cascade ; UQ avec id_interimaire et debut | Mission |
+| id_interimaire | INTEGER | ✓ | FK → interimaire (sans cascade) | Intérimaire |
+| debut | TIMESTAMP | ✓ | dans les dates de la mission | Début du créneau |
+| fin | TIMESTAMP | ✓ | > debut, dans les dates de la mission | Fin du créneau |
+| statut | VARCHAR(20) | ✓ | `propose` (défaut), `valide`, `annule` | Avancement |
+| origine | VARCHAR(20) | ✓ | `manuel` (défaut), `agent` | Qui a fait la proposition |
+| valide_le | TIMESTAMP | | posé à la validation | Date du clic de validation |
+| cree_le | TIMESTAMP | ✓ | défaut `now()` | Date de création |
+
+Règle : un intérimaire n'a pas deux affectations `valide` qui se chevauchent. Index : `ix_affectation_interimaire_debut (id_interimaire, debut)`.
+
 ## Valeurs de référence
 
 | Domaine | Valeurs |
 |---|---|
 | Canal | `email`, `sms`, `whatsapp` |
 | Statut d'envoi | `en_attente`, `envoye`, `lu`, `accepte`, `rejete` |
+| Statut de mission | `ajoutee`, `en_cours`, `finie`, `annulee` |
+| Statut d'affectation | `propose`, `valide`, `annule` |
+| Origine d'affectation | `manuel`, `agent` |
+| Type de pièce | `piece_identite`, `justificatif_rib`, `attestation_secu`, `permis_conduire` |
 | Niveau de score | ≥ 80 élevé · 60–79 moyen · < 60 insuffisant (seuil d'envoi `SEUIL_ENVOI`, 60) |
 | Variables de modèle | `prenom`, `nom_candidat`, `metier`, `entreprise`, `localisation`, `experience`, `score` |
 
@@ -164,5 +241,6 @@ Index : `ix_envoi_candidat_entreprise (id_candidat, id_entreprise)`.
 | Table | Données | Règle actuelle |
 |---|---|---|
 | candidat | nom, prénom, email, téléphone, localisation, consentement | Anonymisées à la suppression ; le chiffrement des champs n'est pas implémenté |
+| interimaire | identité, contact, permis, **RIB et numéro de sécu (chiffrés)** | Anonymisés ou effacés à la suppression ; chiffrement AES (Fernet) avec `WORK2000_ENCRYPTION_KEY`, sans rotation de clé pour l'instant. Suppression automatique à 2 ans : à implémenter |
 | entreprise_utilisatrice | email de contact | Conservé tant que l'entreprise existe |
 | envoi_profil, message | traces d'envoi | Conservés après suppression du candidat. **Durée de conservation à définir** avant la production |

@@ -13,6 +13,8 @@ class Settings:
         o.strip() for o in os.environ.get("CORS_ORIGINS", "").split(",") if o.strip()
     )
     seuil_envoi: float = float(os.environ.get("SEUIL_ENVOI", "60"))
+    # Secret servant à chiffrer RIB et numéro de sécurité sociale (voir app/crypto.py)
+    encryption_key: str | None = os.environ.get("WORK2000_ENCRYPTION_KEY") or None
 
     @property
     def is_production(self) -> bool:

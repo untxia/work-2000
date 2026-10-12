@@ -21,7 +21,8 @@ Documente les routes **telles qu'implémentées** dans [apps/api/app/routers/](.
 | 404 | Ressource inexistante (ou candidat supprimé) |
 | 409 | Conflit : doublon ou envoi bloqué (interdiction, refus d'entreprise, profil déjà envoyé) |
 | 422 | Données invalides, ou score inférieur au seuil d'envoi |
-| 500 | Erreur interne (recalcul des scores) |
+| 500 | Erreur interne (recalcul des scores) ou donnée chiffrée illisible (clé de chiffrement changée) |
+| 503 | Clé de chiffrement non configurée : RIB et numéro de sécu inaccessibles |
 
 ## Système
 
@@ -131,6 +132,52 @@ Pas de modification ni de suppression de compétence à ce jour.
 **Statuts** : `en_attente` (défaut en base), `envoye`, `lu`, `accepte`, `rejete`.
 
 > **Limite connue.** Aucun fournisseur d'envoi n'est branché ([services/messagerie.py](../apps/api/app/services/messagerie.py)) : le message est enregistré avec le statut `en_attente` mais rien ne part. Les routes de messagerie (lecture des messages, modèles, paramètres) n'existent pas encore.
+
+## Intérimaires — `/interimaires`
+
+RIB et numéro de sécurité sociale sont **chiffrés en base** et **jamais renvoyés en clair** : les réponses ne contiennent que `rib_masque` et `numero_secu_masque` (`**** 1234`). Sans `WORK2000_ENCRYPTION_KEY`, toute lecture ou écriture de ces champs répond `503`.
+
+| Méthode | Route | Description | Succès | Erreurs |
+|---|---|---|---|---|
+| GET | `/interimaires/?skip&limit` | Liste des intérimaires non supprimés (`limit` 1–100, défaut 20) | 200 | 401 |
+| POST | `/interimaires/` | Crée un intérimaire | 201 | 404 (candidat), 409 (email ou candidat déjà lié), 422 (RIB ou numéro invalide), 503 |
+| GET | `/interimaires/{id}` | Fiche (valeurs sensibles masquées) | 200 | 404 |
+| PATCH | `/interimaires/{id}` | Modifie les champs fournis | 200 | 404, 422, 503 |
+| DELETE | `/interimaires/{id}` | **Suppression logique** : anonymise identité, contact, RIB, numéro de sécu et efface les pièces | 204 | 404 |
+| GET | `/interimaires/{id}/documents` | Pièces reçues | 200 | 404 |
+| POST | `/interimaires/{id}/documents` | Enregistre une pièce reçue (métadonnées, pas le fichier) | 201 | 404, 422 |
+| DELETE | `/interimaires/{id}/documents/{id_document}` | Retire une pièce | 204 | 404 |
+| GET | `/interimaires/{id}/dossier` | Données et pièces manquantes ou expirées (alerte « pièce manquante ») | 200 | 404 |
+| GET | `/interimaires/{id}/planning?du&au` | Créneaux proposés ou validés, du plus proche au plus lointain | 200 | 404 |
+
+**Corps de création** : `prenom`, `nom`, `email` (obligatoires) ; `telephone`, `localisation`, `canal_prefere` (`email`, `sms`, `whatsapp`), `consentement_contact` (défaut `false`), `permis_conduire`, `rib` (IBAN contrôlé), `numero_secu` (15 caractères, clé contrôlée), `id_candidat`.
+
+**Pièces** : `type_document` ∈ `piece_identite`, `justificatif_rib`, `attestation_secu`, `permis_conduire` ; `date_expiration` facultative. Le permis n'est exigé que si `permis_conduire` est renseigné.
+
+## Missions et planning — `/missions`, `/affectations`
+
+Une affectation est **proposée** (par un humain ou par l'agent IA, champ `origine`) puis **validée par un clic humain**. Seule une affectation validée occupe le planning.
+
+| Méthode | Route | Description | Succès | Erreurs |
+|---|---|---|---|---|
+| GET | `/missions/?statut&skip&limit` | Liste, par date de début | 200 | 422 |
+| POST | `/missions/` | Crée une mission (`id_entreprise`, `metier`, `localisation`, `date_debut`, `date_fin` obligatoires ; `nombre_postes` défaut 1, `id_perimetre`) | 201 | 404, 422 |
+| GET | `/missions/{id}` | Détail | 200 | 404 |
+| PATCH | `/missions/{id}` | Modifie ; `statut` suit `ajoutee` → `en_cours` → `finie`, ou `annulee` | 200 | 404, 409 (transition), 422 |
+| GET | `/missions/{id}/interimaires-disponibles` | Intérimaires sans affectation validée qui chevauche la mission | 200 | 404 |
+| GET | `/missions/{id}/affectations` | Créneaux de la mission | 200 | 404 |
+| POST | `/missions/{id}/affectations` | Propose un intérimaire (`id_interimaire`, `debut` et `fin` facultatifs = toute la mission, `origine`) | 201 | 404, 409, 422 |
+| GET | `/affectations/{id}` | Détail avec alertes de dossier | 200 | 404 |
+| POST | `/affectations/{id}/valider` | **Clic de validation** : occupe le planning, met à jour la date de dernier contact | 200 | 404, 409 |
+| POST | `/affectations/{id}/annuler` | Libère le créneau | 200 | 404, 409 |
+
+**Règles de validation** (409) : affectation déjà traitée, mission finie ou annulée, intérimaire déjà pris sur un créneau qui chevauche, tous les postes pourvus. Les **alertes de dossier** (consentement de contact absent, donnée ou pièce manquante ou expirée) sont renvoyées dans `alertes` sans bloquer.
+
+**Annulation d'une mission** : tous ses créneaux passent à `annule`.
+
+## Canal habituel
+
+`canal_prefere` (`email`, `sms`, `whatsapp`, facultatif) existe sur les candidats, les entreprises et les intérimaires. C'est le canal proposé par défaut ; il reste modifiable à chaque envoi.
 
 ## Outils MCP (assistant IA)
 

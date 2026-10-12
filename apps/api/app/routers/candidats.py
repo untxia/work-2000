@@ -5,7 +5,7 @@ l'historique des envois. Les données personnelles sont anonymisées.
 """
 
 from datetime import datetime
-from typing import Optional
+from typing import Literal, Optional
 
 from fastapi import APIRouter, Depends, HTTPException, Query
 from pydantic import BaseModel, ConfigDict, EmailStr
@@ -29,6 +29,7 @@ class CandidatCreate(BaseModel):
     titre_poste: Optional[str] = None
     code_rome: Optional[str] = None
     consentement_envoi: bool = False
+    canal_prefere: Optional[Literal["email", "sms", "whatsapp"]] = None
 
 
 class CandidatUpdate(BaseModel):
@@ -42,6 +43,7 @@ class CandidatUpdate(BaseModel):
     titre_poste: Optional[str] = None
     code_rome: Optional[str] = None
     consentement_envoi: Optional[bool] = None
+    canal_prefere: Optional[Literal["email", "sms", "whatsapp"]] = None
 
 
 class CandidatOut(BaseModel):
@@ -58,6 +60,7 @@ class CandidatOut(BaseModel):
     titre_poste: Optional[str]
     code_rome: Optional[str]
     consentement_envoi: bool
+    canal_prefere: Optional[str]
     competences: list[int] = []
 
 

@@ -18,10 +18,15 @@ from sqlalchemy import (
 )
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
+from app.crypto import EncryptedString
 from app.database import Base
 
 CANAUX = ("email", "sms", "whatsapp")
 STATUTS_ENVOI = ("en_attente", "envoye", "lu", "accepte", "rejete")
+STATUTS_MISSION = ("ajoutee", "en_cours", "finie", "annulee")
+STATUTS_AFFECTATION = ("propose", "valide", "annule")
+ORIGINES_AFFECTATION = ("manuel", "agent")
+TYPES_DOCUMENT = ("piece_identite", "justificatif_rib", "attestation_secu", "permis_conduire")
 
 
 class Competence(Base):
@@ -36,6 +41,10 @@ class Candidat(Base):
     __tablename__ = "candidat"
     __table_args__ = (
         Index("ix_candidat_localisation_exp", "localisation", "experience_annees"),
+        CheckConstraint(
+            "canal_prefere IS NULL OR canal_prefere IN ('email','sms','whatsapp')",
+            name="ck_candidat_canal_prefere",
+        ),
     )
 
     id_candidat: Mapped[int] = mapped_column(primary_key=True)
@@ -51,6 +60,7 @@ class Candidat(Base):
     code_rome: Mapped[Optional[str]] = mapped_column(String(5))
     consentement_envoi: Mapped[bool] = mapped_column(Boolean, default=False)
     date_consentement: Mapped[Optional[datetime]] = mapped_column(DateTime)
+    canal_prefere: Mapped[Optional[str]] = mapped_column(String(20))  # canal habituel, modifiable à chaque envoi
     cree_le: Mapped[datetime] = mapped_column(DateTime, server_default=func.now())
     supprime_le: Mapped[Optional[datetime]] = mapped_column(DateTime)  # droit à l'oubli (soft delete)
 
@@ -153,6 +163,12 @@ class MatchingCritere(Base):
 
 class EntrepriseUtilisatrice(Base):
     __tablename__ = "entreprise_utilisatrice"
+    __table_args__ = (
+        CheckConstraint(
+            "canal_prefere IS NULL OR canal_prefere IN ('email','sms','whatsapp')",
+            name="ck_entreprise_canal_prefere",
+        ),
+    )
 
     id_entreprise: Mapped[int] = mapped_column(primary_key=True)
     nom: Mapped[str] = mapped_column(String(150))
@@ -162,6 +178,7 @@ class EntrepriseUtilisatrice(Base):
     email_contact: Mapped[str] = mapped_column(String(254))
     accepte_profils: Mapped[bool] = mapped_column(Boolean, default=True)
     motif_refus: Mapped[Optional[str]] = mapped_column(Text)
+    canal_prefere: Mapped[Optional[str]] = mapped_column(String(20))
     cree_le: Mapped[datetime] = mapped_column(DateTime, server_default=func.now())
 
     interdictions: Mapped[list["Interdiction"]] = relationship(back_populates="entreprise")
@@ -233,3 +250,122 @@ class Message(Base):
     date_envoi: Mapped[datetime] = mapped_column(DateTime, server_default=func.now())
 
     envoi: Mapped[EnvoiProfil] = relationship(back_populates="messages")
+
+
+class Interimaire(Base):
+    """Personne placée (ou à placer) en mission. Données sensibles chiffrées en base."""
+
+    __tablename__ = "interimaire"
+    __table_args__ = (
+        CheckConstraint(
+            "canal_prefere IS NULL OR canal_prefere IN ('email','sms','whatsapp')",
+            name="ck_interimaire_canal_prefere",
+        ),
+    )
+
+    id_interimaire: Mapped[int] = mapped_column(primary_key=True)
+    id_candidat: Mapped[Optional[int]] = mapped_column(
+        ForeignKey("candidat.id_candidat", ondelete="SET NULL"), unique=True
+    )
+    prenom: Mapped[str] = mapped_column(String(100))
+    nom: Mapped[str] = mapped_column(String(100))
+    email: Mapped[str] = mapped_column(String(254), unique=True)
+    telephone: Mapped[Optional[str]] = mapped_column(String(30))
+    localisation: Mapped[Optional[str]] = mapped_column(String(120))
+    canal_prefere: Mapped[Optional[str]] = mapped_column(String(20))
+    consentement_contact: Mapped[bool] = mapped_column(Boolean, default=False)
+    date_consentement: Mapped[Optional[datetime]] = mapped_column(DateTime)
+    permis_conduire: Mapped[Optional[str]] = mapped_column(String(20))  # catégories, ex. « B »
+    rib: Mapped[Optional[str]] = mapped_column(EncryptedString)
+    numero_secu: Mapped[Optional[str]] = mapped_column(EncryptedString)
+    date_dernier_contact: Mapped[datetime] = mapped_column(DateTime, default=datetime.now)
+    cree_le: Mapped[datetime] = mapped_column(DateTime, server_default=func.now())
+    supprime_le: Mapped[Optional[datetime]] = mapped_column(DateTime)
+
+    documents: Mapped[list["DocumentInterimaire"]] = relationship(
+        back_populates="interimaire", cascade="all, delete-orphan"
+    )
+    affectations: Mapped[list["Affectation"]] = relationship(back_populates="interimaire")
+
+
+class DocumentInterimaire(Base):
+    """Pièce reçue (métadonnées seulement : le fichier n'est pas stocké ici)."""
+
+    __tablename__ = "document_interimaire"
+    __table_args__ = (
+        CheckConstraint(
+            "type_document IN ('piece_identite','justificatif_rib','attestation_secu','permis_conduire')",
+            name="ck_document_type",
+        ),
+    )
+
+    id_document: Mapped[int] = mapped_column(primary_key=True)
+    id_interimaire: Mapped[int] = mapped_column(
+        ForeignKey("interimaire.id_interimaire", ondelete="CASCADE")
+    )
+    type_document: Mapped[str] = mapped_column(String(30))
+    date_reception: Mapped[datetime] = mapped_column(DateTime, default=datetime.now)
+    date_expiration: Mapped[Optional[datetime]] = mapped_column(DateTime)
+    commentaire: Mapped[Optional[str]] = mapped_column(Text)
+
+    interimaire: Mapped[Interimaire] = relationship(back_populates="documents")
+
+
+class Mission(Base):
+    __tablename__ = "mission"
+    __table_args__ = (
+        CheckConstraint("date_fin >= date_debut", name="ck_mission_dates"),
+        CheckConstraint(
+            "statut IN ('ajoutee','en_cours','finie','annulee')", name="ck_mission_statut"
+        ),
+        CheckConstraint("nombre_postes >= 1", name="ck_mission_postes"),
+        Index("ix_mission_statut_debut", "statut", "date_debut"),
+    )
+
+    id_mission: Mapped[int] = mapped_column(primary_key=True)
+    id_entreprise: Mapped[int] = mapped_column(ForeignKey("entreprise_utilisatrice.id_entreprise"))
+    id_perimetre: Mapped[Optional[int]] = mapped_column(
+        ForeignKey("perimetre_recherche.id_perimetre", ondelete="SET NULL")
+    )
+    metier: Mapped[str] = mapped_column(String(120))
+    localisation: Mapped[str] = mapped_column(String(120))
+    date_debut: Mapped[datetime] = mapped_column(DateTime)
+    date_fin: Mapped[datetime] = mapped_column(DateTime)
+    nombre_postes: Mapped[int] = mapped_column(Integer, default=1)
+    statut: Mapped[str] = mapped_column(String(20), default="ajoutee")
+    cree_le: Mapped[datetime] = mapped_column(DateTime, server_default=func.now())
+
+    entreprise: Mapped[EntrepriseUtilisatrice] = relationship()
+    affectations: Mapped[list["Affectation"]] = relationship(
+        back_populates="mission", cascade="all, delete-orphan"
+    )
+
+
+class Affectation(Base):
+    """Créneau d'un intérimaire sur une mission : le planning.
+
+    Une affectation est d'abord proposée (par un humain ou par l'agent IA) puis
+    validée par un clic humain ; seule une affectation validée occupe le planning.
+    """
+
+    __tablename__ = "affectation"
+    __table_args__ = (
+        UniqueConstraint("id_mission", "id_interimaire", "debut", name="uq_affectation_creneau"),
+        CheckConstraint("fin > debut", name="ck_affectation_creneau"),
+        CheckConstraint("statut IN ('propose','valide','annule')", name="ck_affectation_statut"),
+        CheckConstraint("origine IN ('manuel','agent')", name="ck_affectation_origine"),
+        Index("ix_affectation_interimaire_debut", "id_interimaire", "debut"),
+    )
+
+    id_affectation: Mapped[int] = mapped_column(primary_key=True)
+    id_mission: Mapped[int] = mapped_column(ForeignKey("mission.id_mission", ondelete="CASCADE"))
+    id_interimaire: Mapped[int] = mapped_column(ForeignKey("interimaire.id_interimaire"))
+    debut: Mapped[datetime] = mapped_column(DateTime)
+    fin: Mapped[datetime] = mapped_column(DateTime)
+    statut: Mapped[str] = mapped_column(String(20), default="propose")
+    origine: Mapped[str] = mapped_column(String(20), default="manuel")
+    valide_le: Mapped[Optional[datetime]] = mapped_column(DateTime)
+    cree_le: Mapped[datetime] = mapped_column(DateTime, server_default=func.now())
+
+    mission: Mapped[Mission] = relationship(back_populates="affectations")
+    interimaire: Mapped[Interimaire] = relationship(back_populates="affectations")

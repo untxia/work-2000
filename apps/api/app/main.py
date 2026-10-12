@@ -3,22 +3,27 @@
 Lancement (depuis apps/api) : uvicorn app.main:app --reload
 """
 
-from fastapi import Depends, FastAPI
+from fastapi import Depends, FastAPI, Request
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import JSONResponse
 from sqlalchemy import text
+from sqlalchemy.exc import StatementError
 
 from app.config import settings
+from app.crypto import CleChiffrementManquante, DonneeIllisible
 from app.database import engine
-from app.routers import candidats, competences, entreprises, envois, perimetres
+from app.routers import candidats, competences, entreprises, envois, interimaires, missions, perimetres
 from app.security import require_api_key
 
 if settings.is_production and not settings.api_key:
     raise RuntimeError("WORK2000_API_KEY est obligatoire quand APP_ENV=production")
+if settings.is_production and not settings.encryption_key:
+    raise RuntimeError("WORK2000_ENCRYPTION_KEY est obligatoire quand APP_ENV=production")
 
 app = FastAPI(
     title="Work 2000",
-    version="1.0.0",
-    description="Sourcing de candidats pour l'intérim, avec matching IA explicable.",
+    version="1.1.0",
+    description="Sourcing de candidats pour l'intérim, avec matching IA explicable, intérimaires et planning.",
     docs_url=None if settings.is_production else "/docs",
     redoc_url=None if settings.is_production else "/redoc",
 )
@@ -31,7 +36,36 @@ if settings.cors_origins:
         allow_headers=["*"],
     )
 
-for r in (perimetres.router, candidats.router, competences.router, entreprises.router, envois.router):
+
+@app.exception_handler(CleChiffrementManquante)
+async def _cle_manquante(request: Request, exc: CleChiffrementManquante):
+    return JSONResponse(
+        status_code=503,
+        content={"detail": "Clé de chiffrement non configurée (WORK2000_ENCRYPTION_KEY) : "
+                           "impossible de lire ou d'écrire RIB et numéro de sécurité sociale"},
+    )
+
+
+@app.exception_handler(StatementError)
+async def _erreur_enveloppee(request: Request, exc: StatementError):
+    """SQLAlchemy enveloppe les erreurs levées pendant l'écriture d'un champ chiffré."""
+    if isinstance(exc.orig, CleChiffrementManquante):
+        return await _cle_manquante(request, exc.orig)
+    raise exc
+
+
+@app.exception_handler(DonneeIllisible)
+async def _donnee_illisible(request: Request, exc: DonneeIllisible):
+    return JSONResponse(
+        status_code=500,
+        content={"detail": "Donnée chiffrée illisible : la clé de chiffrement a changé depuis l'enregistrement"},
+    )
+
+
+for r in (
+    perimetres.router, candidats.router, competences.router, entreprises.router, envois.router,
+    interimaires.router, missions.router, missions.affectations_router,
+):
     app.include_router(r, dependencies=[Depends(require_api_key)])
 
 

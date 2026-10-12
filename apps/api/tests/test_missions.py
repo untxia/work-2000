@@ -1,0 +1,149 @@
+"""Missions et planning : proposition, validation humaine, chevauchements."""
+
+import pytest
+
+DEBUT = "2026-11-02T08:00:00"
+FIN = "2026-11-06T17:00:00"
+
+
+@pytest.fixture()
+def planning(client, monde):
+    eid = monde["entreprise"]["id_entreprise"]
+    mission = client.post("/missions/", json={
+        "id_entreprise": eid, "id_perimetre": monde["perimetre"]["id_perimetre"],
+        "metier": "Boucher", "localisation": "Pau", "date_debut": DEBUT, "date_fin": FIN,
+    })
+    assert mission.status_code == 201, mission.text
+    interim = client.post("/interimaires/", json={
+        "prenom": "Paul", "nom": "Girard", "email": "paul@exemple.fr", "consentement_contact": True,
+    }).json()
+    return {"mission": mission.json(), "interim": interim, "entreprise": monde["entreprise"]}
+
+
+def proposer(client, planning, **extra):
+    return client.post(
+        f"/missions/{planning['mission']['id_mission']}/affectations",
+        json={"id_interimaire": planning["interim"]["id_interimaire"], **extra},
+    )
+
+
+def test_mission_valide_ses_donnees(client, monde):
+    base = {"id_entreprise": monde["entreprise"]["id_entreprise"], "metier": "X", "localisation": "Pau"}
+    r = client.post("/missions/", json={**base, "date_debut": FIN, "date_fin": DEBUT})
+    assert r.status_code == 422
+    r = client.post("/missions/", json={**base, "id_entreprise": 999, "date_debut": DEBUT, "date_fin": FIN})
+    assert r.status_code == 404
+    r = client.post("/missions/", json={**base, "date_debut": DEBUT, "date_fin": FIN, "nombre_postes": 0})
+    assert r.status_code == 422
+
+
+def test_proposition_puis_validation_humaine(client, planning):
+    r = proposer(client, planning, origine="agent")
+    assert r.status_code == 201, r.text
+    a = r.json()
+    assert a["statut"] == "propose" and a["origine"] == "agent"
+    assert a["debut"] == DEBUT and a["fin"] == FIN  # créneau par défaut = toute la mission
+
+    # une proposition n'occupe pas encore le planning, mais elle y figure
+    iid = planning["interim"]["id_interimaire"]
+    (item,) = client.get(f"/interimaires/{iid}/planning").json()
+    assert item["statut"] == "propose" and item["entreprise"] == "Boucherie Martin"
+
+    v = client.post(f"/affectations/{a['id_affectation']}/valider")
+    assert v.status_code == 200, v.text
+    assert v.json()["statut"] == "valide" and v.json()["valide_le"]
+    # le dossier est vide : l'alerte remonte sans bloquer
+    assert "Donnée manquante : rib" in v.json()["alertes"]
+    assert client.post(f"/affectations/{a['id_affectation']}/valider").status_code == 409
+
+
+def test_validation_met_a_jour_le_dernier_contact(client, planning):
+    from app import models as m
+    iid = planning["interim"]["id_interimaire"]
+    avant = client.Session().get(m.Interimaire, iid).date_dernier_contact
+    a = proposer(client, planning).json()
+    client.post(f"/affectations/{a['id_affectation']}/valider")
+    assert client.Session().get(m.Interimaire, iid).date_dernier_contact >= avant
+
+
+def test_un_interimaire_ne_peut_pas_etre_valide_sur_deux_creneaux_qui_se_chevauchent(client, planning, monde):
+    autre = client.post("/missions/", json={
+        "id_entreprise": monde["entreprise"]["id_entreprise"], "metier": "Boucher", "localisation": "Pau",
+        "date_debut": "2026-11-05T08:00:00", "date_fin": "2026-11-09T17:00:00",
+    }).json()
+    a1 = proposer(client, planning).json()
+    a2 = client.post(f"/missions/{autre['id_mission']}/affectations",
+                     json={"id_interimaire": planning["interim"]["id_interimaire"]}).json()
+    assert client.post(f"/affectations/{a1['id_affectation']}/valider").status_code == 200
+    r = client.post(f"/affectations/{a2['id_affectation']}/valider")
+    assert r.status_code == 409
+    assert "déjà pris" in r.json()["detail"]
+    # annuler le premier libère le créneau
+    client.post(f"/affectations/{a1['id_affectation']}/annuler")
+    assert client.post(f"/affectations/{a2['id_affectation']}/valider").status_code == 200
+
+
+def test_creneau_hors_mission_ou_incoherent_refuse(client, planning):
+    assert proposer(client, planning, debut="2026-10-01T08:00:00").status_code == 422
+    assert proposer(client, planning, debut="2026-11-03T08:00:00", fin="2026-11-03T08:00:00").status_code == 422
+
+
+def test_doublon_de_proposition_refuse(client, planning):
+    assert proposer(client, planning).status_code == 201
+    assert proposer(client, planning).status_code == 409
+
+
+def test_postes_limites(client, planning):
+    second = client.post("/interimaires/", json={
+        "prenom": "Léa", "nom": "Roux", "email": "lea@exemple.fr"}).json()
+    a1 = proposer(client, planning).json()
+    a2 = client.post(f"/missions/{planning['mission']['id_mission']}/affectations",
+                     json={"id_interimaire": second["id_interimaire"]}).json()
+    assert client.post(f"/affectations/{a1['id_affectation']}/valider").status_code == 200
+    r = client.post(f"/affectations/{a2['id_affectation']}/valider")
+    assert r.status_code == 409 and "postes" in r.json()["detail"]
+
+
+def test_interimaires_disponibles_exclut_les_occupes(client, planning):
+    mid = planning["mission"]["id_mission"]
+    assert [d["id_interimaire"] for d in client.get(f"/missions/{mid}/interimaires-disponibles").json()] == [
+        planning["interim"]["id_interimaire"]]
+    a = proposer(client, planning).json()
+    client.post(f"/affectations/{a['id_affectation']}/valider")
+    assert client.get(f"/missions/{mid}/interimaires-disponibles").json() == []
+
+
+def test_statuts_de_mission_et_annulation_en_cascade(client, planning):
+    mid = planning["mission"]["id_mission"]
+    a = proposer(client, planning).json()
+    client.post(f"/affectations/{a['id_affectation']}/valider")
+
+    assert client.patch(f"/missions/{mid}", json={"statut": "annulee"}).status_code == 200
+    assert client.get(f"/affectations/{a['id_affectation']}").json()["statut"] == "annule"
+    # une mission annulée ne revient pas en arrière et n'accepte plus d'affectation
+    assert client.patch(f"/missions/{mid}", json={"statut": "ajoutee"}).status_code == 409
+    assert proposer(client, planning).status_code == 409
+
+
+def test_mission_finie_ne_peut_plus_etre_annulee(client, planning):
+    mid = planning["mission"]["id_mission"]
+    assert client.patch(f"/missions/{mid}", json={"statut": "finie"}).status_code == 200
+    assert client.patch(f"/missions/{mid}", json={"statut": "annulee"}).status_code == 409
+
+
+def test_filtre_par_statut(client, planning):
+    assert len(client.get("/missions/", params={"statut": "ajoutee"}).json()) == 1
+    assert client.get("/missions/", params={"statut": "finie"}).json() == []
+    assert client.get("/missions/", params={"statut": "n_importe"}).status_code == 422
+
+
+def test_modifier_dates_incoherentes_refuse(client, planning):
+    mid = planning["mission"]["id_mission"]
+    r = client.patch(f"/missions/{mid}", json={"date_fin": "2026-10-01T00:00:00"})
+    assert r.status_code == 422
+
+
+def test_interimaire_supprime_ne_peut_plus_etre_propose(client, planning):
+    iid = planning["interim"]["id_interimaire"]
+    client.delete(f"/interimaires/{iid}")
+    assert proposer(client, planning).status_code == 404

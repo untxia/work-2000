@@ -1,0 +1,316 @@
+"""Missions et planning des intérimaires.
+
+Une affectation est d'abord *proposée* (par un humain ou par l'agent IA) puis
+*validée* par un clic humain. Seule une affectation validée occupe le planning.
+"""
+
+from datetime import datetime
+from typing import Literal, Optional
+
+from fastapi import APIRouter, Depends, HTTPException, Query
+from pydantic import BaseModel, ConfigDict, model_validator
+from sqlalchemy import select
+from sqlalchemy.orm import Session
+
+from app import models as m
+from app.database import get_db
+from app.routers.interimaires import trouver as trouver_interimaire
+from app.services import dossier
+from app.validation import naif
+
+router = APIRouter(prefix="/missions", tags=["missions"])
+affectations_router = APIRouter(prefix="/affectations", tags=["missions"])
+
+StatutMission = Literal["ajoutee", "en_cours", "finie", "annulee"]
+Canal = Literal["email", "sms", "whatsapp"]
+
+# Transitions autorisées : une mission terminée ou annulée ne bouge plus.
+TRANSITIONS = {
+    "ajoutee": {"en_cours", "finie", "annulee"},
+    "en_cours": {"finie", "annulee"},
+    "finie": set(),
+    "annulee": set(),
+}
+
+
+class MissionCreate(BaseModel):
+    id_entreprise: int
+    id_perimetre: Optional[int] = None
+    metier: str
+    localisation: str
+    date_debut: datetime
+    date_fin: datetime
+    nombre_postes: int = 1
+
+    @model_validator(mode="after")
+    def _coherence(self):
+        if naif(self.date_fin) < naif(self.date_debut):
+            raise ValueError("La date de fin est antérieure à la date de début")
+        if self.nombre_postes < 1:
+            raise ValueError("Il faut au moins un poste")
+        return self
+
+
+class MissionUpdate(BaseModel):
+    metier: Optional[str] = None
+    localisation: Optional[str] = None
+    date_debut: Optional[datetime] = None
+    date_fin: Optional[datetime] = None
+    nombre_postes: Optional[int] = None
+    statut: Optional[StatutMission] = None
+
+
+class MissionOut(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+    id_mission: int
+    id_entreprise: int
+    id_perimetre: Optional[int]
+    metier: str
+    localisation: str
+    date_debut: datetime
+    date_fin: datetime
+    nombre_postes: int
+    statut: str
+
+
+class AffectationCreate(BaseModel):
+    id_interimaire: int
+    debut: Optional[datetime] = None
+    fin: Optional[datetime] = None
+    origine: Literal["manuel", "agent"] = "manuel"
+
+
+class AffectationOut(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+    id_affectation: int
+    id_mission: int
+    id_interimaire: int
+    debut: datetime
+    fin: datetime
+    statut: str
+    origine: str
+    valide_le: Optional[datetime]
+    alertes: list[str] = []
+
+
+class DisponibleOut(BaseModel):
+    id_interimaire: int
+    prenom: str
+    nom: str
+    canal_prefere: Optional[str]
+    consentement_contact: bool
+    dossier_complet: bool
+
+
+def _mission(db: Session, id_mission: int) -> m.Mission:
+    mission = db.get(m.Mission, id_mission)
+    if not mission:
+        raise HTTPException(status_code=404, detail="Mission non trouvée")
+    return mission
+
+
+def _affectation(db: Session, id_affectation: int) -> m.Affectation:
+    a = db.get(m.Affectation, id_affectation)
+    if not a:
+        raise HTTPException(status_code=404, detail="Affectation non trouvée")
+    return a
+
+
+def _occupe(db: Session, id_interimaire: int, debut: datetime, fin: datetime, sauf: int | None = None):
+    """Affectations validées de l'intérimaire qui chevauchent [debut, fin[."""
+    q = db.query(m.Affectation).filter(
+        m.Affectation.id_interimaire == id_interimaire,
+        m.Affectation.statut == "valide",
+        m.Affectation.debut < fin,
+        m.Affectation.fin > debut,
+    )
+    if sauf is not None:
+        q = q.filter(m.Affectation.id_affectation != sauf)
+    return q
+
+
+@router.get("/", response_model=list[MissionOut])
+def lister_missions(
+    statut: Optional[StatutMission] = None,
+    skip: int = Query(0, ge=0),
+    limit: int = Query(20, ge=1, le=100),
+    db: Session = Depends(get_db),
+):
+    q = db.query(m.Mission)
+    if statut:
+        q = q.filter(m.Mission.statut == statut)
+    return q.order_by(m.Mission.date_debut, m.Mission.id_mission).offset(skip).limit(limit).all()
+
+
+@router.post("/", response_model=MissionOut, status_code=201)
+def creer_mission(body: MissionCreate, db: Session = Depends(get_db)):
+    if not db.get(m.EntrepriseUtilisatrice, body.id_entreprise):
+        raise HTTPException(status_code=404, detail="Entreprise non trouvée")
+    if body.id_perimetre is not None and not db.get(m.PerimetreRecherche, body.id_perimetre):
+        raise HTTPException(status_code=404, detail="Périmètre non trouvé")
+    mission = m.Mission(
+        **body.model_dump(exclude={"date_debut", "date_fin"}),
+        date_debut=naif(body.date_debut),
+        date_fin=naif(body.date_fin),
+    )
+    db.add(mission)
+    db.commit()
+    return mission
+
+
+@router.get("/{id_mission}", response_model=MissionOut)
+def obtenir_mission(id_mission: int, db: Session = Depends(get_db)):
+    return _mission(db, id_mission)
+
+
+@router.patch("/{id_mission}", response_model=MissionOut)
+def modifier_mission(id_mission: int, body: MissionUpdate, db: Session = Depends(get_db)):
+    mission = _mission(db, id_mission)
+    champs = body.model_dump(exclude_unset=True)
+
+    statut = champs.pop("statut", None)
+    if statut and statut != mission.statut:
+        if statut not in TRANSITIONS[mission.statut]:
+            raise HTTPException(
+                status_code=409, detail=f"Passage impossible de « {mission.statut} » à « {statut} »"
+            )
+        mission.statut = statut
+        if statut == "annulee":  # l'annulation libère tous les créneaux
+            for a in mission.affectations:
+                if a.statut != "annule":
+                    a.statut = "annule"
+
+    for k in ("date_debut", "date_fin"):
+        if champs.get(k) is not None:
+            champs[k] = naif(champs[k])
+    debut = champs.get("date_debut", mission.date_debut)
+    fin = champs.get("date_fin", mission.date_fin)
+    if fin < debut:
+        raise HTTPException(status_code=422, detail="La date de fin est antérieure à la date de début")
+    if champs.get("nombre_postes") is not None and champs["nombre_postes"] < 1:
+        raise HTTPException(status_code=422, detail="Il faut au moins un poste")
+    for k, v in champs.items():
+        if v is not None:
+            setattr(mission, k, v)
+    db.commit()
+    return mission
+
+
+@router.get("/{id_mission}/interimaires-disponibles", response_model=list[DisponibleOut])
+def interimaires_disponibles(id_mission: int, db: Session = Depends(get_db)):
+    """Intérimaires sans affectation validée qui chevauche la mission (qui est dispo)."""
+    mission = _mission(db, id_mission)
+    pris = select(m.Affectation.id_interimaire).where(
+        m.Affectation.statut == "valide",
+        m.Affectation.debut < mission.date_fin,
+        m.Affectation.fin > mission.date_debut,
+    )
+    libres = (
+        db.query(m.Interimaire)
+        .filter(m.Interimaire.supprime_le.is_(None), m.Interimaire.id_interimaire.not_in(pris))
+        .order_by(m.Interimaire.nom, m.Interimaire.prenom)
+        .all()
+    )
+    return [
+        DisponibleOut(
+            id_interimaire=i.id_interimaire,
+            prenom=i.prenom,
+            nom=i.nom,
+            canal_prefere=i.canal_prefere,
+            consentement_contact=i.consentement_contact,
+            dossier_complet=dossier.diagnostic(i)["complet"],
+        )
+        for i in libres
+    ]
+
+
+@router.get("/{id_mission}/affectations", response_model=list[AffectationOut])
+def lister_affectations(id_mission: int, db: Session = Depends(get_db)):
+    mission = _mission(db, id_mission)
+    return sorted(mission.affectations, key=lambda a: (a.debut, a.id_affectation))
+
+
+@router.post("/{id_mission}/affectations", response_model=AffectationOut, status_code=201)
+def proposer_affectation(id_mission: int, body: AffectationCreate, db: Session = Depends(get_db)):
+    mission = _mission(db, id_mission)
+    if mission.statut in ("finie", "annulee"):
+        raise HTTPException(status_code=409, detail=f"La mission est {mission.statut} : plus d'affectation possible")
+    interimaire = trouver_interimaire(db, body.id_interimaire)
+
+    debut = naif(body.debut) if body.debut else mission.date_debut
+    fin = naif(body.fin) if body.fin else mission.date_fin
+    if fin <= debut:
+        raise HTTPException(status_code=422, detail="Le créneau doit finir après son début")
+    if debut < mission.date_debut or fin > mission.date_fin:
+        raise HTTPException(status_code=422, detail="Le créneau sort des dates de la mission")
+    doublon = (
+        db.query(m.Affectation)
+        .filter(
+            m.Affectation.id_mission == id_mission,
+            m.Affectation.id_interimaire == interimaire.id_interimaire,
+            m.Affectation.debut == debut,
+            m.Affectation.statut != "annule",
+        )
+        .first()
+    )
+    if doublon:
+        raise HTTPException(status_code=409, detail="Cet intérimaire est déjà proposé sur ce créneau")
+
+    a = m.Affectation(
+        id_mission=id_mission, id_interimaire=interimaire.id_interimaire,
+        debut=debut, fin=fin, origine=body.origine,
+    )
+    db.add(a)
+    db.commit()
+    return a
+
+
+def _avec_alertes(a: m.Affectation) -> AffectationOut:
+    out = AffectationOut.model_validate(a)
+    out.alertes = dossier.alertes(a.interimaire)
+    return out
+
+
+@affectations_router.get("/{id_affectation}", response_model=AffectationOut)
+def obtenir_affectation(id_affectation: int, db: Session = Depends(get_db)):
+    return _avec_alertes(_affectation(db, id_affectation))
+
+
+@affectations_router.post("/{id_affectation}/valider", response_model=AffectationOut)
+def valider_affectation(id_affectation: int, db: Session = Depends(get_db)):
+    """Clic de validation (contrôle humain). Les alertes de dossier sont renvoyées, pas bloquantes."""
+    a = _affectation(db, id_affectation)
+    if a.statut != "propose":
+        raise HTTPException(status_code=409, detail=f"Affectation déjà {a.statut}")
+    mission = a.mission
+    if mission.statut in ("finie", "annulee"):
+        raise HTTPException(status_code=409, detail=f"La mission est {mission.statut}")
+    if a.interimaire.supprime_le:
+        raise HTTPException(status_code=409, detail="Intérimaire supprimé")
+
+    if _occupe(db, a.id_interimaire, a.debut, a.fin, sauf=a.id_affectation).first():
+        raise HTTPException(status_code=409, detail="L'intérimaire est déjà pris sur ce créneau")
+    pourvus = {
+        x.id_interimaire for x in mission.affectations
+        if x.statut == "valide" and x.id_affectation != a.id_affectation
+    }
+    if a.id_interimaire not in pourvus and len(pourvus) >= mission.nombre_postes:
+        raise HTTPException(status_code=409, detail="Tous les postes de la mission sont pourvus")
+
+    a.statut = "valide"
+    a.valide_le = datetime.now()
+    a.interimaire.date_dernier_contact = a.valide_le
+    if mission.statut == "ajoutee" and mission.date_debut <= a.valide_le:
+        mission.statut = "en_cours"
+    db.commit()
+    return _avec_alertes(a)
+
+
+@affectations_router.post("/{id_affectation}/annuler", response_model=AffectationOut)
+def annuler_affectation(id_affectation: int, db: Session = Depends(get_db)):
+    a = _affectation(db, id_affectation)
+    if a.statut == "annule":
+        raise HTTPException(status_code=409, detail="Affectation déjà annulée")
+    a.statut = "annule"
+    db.commit()
+    return _avec_alertes(a)
