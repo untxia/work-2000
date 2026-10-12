@@ -16,6 +16,7 @@ from app import models as m
 from app.database import get_db
 from app.routers.interimaires import trouver as trouver_interimaire
 from app.services import dossier
+from app.services.rgpd import enregistrer_contact
 from app.valeurs import OrigineAffectation, StatutAffectation, StatutMission
 from app.validation import naif
 
@@ -338,7 +339,7 @@ def valider_affectation(id_affectation: int, db: Session = Depends(get_db)):
 
     a.statut = "valide"
     a.valide_le = datetime.now()
-    a.interimaire.date_dernier_contact = a.valide_le
+    enregistrer_contact(a.interimaire, a.valide_le)
     if mission.statut == "ajoutee" and mission.date_debut <= a.valide_le:
         mission.statut = "en_cours"
     db.commit()

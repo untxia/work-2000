@@ -42,7 +42,7 @@ Le schéma pose deux garde-fous: la **règle légale** (suppression 2 ans après
 | **Clic pour valider** | L'envoi est déclenché par une action explicite du recruteur | Pas d'étape « préparer puis valider » ; pas de file de messages en attente |
 | **Destinataire : tous ou nommés** | Un envoi = un candidat vers une entreprise | Pas d'envoi groupé ni de choix de liste |
 | **Agent IA** | Règles de scoring déterministes ; serveur MCP exposant 9 outils à un assistant | Pas d'agent qui regroupe et croise des sources, ni de décisions déléguées |
-| **Suppression auto à 2 ans** | Suppression logique + anonymisation **sur demande** | Pas de date de dernier contact, pas de tâche planifiée, pas de prévenance |
+| **Suppression auto à 2 ans** | **Livré (API et écran Conformité)** : échéances, prévenance enregistrée, préavis de 30 jours, purge simulée ou réelle, commande planifiable | L'envoi du message de prévenance est manuel tant que la messagerie n'est pas branchée ; entreprises non couvertes ; définition de « contact » à confirmer |
 | **Nouveaux candidats / sociétés + consentement** | Consentement candidat horodaté ; entreprise sans consentement | Pas de consentement côté société ; pas de contrôle « avant Tempo » |
 | **Intérimaires : nom, RIB, sécu, permis** | **Livré (API)** : fiche, RIB et numéro de sécu chiffrés et masqués, contrôle de validité | Interface ; rotation de clé de chiffrement ; stockage des fichiers de pièces |
 | **Pièce manquante ⚠** | **Livré (API)** : route dossier (données, pièces manquantes et expirées) | Alerte à l'écran ; relance automatique |

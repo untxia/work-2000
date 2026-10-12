@@ -1,5 +1,6 @@
 import { Navigate, Route, Routes } from 'react-router-dom'
 import { Layout } from './components/Layout'
+import { ConformitePage } from './features/conformite/ConformitePage'
 import { EnvoisPage } from './features/envois/EnvoisPage'
 import { InterimaireDetailPage } from './features/interimaires/InterimaireDetailPage'
 import { InterimairesPage } from './features/interimaires/InterimairesPage'
@@ -23,6 +24,7 @@ export function App() {
         <Route path="/perimetres" element={<PerimetresPage />} />
         <Route path="/perimetres/:id" element={<PerimetreDetailPage />} />
         <Route path="/envois" element={<EnvoisPage />} />
+        <Route path="/conformite" element={<ConformitePage />} />
         <Route path="*" element={<p>Page introuvable.</p>} />
       </Route>
     </Routes>

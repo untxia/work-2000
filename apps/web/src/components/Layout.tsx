@@ -8,6 +8,7 @@ const ENTREES = [
   { vers: '/interimaires', libelle: 'Intérimaires' },
   { vers: '/perimetres', libelle: 'Périmètres' },
   { vers: '/envois', libelle: 'Envois' },
+  { vers: '/conformite', libelle: 'Conformité' },
 ]
 
 /** Cadre de l'application : barre du haut, menu et zone de contenu. */

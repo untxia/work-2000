@@ -107,7 +107,7 @@ Socle côté serveur du [schéma fonctionnel](SCHEMA_FONCTIONNEL.md). « Livré 
 | US-I8 | En tant que **recruteur**, je veux consulter le planning d'un intérimaire afin de connaître ses missions et créneaux. | Créneaux proposés et validés, filtrables par période, du plus proche au plus lointain. | M | Livré |
 | US-I9 | En tant que **recruteur**, je veux qu'annuler une mission libère tous ses créneaux afin que le planning reste juste. | Toutes les affectations passent à « annulée ». | S | Livré |
 | US-I10 | En tant que **recruteur**, je veux un canal habituel pour chaque contact, modifiable à chaque envoi afin de gagner du temps. | Champ sur candidat, entreprise et intérimaire ; valeurs email, SMS, WhatsApp. **L'envoi réel n'est pas encore branché.** | S | Livré (champ seulement) |
-| US-I11 | En tant que **responsable**, je veux que la suppression automatique à 2 ans, avec prévenance, s'applique aux intérimaires afin de respecter le RGPD. | Date de dernier contact tenue à jour (fait) ; tâche planifiée et prévenance (à faire). | M | À faire |
+| US-I11 | En tant que **responsable**, je veux que les personnes sans contact depuis 2 ans soient prévenues puis supprimées afin de respecter le RGPD. | Liste des personnes à prévenir et à supprimer ; prévenance enregistrée puis préavis de 30 jours ; un nouveau contact annule la prévenance ; un intérimaire en mission n'est jamais supprimé ; suppression confirmée et irréversible. L'envoi automatique du message de prévenance dépend de la messagerie (non branchée). | M | Livré (prévenance saisie à la main) |
 
 ## Parcours principal (bout en bout)
 

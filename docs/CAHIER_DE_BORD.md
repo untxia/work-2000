@@ -7,10 +7,10 @@ Journal de ce qui est fait, décidé et reste à faire. **Règle de tenue :** à
 | Domaine | État |
 |---|---|
 | Sourcing et matching (périmètres, scoring explicable, envois de profils) | Livré (API) |
-| Intérimaires, pièces, missions, planning | Livré (API) ; 51 tests API au total |
-| Interface web | **Tranches 1 et 2 livrées** : À valider, missions, intérimaires, périmètres, candidats classés, envois (22 tests). Reste : comptes, écrans candidats et entreprises |
+| Intérimaires, pièces, missions, planning | Livré (API) ; 59 tests API au total |
+| Interface web | **Tranches 1 et 2 livrées** : À valider, missions, intérimaires, périmètres, candidats classés, envois (25 tests). Reste : comptes, écrans candidats et entreprises |
 | Messagerie (SMS, WhatsApp, mail) | Messages enregistrés, **rien ne part** (aucun fournisseur) |
-| Suppression automatique à 2 ans avec prévenance | Champ « dernier contact » prêt, **tâche à faire** |
+| Suppression à 2 ans avec prévenance | **Livré** (API, écran Conformité, commande) ; prévenance à envoyer à la main, entreprises non couvertes, purge à planifier |
 | DPAE et contrats | À faire |
 | Agent IA | À faire (le planning accepte déjà des propositions d'origine `agent`) |
 | Branchement Tempo | À cadrer |
@@ -27,6 +27,36 @@ Journal de ce qui est fait, décidé et reste à faire. **Règle de tenue :** à
 - Que « délègue » exactement Tempo à l'agent ?
 - Signification précise de **F11** (terme des RH de la société).
 - Durée de conservation des envois après suppression d'un candidat.
+
+---
+
+## 2026-10-12 — Conservation des données : prévenance puis suppression à 2 ans
+
+**Demande** : continuer la construction ; étape recommandée = la règle RGPD du schéma (suppression 2 ans après le dernier contact, avec prévenance).
+
+**Fait**
+- Service `services/rgpd.py` : échéances (qui prévenir, qui supprimer), enregistrement de la prévenance, purge (simulation par défaut), anonymisation partagée avec la suppression à la demande.
+- Règle : rétention 730 jours, préavis 30 jours (`RGPD_RETENTION_JOURS`, `RGPD_PREAVIS_JOURS`) ; un nouveau contact remet la prévenance à zéro ; un intérimaire avec une affectation validée non terminée n'est jamais purgé.
+- API `/rgpd/echeances`, `/rgpd/prevenances`, `/rgpd/purge` ; commande `python -m app.services.rgpd` pour une tâche planifiée.
+- Modèle : `date_dernier_contact` (candidat) et `prevenu_le` (candidat, intérimaire), migration `0003` ; les candidats existants reçoivent la date du jour.
+- Écran **Conformité** : à prévenir (marquer comme prévenu), à supprimer (suppression confirmée).
+- 8 tests API et 3 tests web ; 59 tests API et 25 tests web au total.
+
+**Décisions (par défaut, à confirmer)**
+- « Dernier contact » = création de la fiche, consentement donné, envoi de son profil, validation d'une affectation. Défini en un seul endroit (`enregistrer_contact`), donc modifiable.
+- La suppression est une anonymisation : l'historique des envois et du planning est conservé sans identité.
+- La purge ne s'exécute jamais seule : simulation par défaut, action explicite et confirmation à l'écran.
+- Fiches existantes : date du jour comme dernier contact, pour éviter toute suppression immédiate.
+
+**Limites**
+- La prévenance doit être envoyée à la main puis enregistrée : aucun fournisseur de messagerie n'est branché.
+- Les entreprises ne sont pas couvertes (pas de suppression logique à ce jour).
+- Rien ne lance la purge automatiquement : il faut une tâche planifiée appelant la commande.
+- Les messages et envois déjà tracés restent (conservés sans identité) ; durée de conservation à décider.
+
+**Questions ouvertes** : confirmer la définition de « contact » ; trancher le sort des envois tracés ; durée de conservation des traces.
+
+**Commits** : ce lot.
 
 ---
 

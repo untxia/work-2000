@@ -17,6 +17,7 @@ from app import models as m
 from app.config import settings
 from app.database import get_db
 from app.services import messagerie, templates
+from app.services.rgpd import enregistrer_contact
 from app.valeurs import Canal, StatutEnvoi
 
 router = APIRouter(prefix="/envois-profil", tags=["envois"])
@@ -99,6 +100,7 @@ def creer_envoi(body: EnvoiCreate, db: Session = Depends(get_db)):
     )
     db.add(envoi)
     db.flush()
+    enregistrer_contact(candidat)
 
     contenu = templates.rendre(
         "notification_entreprise",

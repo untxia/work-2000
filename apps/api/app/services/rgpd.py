@@ -1,0 +1,181 @@
+"""Conservation des données personnelles : prévenance puis suppression.
+
+Règle du schéma fonctionnel : une personne dont le dernier contact date de plus de
+RGPD_RETENTION_JOURS (2 ans) est supprimée, après une prévenance envoyée au moins
+RGPD_PREAVIS_JOURS (30 jours) avant.
+
+Fonctionnement, en trois temps :
+1. `echeances` liste qui doit être prévenu et qui peut être supprimé ;
+2. `prevenir` enregistre qu'une personne a été prévenue (à appeler une fois le message parti) ;
+3. `purger` anonymise ceux dont la prévenance est échue. Par défaut il ne fait que simuler.
+
+Définition retenue de « dernier contact » (à confirmer, voir docs/CAHIER_DE_BORD.md) :
+création de la fiche, consentement donné, envoi de son profil à une entreprise, validation
+d'une affectation. Tout nouveau contact remet à zéro la prévenance. Pour changer cette
+définition, appeler `enregistrer_contact` aux endroits voulus ; c'est le seul point d'entrée.
+
+Ne sont jamais purgées les personnes en relation en cours : intérimaire avec une affectation
+validée qui n'est pas terminée. Ne sont pas couvertes : les entreprises (pas de suppression
+logique à ce jour) et les envois déjà tracés, conservés sans identité (décision à prendre).
+"""
+
+import argparse
+from dataclasses import dataclass
+from datetime import datetime, timedelta
+from typing import Literal
+
+from sqlalchemy.orm import Session
+
+from app import models as m
+from app.config import settings
+
+TypePersonne = Literal["candidat", "interimaire"]
+
+
+@dataclass(frozen=True)
+class Echeance:
+    type: TypePersonne
+    id: int
+    nom: str
+    dernier_contact: datetime
+    prevenu_le: datetime | None
+    #: Date à partir de laquelle la suppression est possible (rétention écoulée et préavis respecté).
+    suppression_possible_le: datetime
+
+
+def enregistrer_contact(personne: m.Candidat | m.Interimaire, quand: datetime | None = None) -> None:
+    """Note un contact : repousse l'échéance et annule une prévenance déjà faite."""
+    personne.date_dernier_contact = quand or datetime.now()
+    personne.prevenu_le = None
+
+
+def anonymiser_candidat(c: m.Candidat, quand: datetime | None = None) -> None:
+    """Droit à l'oubli : efface l'identité, garde l'historique des envois sans identité."""
+    c.supprime_le = quand or datetime.now()
+    c.prenom, c.nom = "Anonyme", "Anonyme"
+    c.email = f"supprime-{c.id_candidat}@anonyme.invalid"
+    c.telephone = None
+    c.canal_prefere = None
+    c.consentement_envoi = False
+    c.prevenu_le = None
+
+
+def anonymiser_interimaire(i: m.Interimaire, quand: datetime | None = None) -> None:
+    """Droit à l'oubli : efface identité, coordonnées, RIB, numéro de sécu et pièces ; le planning reste."""
+    i.supprime_le = quand or datetime.now()
+    i.prenom, i.nom = "Anonyme", "Anonyme"
+    i.email = f"supprime-interimaire-{i.id_interimaire}@anonyme.invalid"
+    i.telephone = i.localisation = i.permis_conduire = None
+    i.rib = i.numero_secu = None
+    i.canal_prefere = None
+    i.consentement_contact = False
+    i.prevenu_le = None
+    i.documents.clear()
+
+
+def _relation_en_cours(i: m.Interimaire, maintenant: datetime) -> bool:
+    return any(a.statut == "valide" and a.fin >= maintenant for a in i.affectations)
+
+
+def _echeance(type_: TypePersonne, id_: int, nom: str, contact: datetime, prevenu: datetime | None) -> Echeance:
+    expire = contact + timedelta(days=settings.rgpd_retention_jours)
+    delai = prevenu + timedelta(days=settings.rgpd_preavis_jours) if prevenu else None
+    possible = max(expire, delai) if delai else expire
+    return Echeance(type_, id_, nom, contact, prevenu, possible)
+
+
+def _personnes(db: Session, maintenant: datetime) -> list[Echeance]:
+    """Personnes actives hors relation en cours, avec leur échéance."""
+    resultat = []
+    for c in db.query(m.Candidat).filter(m.Candidat.supprime_le.is_(None)):
+        resultat.append(
+            _echeance("candidat", c.id_candidat, f"{c.prenom} {c.nom}", c.date_dernier_contact, c.prevenu_le)
+        )
+    for i in db.query(m.Interimaire).filter(m.Interimaire.supprime_le.is_(None)):
+        if not _relation_en_cours(i, maintenant):
+            resultat.append(
+                _echeance("interimaire", i.id_interimaire, f"{i.prenom} {i.nom}", i.date_dernier_contact, i.prevenu_le)
+            )
+    return resultat
+
+
+def echeances(
+    db: Session, maintenant: datetime | None = None
+) -> tuple[list[Echeance], list[Echeance]]:
+    """Renvoie (à prévenir, à supprimer)."""
+    maintenant = maintenant or datetime.now()
+    preavis = timedelta(days=settings.rgpd_preavis_jours)
+    a_prevenir, a_supprimer = [], []
+    for e in _personnes(db, maintenant):
+        expire = e.dernier_contact + timedelta(days=settings.rgpd_retention_jours)
+        if e.prevenu_le is None:
+            if maintenant >= expire - preavis:
+                a_prevenir.append(e)
+        elif maintenant >= e.suppression_possible_le:
+            a_supprimer.append(e)
+    tri = lambda e: (e.suppression_possible_le, e.type, e.id)  # noqa: E731
+    return sorted(a_prevenir, key=tri), sorted(a_supprimer, key=tri)
+
+
+class PersonneIntrouvable(LookupError):
+    pass
+
+
+class PrevenanceImpossible(ValueError):
+    pass
+
+
+def _charger(db: Session, type_: TypePersonne, id_: int) -> m.Candidat | m.Interimaire:
+    modele = m.Candidat if type_ == "candidat" else m.Interimaire
+    personne = db.get(modele, id_)
+    if personne is None or personne.supprime_le:
+        raise PersonneIntrouvable(f"{type_} {id_} introuvable")
+    return personne
+
+
+def prevenir(db: Session, type_: TypePersonne, id_: int, maintenant: datetime | None = None) -> Echeance:
+    """Enregistre que la personne a été prévenue. Refusé si elle n'est pas dans la liste à prévenir."""
+    maintenant = maintenant or datetime.now()
+    a_prevenir, _ = echeances(db, maintenant)
+    if not any(e.type == type_ and e.id == id_ for e in a_prevenir):
+        raise PrevenanceImpossible("Cette personne n'est pas à prévenir : son dernier contact est trop récent.")
+    personne = _charger(db, type_, id_)
+    personne.prevenu_le = maintenant
+    db.commit()
+    return _echeance(type_, id_, f"{personne.prenom} {personne.nom}", personne.date_dernier_contact, maintenant)
+
+
+def purger(db: Session, *, simuler: bool = True, maintenant: datetime | None = None) -> list[Echeance]:
+    """Anonymise les personnes à supprimer. Avec `simuler`, ne modifie rien et renvoie la liste."""
+    maintenant = maintenant or datetime.now()
+    _, a_supprimer = echeances(db, maintenant)
+    if not simuler:
+        for e in a_supprimer:
+            personne = _charger(db, e.type, e.id)
+            if isinstance(personne, m.Candidat):
+                anonymiser_candidat(personne, maintenant)
+            else:
+                anonymiser_interimaire(personne, maintenant)
+        db.commit()
+    return a_supprimer
+
+
+def main() -> None:
+    """`python -m app.services.rgpd` : affiche les échéances ; `--executer` effectue la purge."""
+    from app.database import SessionLocal
+
+    parseur = argparse.ArgumentParser(description="Échéances de conservation des données personnelles")
+    parseur.add_argument("--executer", action="store_true", help="anonymise réellement les personnes échues")
+    arguments = parseur.parse_args()
+
+    with SessionLocal() as db:
+        a_prevenir, _ = echeances(db)
+        supprimes = purger(db, simuler=not arguments.executer)
+    print(f"À prévenir : {len(a_prevenir)}")
+    print(f"{'Supprimés' if arguments.executer else 'À supprimer (simulation)'} : {len(supprimes)}")
+    for e in supprimes:
+        print(f"  - {e.type} n° {e.id} (dernier contact {e.dernier_contact:%d/%m/%Y})")
+
+
+if __name__ == "__main__":
+    main()

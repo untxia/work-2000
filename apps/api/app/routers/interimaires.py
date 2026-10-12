@@ -16,6 +16,7 @@ from app import models as m
 from app import validation
 from app.database import get_db
 from app.services import dossier
+from app.services.rgpd import anonymiser_interimaire
 from app.valeurs import Canal, TypeDocument
 
 router = APIRouter(prefix="/interimaires", tags=["interimaires"])
@@ -194,15 +195,7 @@ def modifier_interimaire(id_interimaire: int, body: InterimaireUpdate, db: Sessi
 @router.delete("/{id_interimaire}", status_code=204)
 def supprimer_interimaire(id_interimaire: int, db: Session = Depends(get_db)):
     """Suppression logique + anonymisation ; le planning passé reste, sans identité."""
-    i = trouver(db, id_interimaire)
-    i.supprime_le = datetime.now()
-    i.prenom, i.nom = "Anonyme", "Anonyme"
-    i.email = f"supprime-interimaire-{i.id_interimaire}@anonyme.invalid"
-    i.telephone = i.localisation = i.permis_conduire = None
-    i.rib = i.numero_secu = None
-    i.canal_prefere = None
-    i.consentement_contact = False
-    i.documents.clear()
+    anonymiser_interimaire(trouver(db, id_interimaire))
     db.commit()
 
 

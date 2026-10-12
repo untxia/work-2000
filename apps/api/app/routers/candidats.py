@@ -13,6 +13,7 @@ from sqlalchemy.orm import Session
 
 from app import models as m
 from app.database import get_db
+from app.services.rgpd import anonymiser_candidat, enregistrer_contact
 from app.valeurs import Canal
 
 router = APIRouter(prefix="/candidats", tags=["candidats"])
@@ -122,6 +123,7 @@ def modifier_candidat(id_candidat: int, body: CandidatUpdate, db: Session = Depe
     champs = body.model_dump(exclude_unset=True)
     if champs.get("consentement_envoi") and not c.consentement_envoi:
         c.date_consentement = datetime.now()
+        enregistrer_contact(c, c.date_consentement)
     for k, v in champs.items():
         setattr(c, k, v)
     db.commit()
@@ -131,12 +133,7 @@ def modifier_candidat(id_candidat: int, body: CandidatUpdate, db: Session = Depe
 @router.delete("/{id_candidat}", status_code=204)
 def supprimer_candidat(id_candidat: int, db: Session = Depends(get_db)):
     """Suppression logique + anonymisation des données personnelles."""
-    c = _candidat(db, id_candidat)
-    c.supprime_le = datetime.now()
-    c.prenom, c.nom = "Anonyme", "Anonyme"
-    c.email = f"supprime-{c.id_candidat}@anonyme.invalid"
-    c.telephone = None
-    c.consentement_envoi = False
+    anonymiser_candidat(_candidat(db, id_candidat))
     db.commit()
 
 

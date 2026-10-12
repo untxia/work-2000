@@ -1,0 +1,72 @@
+import { cleanup, fireEvent, render, screen } from '@testing-library/react'
+import { MemoryRouter } from 'react-router-dom'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import type { Echeance, Echeances } from '../../api/rgpd'
+import { ConformitePage } from './ConformitePage'
+
+const json = (corps: unknown, statut = 200) =>
+  Promise.resolve(new Response(JSON.stringify(corps), { status: statut }))
+
+const echeance = (surcharge: Partial<Echeance> = {}): Echeance => ({
+  type: 'interimaire', id: 3, nom: 'Marc Lacaze', dernier_contact: '2024-09-01T10:00:00',
+  prevenu_le: null, suppression_possible_le: '2026-09-01T10:00:00', ...surcharge,
+})
+const etat = (a_prevenir: Echeance[], a_supprimer: Echeance[]): Echeances => ({
+  retention_jours: 730, preavis_jours: 30, a_prevenir, a_supprimer,
+})
+
+function afficher() {
+  render(
+    <MemoryRouter>
+      <ConformitePage />
+    </MemoryRouter>,
+  )
+}
+
+describe('ConformitePage', () => {
+  beforeEach(() => {
+    vi.stubGlobal('fetch', vi.fn())
+    HTMLDialogElement.prototype.showModal = function () {
+      this.setAttribute('open', '')
+    }
+  })
+  afterEach(() => {
+    cleanup()
+    vi.unstubAllGlobals()
+  })
+
+  it('indique quand personne n\'est concerné', async () => {
+    vi.mocked(fetch).mockReturnValue(json(etat([], [])))
+    afficher()
+    expect(await screen.findByText('Personne à prévenir.')).toBeTruthy()
+    expect(screen.getByText('Aucune suppression en attente.')).toBeTruthy()
+  })
+
+  it('enregistre une prévenance d\'un clic', async () => {
+    vi.mocked(fetch).mockImplementation((_url, init) =>
+      init?.method === 'POST' ? json(echeance({ prevenu_le: '2026-10-12T10:00:00' })) : json(etat([echeance()], [])),
+    )
+    afficher()
+    fireEvent.click(await screen.findByRole('button', { name: 'Marquer comme prévenu' }))
+    expect(await screen.findByText(/Marc Lacaze est enregistré\(e\) comme prévenu\(e\)/)).toBeTruthy()
+    const appels = vi.mocked(fetch).mock.calls.map(([u, i]) => `${i?.method ?? 'GET'} ${u}`)
+    expect(appels).toContain('POST /api/rgpd/prevenances')
+  })
+
+  it('ne supprime qu\'après confirmation, en désactivant la simulation', async () => {
+    const prevenue = echeance({ prevenu_le: '2026-08-01T10:00:00' })
+    vi.mocked(fetch).mockImplementation((_url, init) =>
+      init?.method === 'POST' ? json([prevenue]) : json(etat([], [prevenue])),
+    )
+    afficher()
+    fireEvent.click(await screen.findByRole('button', { name: /Supprimer ces 1 personne/ }))
+
+    // rien n'est supprimé tant que la confirmation n'est pas donnée
+    expect(vi.mocked(fetch).mock.calls.some(([, i]) => i?.method === 'POST')).toBe(false)
+
+    fireEvent.click(await screen.findByRole('button', { name: 'Supprimer' }))
+    expect(await screen.findByText(/1 personne supprimée/)).toBeTruthy()
+    const appels = vi.mocked(fetch).mock.calls.map(([u, i]) => `${i?.method ?? 'GET'} ${u}`)
+    expect(appels).toContain('POST /api/rgpd/purge?simuler=false')
+  })
+})

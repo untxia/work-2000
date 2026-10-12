@@ -24,6 +24,8 @@ Personne sourcée. Suppression **logique** : `supprime_le` est renseigné et les
 | consentement_envoi | BOOLEAN | ✓ | défaut faux ; vrai exigé pour tout envoi | Accord pour être proposé à des entreprises | ✓ |
 | date_consentement | TIMESTAMP | | posé quand le consentement passe à vrai | Preuve du consentement | ✓ |
 | canal_prefere | VARCHAR(20) | | `email`, `sms`, `whatsapp` ou NULL | Canal habituel, modifiable à chaque envoi | |
+| date_dernier_contact | TIMESTAMP | ✓ | défaut maintenant ; mise à jour à la création, au consentement et à chaque envoi de profil ; migration : date du jour pour les fiches existantes | Date servant à la conservation (suppression à 2 ans) | |
+| prevenu_le | TIMESTAMP | | NULL = pas encore prévenu ; remis à NULL par tout nouveau contact | Date de la prévenance de suppression | |
 | cree_le | TIMESTAMP | ✓ | défaut `now()` | Date de création | |
 | supprime_le | TIMESTAMP | | NULL = actif | Date de suppression logique | |
 
@@ -171,7 +173,8 @@ Personne placée ou à placer en mission. Suppression **logique** et anonymisati
 | permis_conduire | VARCHAR(20) | | catégories, ex. `B` ; rend la pièce « permis » obligatoire | Permis | ✓ |
 | rib | TEXT | | **chiffré** ; IBAN validé (modulo 97) avant stockage ; jamais renvoyé en clair | RIB | ✓ sensible |
 | numero_secu | TEXT | | **chiffré** ; 15 caractères, clé de contrôle validée ; jamais renvoyé en clair | Numéro de sécurité sociale | ✓ sensible |
-| date_dernier_contact | TIMESTAMP | ✓ | défaut maintenant ; mise à jour à la validation d'une affectation | Date qui servira à la suppression automatique à 2 ans (non encore implémentée) | |
+| date_dernier_contact | TIMESTAMP | ✓ | défaut maintenant ; mise à jour à la validation d'une affectation | Date servant à la conservation (suppression à 2 ans, voir `/rgpd`) | |
+| prevenu_le | TIMESTAMP | | NULL = pas encore prévenu ; remis à NULL par tout nouveau contact | Date de la prévenance de suppression | |
 | cree_le | TIMESTAMP | ✓ | défaut `now()` | Date de création | |
 | supprime_le | TIMESTAMP | | NULL = actif | Date de suppression logique | |
 
@@ -241,6 +244,6 @@ Règle : un intérimaire n'a pas deux affectations `valide` qui se chevauchent. 
 | Table | Données | Règle actuelle |
 |---|---|---|
 | candidat | nom, prénom, email, téléphone, localisation, consentement | Anonymisées à la suppression ; le chiffrement des champs n'est pas implémenté |
-| interimaire | identité, contact, permis, **RIB et numéro de sécu (chiffrés)** | Anonymisés ou effacés à la suppression ; chiffrement AES (Fernet) avec `WORK2000_ENCRYPTION_KEY`, sans rotation de clé pour l'instant. Suppression automatique à 2 ans : à implémenter |
+| interimaire | identité, contact, permis, **RIB et numéro de sécu (chiffrés)** | Anonymisés ou effacés à la suppression ; chiffrement AES (Fernet) avec `WORK2000_ENCRYPTION_KEY`, sans rotation de clé pour l'instant. Suppression après 2 ans sans contact avec prévenance de 30 jours (`RGPD_RETENTION_JOURS`, `RGPD_PREAVIS_JOURS`) ; les envois tracés sont conservés sans identité, durée à définir |
 | entreprise_utilisatrice | email de contact | Conservé tant que l'entreprise existe |
 | envoi_profil, message | traces d'envoi | Conservés après suppression du candidat. **Durée de conservation à définir** avant la production |

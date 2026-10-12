@@ -67,7 +67,7 @@ src/
 
 **Limites connues** : l'accès repose sur la clé API partagée, saisie dans le navigateur et gardée le temps de la session (pas de comptes) ; listes limitées à 100 éléments sans pagination ; pas d'écrans candidats ni entreprises (l'API les expose) ; l'aperçu du message à envoyer n'est pas affiché ; les libellés des alertes viennent de l'API (`services/dossier.py`), ceux des statuts de `lib/libelles.ts`.
 
-**Écrans** : `À valider` (file des propositions de planning, page d'accueil), `Missions` (liste, détail avec créneaux et intérimaires disponibles), `Intérimaires` (liste, fiche avec dossier, pièces et planning), `Périmètres` (liste, détail avec candidats classés), `Envois`. Le compteur du menu se recharge à chaque changement de page.
+**Écrans** : `Conformité` (qui prévenir, qui supprimer), `À valider` (file des propositions de planning, page d'accueil), `Missions` (liste, détail avec créneaux et intérimaires disponibles), `Intérimaires` (liste, fiche avec dossier, pièces et planning), `Périmètres` (liste, détail avec candidats classés), `Envois`. Le compteur du menu se recharge à chaque changement de page.
 
 ## Où vivent les règles métier
 
@@ -81,7 +81,8 @@ src/
 | Validation d'une affectation (chevauchement, postes) | `routers/missions.py`, `valider_affectation` |
 | Pièces requises d'un intérimaire | `services/dossier.py` |
 | Valeurs autorisées | `valeurs.py` |
-| Anonymisation à la suppression | `routers/candidats.py` et `routers/interimaires.py` (`supprimer_*`) |
+| Anonymisation à la suppression (sur demande ou par échéance) | `services/rgpd.py` (`anonymiser_candidat`, `anonymiser_interimaire`) |
+| Délai de conservation, prévenance, purge, définition du « dernier contact » | `services/rgpd.py` ; réglages `RGPD_RETENTION_JOURS` et `RGPD_PREAVIS_JOURS` |
 
 ## Changements courants
 
@@ -134,6 +135,7 @@ alembic upgrade head                         # appliquer les migrations
 alembic revision --autogenerate -m "..."     # créer une migration
 alembic check                                # modèles et migrations sont-ils alignés ?
 uvicorn app.main:app --reload                # lancer l'API
+python -m app.services.rgpd                    # échéances de conservation (simulation) ; --executer pour supprimer
 ```
 
 ## Pièges connus

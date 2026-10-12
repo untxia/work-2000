@@ -12,7 +12,16 @@ from sqlalchemy.exc import StatementError
 from app.config import settings
 from app.crypto import CleChiffrementManquante, DonneeIllisible
 from app.database import engine
-from app.routers import candidats, competences, entreprises, envois, interimaires, missions, perimetres
+from app.routers import (
+    candidats,
+    competences,
+    entreprises,
+    envois,
+    interimaires,
+    missions,
+    perimetres,
+    rgpd,
+)
 from app.security import require_api_key
 
 if settings.is_production and not settings.api_key:
@@ -64,7 +73,7 @@ async def _donnee_illisible(request: Request, exc: DonneeIllisible):
 
 for r in (
     perimetres.router, candidats.router, competences.router, entreprises.router, envois.router,
-    interimaires.router, missions.router, missions.affectations_router,
+    interimaires.router, missions.router, missions.affectations_router, rgpd.router,
 ):
     app.include_router(r, dependencies=[Depends(require_api_key)])
 

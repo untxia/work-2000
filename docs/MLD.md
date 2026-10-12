@@ -5,7 +5,7 @@ Le script SQL PostgreSQL complet est dans [schema.sql](schema.sql) ; en producti
 
 ## Tables
 
-**candidat** (**id_candidat**, prenom, nom, email `UQ`, telephone, localisation, statut_disponibilite, experience_annees, metier, titre_poste, code_rome, consentement_envoi, date_consentement, canal_prefere, cree_le, supprime_le)
+**candidat** (**id_candidat**, prenom, nom, email `UQ`, telephone, localisation, statut_disponibilite, experience_annees, metier, titre_poste, code_rome, consentement_envoi, date_consentement, canal_prefere, date_dernier_contact, prevenu_le, cree_le, supprime_le)
 
 **competence** (**id_competence**, nom `UQ`, description)
 
@@ -44,7 +44,7 @@ Le script SQL PostgreSQL complet est dans [schema.sql](schema.sql) ; en producti
 - `CK` canal ∈ {email, sms, whatsapp}
 - id_envoi → envoi_profil (cascade) ; template_id NULL = texte libre
 
-**interimaire** (**id_interimaire**, #id_candidat, prenom, nom, email `UQ`, telephone, localisation, canal_prefere, consentement_contact, date_consentement, permis_conduire, rib, numero_secu, date_dernier_contact, cree_le, supprime_le)
+**interimaire** (**id_interimaire**, #id_candidat, prenom, nom, email `UQ`, telephone, localisation, canal_prefere, consentement_contact, date_consentement, permis_conduire, rib, numero_secu, date_dernier_contact, prevenu_le, cree_le, supprime_le)
 - `UQ` id_candidat ; id_candidat → candidat (mis à NULL si le candidat disparaît)
 - `CK` canal_prefere ∈ {email, sms, whatsapp} ou NULL
 - rib et numero_secu : **chiffrés** par l'application, la base ne voit que des jetons

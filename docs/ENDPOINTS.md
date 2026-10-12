@@ -184,6 +184,18 @@ Une affectation est **proposée** (par un humain ou par l'agent IA, champ `origi
 
 `canal_prefere` (`email`, `sms`, `whatsapp`, facultatif) existe sur les candidats, les entreprises et les intérimaires. C'est le canal proposé par défaut ; il reste modifiable à chaque envoi.
 
+## Conservation des données — `/rgpd`
+
+Règle : une personne sans contact depuis `RGPD_RETENTION_JOURS` (730) est supprimée, après une prévenance envoyée au moins `RGPD_PREAVIS_JOURS` (30) avant. Concerne les candidats et les intérimaires ; les intérimaires en relation en cours (affectation validée non terminée) ne sont jamais proposés. Définition du « dernier contact » et limites : [services/rgpd.py](../apps/api/app/services/rgpd.py).
+
+| Méthode | Route | Description | Succès | Erreurs |
+|---|---|---|---|---|
+| GET | `/rgpd/echeances` | Personnes à prévenir et personnes dont la suppression est possible | 200 | 401 |
+| POST | `/rgpd/prevenances` | `{"type": "candidat", "id": 12}` : enregistre que la personne a été prévenue ; démarre le préavis | 200 | 404, 409 (pas à prévenir) |
+| POST | `/rgpd/purge?simuler=true` | Anonymise les personnes dont la prévenance est échue. **Simulation par défaut** : `simuler=false` agit, de façon irréversible | 200 | 401 |
+
+En ligne de commande, pour une tâche planifiée : `python -m app.services.rgpd` (simulation) ou `python -m app.services.rgpd --executer`.
+
 ## Outils MCP (assistant IA)
 
 Le serveur [apps/mcp/server.py](../apps/mcp/server.py) expose au client IA : `lister_perimetres`, `obtenir_perimetre`, `creer_perimetre`, `modifier_perimetre`, `supprimer_perimetre`, `ajouter_competence`, `retirer_competence`, `candidats_match`, `actualiser_scores`. Il appelle l'API ci-dessus.

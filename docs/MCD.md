@@ -59,6 +59,8 @@ Les associations de type (1,1)–(0,N) deviennent des clés étrangères dans le
 - **RG10** — Un intérimaire n'a pas deux affectations validées qui se chevauchent ; une mission n'accepte pas plus d'intérimaires validés que de postes.
 - **RG11** — Une mission terminée ou annulée ne change plus de statut ; l'annulation libère tous ses créneaux.
 - **RG12** — Supprimer un intérimaire est logique : identité, contact, RIB, numéro de sécu et pièces sont effacés ou anonymisés ; le planning reste, sans identité.
+- **RG13** — Une personne (candidat ou intérimaire) sans contact depuis 2 ans est prévenue puis supprimée au moins 30 jours après la prévenance ; un nouveau contact annule la prévenance. Un intérimaire en mission en cours n'est jamais supprimé.
+- **RG14** — La suppression par échéance est une anonymisation : l'historique des envois et du planning est conservé sans identité.
 
 ## Diagramme
 

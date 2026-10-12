@@ -60,6 +60,8 @@ class Candidat(Base):
     consentement_envoi: Mapped[bool] = mapped_column(Boolean, default=False)
     date_consentement: Mapped[Optional[datetime]] = mapped_column(DateTime)
     canal_prefere: Mapped[Optional[str]] = mapped_column(String(20))  # canal habituel, modifiable à chaque envoi
+    date_dernier_contact: Mapped[datetime] = mapped_column(DateTime, default=datetime.now)
+    prevenu_le: Mapped[Optional[datetime]] = mapped_column(DateTime)  # prévenance de suppression envoyée
     cree_le: Mapped[datetime] = mapped_column(DateTime, server_default=func.now())
     supprime_le: Mapped[Optional[datetime]] = mapped_column(DateTime)  # droit à l'oubli (soft delete)
 
@@ -270,6 +272,7 @@ class Interimaire(Base):
     rib: Mapped[Optional[str]] = mapped_column(EncryptedString)
     numero_secu: Mapped[Optional[str]] = mapped_column(EncryptedString)
     date_dernier_contact: Mapped[datetime] = mapped_column(DateTime, default=datetime.now)
+    prevenu_le: Mapped[Optional[datetime]] = mapped_column(DateTime)
     cree_le: Mapped[datetime] = mapped_column(DateTime, server_default=func.now())
     supprime_le: Mapped[Optional[datetime]] = mapped_column(DateTime)
 

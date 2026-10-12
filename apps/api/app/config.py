@@ -15,6 +15,9 @@ class Settings:
     seuil_envoi: float = float(os.environ.get("SEUIL_ENVOI", "60"))
     # Secret servant à chiffrer RIB et numéro de sécurité sociale (voir app/crypto.py)
     encryption_key: str | None = os.environ.get("WORK2000_ENCRYPTION_KEY") or None
+    # Conservation des données personnelles (voir app/services/rgpd.py)
+    rgpd_retention_jours: int = int(os.environ.get("RGPD_RETENTION_JOURS", "730"))
+    rgpd_preavis_jours: int = int(os.environ.get("RGPD_PREAVIS_JOURS", "30"))
 
     @property
     def is_production(self) -> bool:
