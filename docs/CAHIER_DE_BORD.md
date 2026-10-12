@@ -31,6 +31,13 @@ Journal de ce qui est fait, décidé et reste à faire. **Règle de tenue :** à
 
 ---
 
+## 2026-10-12 — Sélecteur de thème
+
+- Sélecteur « Thème du système / Clair / Sombre » dans la barre du haut ; choix mémorisé dans le navigateur ; `?theme=clair` ou `?theme=sombre` dans l'adresse l'impose. Le thème clair, jusque-là jamais vu à l'écran, a été vérifié sur plusieurs pages.
+- 52 tests web.
+
+---
+
 ## 2026-10-12 — Déploiement : l'interface est servie, guide d'exploitation
 
 **Fait**

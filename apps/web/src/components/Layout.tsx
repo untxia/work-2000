@@ -1,3 +1,4 @@
+import { useState } from 'react'
 import { NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom'
 import { effacerJeton } from '../api/client'
 import { listerMessages } from '../api/messages'
@@ -5,6 +6,7 @@ import { listerAffectations } from '../api/missions'
 import { listerObligations } from '../api/obligations'
 import { useAsync } from '../hooks/useAsync'
 import { useProfil } from '../session/Session'
+import { choisirTheme, lireTheme, type Theme } from '../session/theme'
 
 type Compteur = 'propositions' | 'messages' | 'echeances'
 
@@ -28,6 +30,11 @@ const LIBELLES_ROLE = { admin: 'Administrateur', recruteur: 'Recruteur', lecteur
 export function Layout() {
   const profil = useProfil()
   const navigate = useNavigate()
+  const [theme, setTheme] = useState<Theme>(lireTheme)
+  const changerTheme = (suivant: Theme) => {
+    choisirTheme(suivant)
+    setTheme(suivant)
+  }
   // Les compteurs sont rechargés à chaque changement de page : ils restent justes après une validation.
   const { pathname } = useLocation()
   const propositions = useAsync(() => listerAffectations('propose'), [pathname])
@@ -50,6 +57,14 @@ export function Layout() {
         <img className="w2k-logo w2k-logo--light" src="/logo.png" alt="Work 2000 — au cœur de l'emploi" />
         <img className="w2k-logo w2k-logo--dark" src="/logo-sombre.png" alt="Work 2000 — au cœur de l'emploi" />
         <div className="utilisateur">
+          <label className="sr-only" htmlFor="theme">
+            Thème
+          </label>
+          <select id="theme" className="theme" value={theme} onChange={(e) => changerTheme(e.target.value as Theme)}>
+            <option value="systeme">Thème du système</option>
+            <option value="clair">Clair</option>
+            <option value="sombre">Sombre</option>
+          </select>
           <span>
             {profil.nom} <span className="muted small">· {LIBELLES_ROLE[profil.role]}</span>
           </span>

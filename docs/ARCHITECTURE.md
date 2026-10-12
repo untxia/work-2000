@@ -65,6 +65,8 @@ src/
 
 **Commandes** (depuis `apps/web`) : `npm run dev`, `npm test`, `npm run typecheck`, `npm run lint`, `npm run build`.
 
+**Thème** : sélecteur système, clair ou sombre dans la barre du haut (`session/theme.ts`), mémorisé dans le navigateur ; `?theme=clair` dans l'adresse l'impose.
+
 **Limites connues** : la connexion repose sur un jeton gardé le temps de l'onglet (pas de double authentification ni de réinitialisation par mail) ; listes limitées à 100 éléments sans pagination ; l'aperçu du message à envoyer n'est pas affiché ; les libellés des alertes viennent de l'API (`services/dossier.py`), ceux des statuts de `lib/libelles.ts`.
 
 **Écrans** : `Échéances` (DPAE et contrats), `Candidats` (liste, fiche), `Entreprises`, `Messages` (file des messages à valider), `Conformité` (qui prévenir, qui supprimer), `À valider` (file des propositions de planning, page d'accueil), `Missions` (liste, détail avec créneaux et intérimaires disponibles), `Intérimaires` (liste, fiche avec dossier, pièces et planning), `Périmètres` (liste, détail avec candidats classés), `Envois`. Le compteur du menu se recharge à chaque changement de page.

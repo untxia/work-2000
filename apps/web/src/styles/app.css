@@ -107,3 +107,4 @@ dialog.modal::backdrop { background: rgb(10 18 38 / .55); }
 .connexion { min-height: 100vh; display: grid; place-items: center; padding: var(--w2k-space-4); }
 .connexion .card { width: min(420px, 100%); }
 .utilisateur { margin-left: auto; display: flex; align-items: center; gap: var(--w2k-space-3); font-size: var(--w2k-text-sm); }
+.theme { width: auto; height: 36px; font-size: var(--w2k-text-sm); }
