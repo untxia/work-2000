@@ -32,7 +32,7 @@ Client (interface web, assistant IA via MCP, Tempo plus tard)
 | `apps/api/migrations/` | Migrations Alembic : l'historique du schéma |
 | `apps/api/tests/` | Tests de bout en bout par l'API, sur SQLite en mémoire |
 | `apps/mcp/server.py` | Serveur MCP : expose périmètres et matching à un assistant IA en appelant l'API |
-| `apps/web/` | Interface web (voir la section dédiée plus bas) |
+| `apps/web/` | Interface web (voir la section dédiée plus bas) ; `Dockerfile` et `nginx.conf` pour la servir |
 | `brand/`, `docs/maquettes/` | Identité visuelle et maquettes |
 
 ## Interface web (`apps/web`)
@@ -154,3 +154,5 @@ python -m app.services.comptes creer-admin --email x --nom "Nom"   # premier adm
 - **Messagerie :** seuls les mails (SMTP) peuvent réellement partir ; SMS et WhatsApp n'ont pas de fournisseur. Sans fournisseur configuré, valider un message l'enregistre en échec avec la raison.
 - **SQLite et PostgreSQL :** le développement et les tests tournent sur SQLite ; la production sur PostgreSQL. Le test des migrations sur PostgreSQL est fait par la CI.
 - **Pièces :** seules les métadonnées sont stockées, pas les fichiers.
+
+Pour l'exploitation (mise en service, HTTPS, sauvegardes, tâches planifiées, mises à jour), voir [DEPLOIEMENT.md](DEPLOIEMENT.md).

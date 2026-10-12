@@ -158,6 +158,8 @@ docker compose up -d --build
 curl http://127.0.0.1:8000/health
 ```
 
+L'interface est servie sur `http://127.0.0.1:8080`. Guide complet (HTTPS, sauvegardes, tâches planifiées, mises à jour) : [docs/DEPLOIEMENT.md](docs/DEPLOIEMENT.md).
+
 Les migrations s'appliquent au démarrage du conteneur. En `APP_ENV=production`, l'API refuse de démarrer sans `WORK2000_JWT_SECRET` ni `WORK2000_ENCRYPTION_KEY` (chiffrement du RIB et du numéro de sécu ; à sauvegarder à part de la base), et la documentation Swagger est désactivée. Toutes les routes (sauf `/health` et la connexion) exigent un compte (`Authorization: Bearer <jeton>`) ou la clé de service facultative `WORK2000_API_KEY`. Créez le premier administrateur : `docker compose exec api python -m app.services.comptes creer-admin --email vous@exemple.fr --nom "Votre Nom"`. La messagerie envoie des mails si `MESSAGERIE_FOURNISSEUR=smtp` (variables `SMTP_*`) ; par défaut (`aucun`), valider un message l'enregistre en échec avec la raison.
 
 Le port est exposé uniquement sur `127.0.0.1` : placer un reverse proxy HTTPS (Caddy, Nginx, Traefik) devant.
@@ -284,6 +286,7 @@ Rien de cela n'est implémenté ni spécifié techniquement à ce jour. Voir [do
 - [docs/MLD.md](docs/MLD.md) — modèle logique, contraintes, index
 - [docs/schema.sql](docs/schema.sql) — script SQL PostgreSQL
 - [docs/CHARTE_GRAPHIQUE.md](docs/CHARTE_GRAPHIQUE.md) — identité visuelle, couleurs, typographie, accessibilité
+- [docs/DEPLOIEMENT.md](docs/DEPLOIEMENT.md) — mise en service, HTTPS, sauvegardes, tâches planifiées, mises à jour
 - [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) — guide de reprise : organisation du code, où vivent les règles, recettes de modification
 - [docs/CAHIER_DE_BORD.md](docs/CAHIER_DE_BORD.md) — journal de ce qui est fait, décidé et reste à faire
 - [docs/SCHEMA_FONCTIONNEL.md](docs/SCHEMA_FONCTIONNEL.md) — schéma cible « logiciel intérim avec agent IA » comparé à l'existant, questions à valider

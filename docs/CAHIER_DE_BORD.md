@@ -31,6 +31,22 @@ Journal de ce qui est fait, décidé et reste à faire. **Règle de tenue :** à
 
 ---
 
+## 2026-10-12 — Déploiement : l'interface est servie, guide d'exploitation
+
+**Fait**
+- Image `web` (`apps/web/Dockerfile`) : compilation avec Node puis service par nginx sans privilèges ; `nginx.conf` relaie `/api` vers l'API (même origine, pas de CORS), application monopage, en-têtes de sécurité de base.
+- `docker-compose.yml` : nouveau service `web` sur `127.0.0.1:8080` ; la CI construit aussi cette image.
+- `docs/DEPLOIEMENT.md` : services, réglages obligatoires, première mise en service, HTTPS, sauvegardes (dont la clé de chiffrement à part), tâches planifiées (purge RGPD), mises à jour, surveillance, liste de contrôle avant de vraies données.
+
+**Limites**
+- L'image web n'a **pas pu être construite en local** (le démon Docker n'était pas démarré) : sa validation repose sur la CI.
+- HTTPS, sauvegardes et tâches planifiées sont documentés mais pas automatisés ; rien n'est installé sur un serveur.
+- Aucune supervision (alertes) au-delà de `/health` et des journaux.
+
+**Commits** : ce lot.
+
+---
+
 ## 2026-10-12 — Agent de proposition (première version, à règles)
 
 **Demande** : continuer ; brique « Agent IA » du schéma (regroupe et croise les données, propose, le planning est validé par un humain).
