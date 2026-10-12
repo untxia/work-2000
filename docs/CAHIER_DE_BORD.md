@@ -32,6 +32,27 @@ Journal de ce qui est fait, décidé et reste à faire. **Règle de tenue :** à
 
 ---
 
+## 2026-10-12 — Affichage sur téléphone
+
+**Demande** : « est-ce qu'il y a la version mobile du logiciel ? »
+
+**Constat** : pas d'application mobile séparée ; l'interface web s'adapte déjà aux petits écrans (menu en bande défilante, boutons de 44 px).
+
+**Fait**
+- Menu : la bande de navigation ne s'étire plus sur toute la hauteur de l'écran.
+- En-tête : le sélecteur de thème et le compte passent à la ligne au lieu de déborder.
+- Tableaux : ils défilent horizontalement au lieu d'être écrasés.
+- Champ de recherche : il reprenait le style du navigateur au lieu de celui de l'application.
+
+**Limites**
+- Vérifié seulement dans un navigateur réduit à 390 px de large, pas sur un vrai téléphone.
+- Les tableaux défilent mais ne sont pas transformés en cartes ; ce n'est pas une version « mobile first ».
+- Pas d'application installable (PWA) ni de notifications.
+
+**Commits** : ce lot.
+
+---
+
 ## 2026-10-12 — Recherche et pagination des listes
 
 **Demande** : continuer la construction (reste à faire de l'état des lieux : listes sans recherche ni pagination).
