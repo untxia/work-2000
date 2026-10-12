@@ -12,6 +12,8 @@ const ENTREES: { vers: string; libelle: string; compteur?: Compteur; admin?: boo
   { vers: '/messages', libelle: 'Messages', compteur: 'messages' },
   { vers: '/missions', libelle: 'Missions' },
   { vers: '/interimaires', libelle: 'Intérimaires' },
+  { vers: '/candidats', libelle: 'Candidats' },
+  { vers: '/entreprises', libelle: 'Entreprises' },
   { vers: '/perimetres', libelle: 'Périmètres' },
   { vers: '/envois', libelle: 'Envois' },
   { vers: '/conformite', libelle: 'Conformité' },

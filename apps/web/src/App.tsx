@@ -1,6 +1,9 @@
 import { Navigate, Route, Routes } from 'react-router-dom'
 import { Layout } from './components/Layout'
+import { CandidatDetailPage } from './features/candidats/CandidatDetailPage'
+import { CandidatsPage } from './features/candidats/CandidatsPage'
 import { ConformitePage } from './features/conformite/ConformitePage'
+import { EntreprisesPage } from './features/entreprises/EntreprisesPage'
 import { EnvoisPage } from './features/envois/EnvoisPage'
 import { InterimaireDetailPage } from './features/interimaires/InterimaireDetailPage'
 import { InterimairesPage } from './features/interimaires/InterimairesPage'
@@ -36,6 +39,9 @@ export function App() {
         <Route path="/missions/:id" element={<MissionDetailPage />} />
         <Route path="/interimaires" element={<InterimairesPage />} />
         <Route path="/interimaires/:id" element={<InterimaireDetailPage />} />
+        <Route path="/candidats" element={<CandidatsPage />} />
+        <Route path="/candidats/:id" element={<CandidatDetailPage />} />
+        <Route path="/entreprises" element={<EntreprisesPage />} />
         <Route path="/perimetres" element={<PerimetresPage />} />
         <Route path="/perimetres/:id" element={<PerimetreDetailPage />} />
         <Route path="/envois" element={<EnvoisPage />} />

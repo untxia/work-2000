@@ -58,3 +58,6 @@ export const LIBELLES_DOCUMENT: Record<TypeDocument, string> = {
 export const TYPES_DOCUMENT = Object.keys(LIBELLES_DOCUMENT) as TypeDocument[]
 
 export const LIBELLES_DONNEE: Record<string, string> = { rib: 'RIB', numero_secu: 'Numéro de sécurité sociale' }
+
+/** Valeurs de disponibilité reconnues par le scoring (texte libre côté API : voir matching_ia.scorer_disponibilite). */
+export const DISPONIBILITES = ['indisponible', 'immédiat', 'sous 2 semaines']

@@ -1,0 +1,77 @@
+import { useState } from 'react'
+import { Link, useNavigate } from 'react-router-dom'
+import { creerCandidat, listerCandidats } from '../../api/candidats'
+import type { CandidatSaisie } from '../../api/types'
+import { ErrorBanner } from '../../components/ErrorBanner'
+import { useAsync } from '../../hooks/useAsync'
+import { LIBELLES_CANAL } from '../../lib/libelles'
+import { CandidatForm } from './CandidatForm'
+
+/** Liste des candidats (vivier). */
+export function CandidatsPage() {
+  const { data: candidats, error, loading } = useAsync(listerCandidats, [])
+  const navigate = useNavigate()
+  const [creation, setCreation] = useState(false)
+
+  return (
+    <>
+      <div className="entete">
+        <h1>Candidats</h1>
+        <button type="button" className="btn" onClick={() => setCreation(true)}>
+          + Créer un candidat
+        </button>
+      </div>
+
+      {error && <ErrorBanner error={error} />}
+      {loading && !candidats && <p className="muted">Chargement…</p>}
+      {candidats?.length === 0 && <div className="card vide">Aucun candidat. Créez-en un pour constituer le vivier.</div>}
+
+      {candidats && candidats.length > 0 && (
+        <table>
+          <thead>
+            <tr>
+              <th>Nom</th>
+              <th>Métier</th>
+              <th>Ville</th>
+              <th>Disponibilité</th>
+              <th>Canal habituel</th>
+              <th>Consentement</th>
+            </tr>
+          </thead>
+          <tbody>
+            {candidats.map((c) => (
+              <tr key={c.id_candidat}>
+                <td>
+                  <Link to={`/candidats/${c.id_candidat}`}>
+                    {c.prenom} {c.nom}
+                  </Link>
+                </td>
+                <td>{c.metier ?? c.titre_poste ?? '—'}</td>
+                <td>{c.localisation}</td>
+                <td>{c.statut_disponibilite}</td>
+                <td>{c.canal_prefere ? LIBELLES_CANAL[c.canal_prefere] : '—'}</td>
+                <td>
+                  {c.consentement_envoi ? (
+                    <span className="badge ok">✔ Donné</span>
+                  ) : (
+                    <span className="badge ko">✖ Absent</span>
+                  )}
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      )}
+
+      {creation && (
+        <CandidatForm
+          onAnnuler={() => setCreation(false)}
+          onValider={async (saisie) => {
+            const cree = await creerCandidat(saisie as CandidatSaisie)
+            navigate(`/candidats/${cree.id_candidat}`)
+          }}
+        />
+      )}
+    </>
+  )
+}

@@ -8,7 +8,7 @@ Journal de ce qui est fait, décidé et reste à faire. **Règle de tenue :** à
 |---|---|
 | Sourcing et matching (périmètres, scoring explicable, envois de profils) | Livré (API) |
 | Intérimaires, pièces, missions, planning | Livré (API) ; 71 tests API au total |
-| Interface web | **Tranches 1 à 3 livrées** : À valider, messages, missions, intérimaires, périmètres, candidats classés, envois, conformité (32 tests). Reste : comptes, écrans candidats et entreprises |
+| Interface web | **Livrée pour tous les domaines actuels** : à valider, messages, missions, intérimaires, candidats, entreprises, périmètres, envois, conformité, comptes (41 tests) ; listes sans pagination ni recherche |
 | Messagerie (SMS, WhatsApp, mail) | **File à valider livrée** (API et écran Messages) ; **seuls les mails (SMTP) partent réellement**, SMS et WhatsApp à brancher ; pas de réponses reçues |
 | Suppression à 2 ans avec prévenance | **Livré** (API, écran Conformité, commande) ; prévenance à envoyer à la main, entreprises non couvertes, purge à planifier |
 | DPAE et contrats | À faire |
@@ -28,6 +28,24 @@ Journal de ce qui est fait, décidé et reste à faire. **Règle de tenue :** à
 - Que « délègue » exactement Tempo à l'agent ?
 - Signification précise de **F11** (terme des RH de la société).
 - Durée de conservation des envois après suppression d'un candidat.
+
+---
+
+## 2026-10-12 — Écrans candidats et entreprises ; CI de nouveau verte
+
+**Fait**
+- **Candidats** : liste, création, modification, suppression (anonymisation) ; fiche avec identité, consentement, compétences (ajout et retrait), interdictions (créer et lever par entreprise) et envois reçus.
+- **Entreprises** : liste, création, modification, refus des profils avec motif, réactivation.
+- Menu : Candidats et Entreprises ajoutés ; le message « Nouveau message » reprend la liste complète des candidats.
+- CI : de nouveau **verte** sur les cinq tâches (API, migrations montées et descendues sur PostgreSQL, web, MCP, Docker). Elle était en échec depuis l'ajout des intérimaires à cause de `cryptography` absent de `requirements.txt`, corrigé dans le commit des comptes.
+- 41 tests web.
+
+**Limites**
+- Les listes sont limitées à 100 éléments sans pagination ni recherche.
+- La fiche candidat ne montre pas les messages envoyés.
+- Pas de rattachement d'un candidat à un intérimaire dans l'interface (l'API le permet : `id_candidat`).
+
+**Commits** : ce lot.
 
 ---
 

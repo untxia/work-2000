@@ -63,7 +63,43 @@ export interface Candidat {
   id_candidat: number
   prenom: string
   nom: string
+  email: string
+  telephone: string | null
+  localisation: string
+  /** Texte libre ; le scoring reconnaît « immédiat », « semaine » et « indisponible ». */
+  statut_disponibilite: string
+  experience_annees: number | null
+  metier: string | null
+  titre_poste: string | null
+  code_rome: string | null
   consentement_envoi: boolean
+  canal_prefere: Canal | null
+  /** Identifiants des compétences du candidat. */
+  competences: number[]
+}
+
+/** Champs saisis dans le formulaire de candidat (l'email ne se modifie pas après création). */
+export interface CandidatSaisie {
+  prenom: string
+  nom: string
+  email: string
+  telephone: string | null
+  localisation: string
+  statut_disponibilite: string
+  experience_annees: number | null
+  metier: string | null
+  titre_poste: string | null
+  code_rome: string | null
+  consentement_envoi: boolean
+  canal_prefere: Canal | null
+}
+
+export interface EntrepriseSaisie {
+  nom: string
+  secteur: string | null
+  localisation: string | null
+  adresse: string | null
+  email_contact: string
   canal_prefere: Canal | null
 }
 
@@ -78,6 +114,7 @@ export interface Entreprise {
   nom: string
   secteur: string | null
   localisation: string | null
+  adresse: string | null
   email_contact: string
   accepte_profils: boolean
   motif_refus: string | null
