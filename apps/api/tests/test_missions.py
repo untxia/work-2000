@@ -53,7 +53,7 @@ def test_proposition_puis_validation_humaine(client, planning):
     assert v.status_code == 200, v.text
     assert v.json()["statut"] == "valide" and v.json()["valide_le"]
     # le dossier est vide : l'alerte remonte sans bloquer
-    assert "Donnée manquante : rib" in v.json()["alertes"]
+    assert "Donnée manquante : RIB" in v.json()["alertes"]
     assert client.post(f"/affectations/{a['id_affectation']}/valider").status_code == 409
 
 
@@ -147,3 +147,41 @@ def test_interimaire_supprime_ne_peut_plus_etre_propose(client, planning):
     iid = planning["interim"]["id_interimaire"]
     client.delete(f"/interimaires/{iid}")
     assert proposer(client, planning).status_code == 404
+
+
+def test_noms_et_alertes_pour_l_affichage(client, planning):
+    mission = client.get(f"/missions/{planning['mission']['id_mission']}").json()
+    assert mission["entreprise_nom"] == "Boucherie Martin"
+    a = proposer(client, planning, origine="agent").json()
+    assert a["interimaire_nom"] == "Paul Girard"
+    assert a["mission_metier"] == "Boucher"
+    assert a["entreprise_nom"] == "Boucherie Martin"
+    assert "Donnée manquante : RIB" in a["alertes"]
+
+
+def test_liste_des_propositions_a_valider(client, planning):
+    a = proposer(client, planning, origine="agent").json()
+    (en_attente,) = client.get("/affectations/", params={"statut": "propose"}).json()
+    assert en_attente["id_affectation"] == a["id_affectation"]
+    assert en_attente["origine"] == "agent"
+
+    client.post(f"/affectations/{a['id_affectation']}/valider")
+    assert client.get("/affectations/", params={"statut": "propose"}).json() == []
+    assert len(client.get("/affectations/", params={"statut": "valide"}).json()) == 1
+    assert client.get("/affectations/", params={"statut": "nimporte"}).status_code == 422
+
+
+def test_un_interimaire_deja_propose_n_est_plus_disponible_pour_la_mission(client, planning):
+    mid = planning["mission"]["id_mission"]
+    a = proposer(client, planning).json()
+    assert client.get(f"/missions/{mid}/interimaires-disponibles").json() == []
+
+    client.post(f"/affectations/{a['id_affectation']}/annuler")  # annulé : de nouveau proposable
+    assert len(client.get(f"/missions/{mid}/interimaires-disponibles").json()) == 1
+
+
+def test_alertes_en_libelles_lisibles(client, planning):
+    a = proposer(client, planning).json()
+    assert "Pièce manquante : pièce d'identité" in a["alertes"]
+    assert "Donnée manquante : numéro de sécurité sociale" in a["alertes"]
+    assert not any("piece_identite" in texte or "numero_secu" in texte for texte in a["alertes"])

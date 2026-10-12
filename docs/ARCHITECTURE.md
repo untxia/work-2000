@@ -65,7 +65,9 @@ src/
 
 **Commandes** (depuis `apps/web`) : `npm run dev`, `npm test`, `npm run typecheck`, `npm run lint`, `npm run build`.
 
-**Limites connues** : l'accès repose sur la clé API partagée, saisie dans le navigateur et gardée le temps de la session (pas de comptes) ; listes limitées à 100 éléments sans pagination ; pas d'écrans candidats, entreprises, intérimaires ni missions (l'API les expose) ; l'aperçu du message à envoyer n'est pas affiché.
+**Limites connues** : l'accès repose sur la clé API partagée, saisie dans le navigateur et gardée le temps de la session (pas de comptes) ; listes limitées à 100 éléments sans pagination ; pas d'écrans candidats ni entreprises (l'API les expose) ; l'aperçu du message à envoyer n'est pas affiché ; les libellés des alertes viennent de l'API (`services/dossier.py`), ceux des statuts de `lib/libelles.ts`.
+
+**Écrans** : `À valider` (file des propositions de planning, page d'accueil), `Missions` (liste, détail avec créneaux et intérimaires disponibles), `Intérimaires` (liste, fiche avec dossier, pièces et planning), `Périmètres` (liste, détail avec candidats classés), `Envois`. Le compteur du menu se recharge à chaque changement de page.
 
 ## Où vivent les règles métier
 

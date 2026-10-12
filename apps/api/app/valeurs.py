@@ -22,6 +22,7 @@ Canal = Literal[*CANAUX]
 StatutEnvoi = Literal[*STATUTS_ENVOI]
 StatutMission = Literal[*STATUTS_MISSION]
 OrigineAffectation = Literal[*ORIGINES_AFFECTATION]
+StatutAffectation = Literal[*STATUTS_AFFECTATION]
 TypeDocument = Literal[*TYPES_DOCUMENT]
 
 

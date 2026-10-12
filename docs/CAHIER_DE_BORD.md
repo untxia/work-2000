@@ -6,9 +6,9 @@ Journal de ce qui est fait, décidé et reste à faire. **Règle de tenue :** à
 
 | Domaine | État |
 |---|---|
-| Sourcing et matching (périmètres, scoring explicable, envois de profils) | Livré (API), 17 tests |
-| Intérimaires, pièces, missions, planning | Livré (API), 26 tests |
-| Interface web | **Tranche 1 livrée** : périmètres, candidats classés, envoi de profil, suivi des envois (18 tests). Reste : intérimaires, missions, validation du planning, comptes |
+| Sourcing et matching (périmètres, scoring explicable, envois de profils) | Livré (API) |
+| Intérimaires, pièces, missions, planning | Livré (API) ; 51 tests API au total |
+| Interface web | **Tranches 1 et 2 livrées** : À valider, missions, intérimaires, périmètres, candidats classés, envois (22 tests). Reste : comptes, écrans candidats et entreprises |
 | Messagerie (SMS, WhatsApp, mail) | Messages enregistrés, **rien ne part** (aucun fournisseur) |
 | Suppression automatique à 2 ans avec prévenance | Champ « dernier contact » prêt, **tâche à faire** |
 | DPAE et contrats | À faire |
@@ -27,6 +27,31 @@ Journal de ce qui est fait, décidé et reste à faire. **Règle de tenue :** à
 - Que « délègue » exactement Tempo à l'agent ?
 - Signification précise de **F11** (terme des RH de la société).
 - Durée de conservation des envois après suppression d'un candidat.
+
+---
+
+## 2026-10-12 — Interface web, tranche 2 : À valider, missions, intérimaires
+
+**Demande** : continuer avec la suite après la tranche 1.
+
+**Fait**
+- Écran **À valider** (page d'accueil) : file des propositions de planning, avec leur origine (recruteur ou agent IA), les points à régulariser et les boutons Valider et Refuser. Le menu affiche le nombre de propositions en attente.
+- **Missions** : liste filtrable par statut, création, détail avec créneaux, postes pourvus, passage de statut (démarrer, terminer, annuler), intérimaires disponibles et bouton Proposer.
+- **Intérimaires** : liste, création, modification, suppression avec confirmation ; fiche avec identité (RIB et numéro de sécu masqués), dossier (données et pièces manquantes ou expirées), pièces reçues et planning.
+- API : `GET /affectations/?statut=` pour la file À valider ; noms d'entreprise, d'intérimaire et de mission dans les réponses ; alertes de dossier en libellés lisibles.
+- Corrigé : un intérimaire déjà proposé sur une mission ne figurait plus comme proposable mais apparaissait encore « disponible » (la proposition donnait une erreur).
+- Qualité : 22 tests web (dont la validation d'un clic et l'affichage d'un refus), 51 tests API, linter et compilation OK.
+
+**Décisions**
+- Les alertes de dossier n'empêchent pas la validation : elles sont affichées, la responsabilité reste à l'utilisateur.
+- Proposer ne réserve pas : seul le clic de validation occupe le planning.
+- Les écrans ont été construits directement dans l'application plutôt que maquettés d'abord ; ils font office de maquettes et évolueront.
+
+**Limites** : pas de comptes, listes limitées à 100, pas d'écrans candidats ni entreprises, pas de modification d'une mission, pas d'envoi réel de messages. Écrans vérifiés en thème sombre seulement.
+
+**Reste à faire** : suppression automatique à 2 ans avec prévenance ; messagerie réelle avec file « à valider » ; comptes et rôles ; écrans candidats et entreprises ; DPAE et contrats ; agent IA ; Tempo.
+
+**Commits** : ce lot.
 
 ---
 

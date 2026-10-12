@@ -166,9 +166,10 @@ Une affectation est **proposée** (par un humain ou par l'agent IA, champ `origi
 | POST | `/missions/` | Crée une mission (`id_entreprise`, `metier`, `localisation`, `date_debut`, `date_fin` obligatoires ; `nombre_postes` défaut 1, `id_perimetre`) | 201 | 404, 422 |
 | GET | `/missions/{id}` | Détail | 200 | 404 |
 | PATCH | `/missions/{id}` | Modifie ; `statut` suit `ajoutee` → `en_cours` → `finie`, ou `annulee` | 200 | 404, 409 (transition), 422 |
-| GET | `/missions/{id}/interimaires-disponibles` | Intérimaires sans affectation validée qui chevauche la mission | 200 | 404 |
+| GET | `/missions/{id}/interimaires-disponibles` | Intérimaires proposables : sans créneau validé qui chevauche la mission et pas déjà proposés ou validés dessus | 200 | 404 |
 | GET | `/missions/{id}/affectations` | Créneaux de la mission | 200 | 404 |
 | POST | `/missions/{id}/affectations` | Propose un intérimaire (`id_interimaire`, `debut` et `fin` facultatifs = toute la mission, `origine`) | 201 | 404, 409, 422 |
+| GET | `/affectations/?statut&skip&limit` | Affectations de toutes les missions, par exemple `statut=propose` pour la file « À valider » (`limit` 1–100, défaut 50) | 200 | 422 |
 | GET | `/affectations/{id}` | Détail avec alertes de dossier | 200 | 404 |
 | POST | `/affectations/{id}/valider` | **Clic de validation** : occupe le planning, met à jour la date de dernier contact | 200 | 404, 409 |
 | POST | `/affectations/{id}/annuler` | Libère le créneau | 200 | 404, 409 |
@@ -176,6 +177,8 @@ Une affectation est **proposée** (par un humain ou par l'agent IA, champ `origi
 **Règles de validation** (409) : affectation déjà traitée, mission finie ou annulée, intérimaire déjà pris sur un créneau qui chevauche, tous les postes pourvus. Les **alertes de dossier** (consentement de contact absent, donnée ou pièce manquante ou expirée) sont renvoyées dans `alertes` sans bloquer.
 
 **Annulation d'une mission** : tous ses créneaux passent à `annule`.
+
+**Réponses** : une mission renvoie `entreprise_nom` ; une affectation renvoie `interimaire_nom`, `mission_metier`, `mission_debut`, `mission_fin`, `entreprise_nom` et ses `alertes` (phrases lisibles, par exemple « Pièce manquante : pièce d'identité »), pour l'affichage.
 
 ## Canal habituel
 

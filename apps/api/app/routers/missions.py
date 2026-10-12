@@ -16,7 +16,7 @@ from app import models as m
 from app.database import get_db
 from app.routers.interimaires import trouver as trouver_interimaire
 from app.services import dossier
-from app.valeurs import OrigineAffectation, StatutMission
+from app.valeurs import OrigineAffectation, StatutAffectation, StatutMission
 from app.validation import naif
 
 router = APIRouter(prefix="/missions", tags=["missions"])
@@ -70,6 +70,7 @@ class MissionOut(BaseModel):
     date_fin: datetime
     nombre_postes: int
     statut: str
+    entreprise_nom: str = ""
 
 
 class AffectationCreate(BaseModel):
@@ -89,6 +90,11 @@ class AffectationOut(BaseModel):
     statut: str
     origine: str
     valide_le: Optional[datetime]
+    interimaire_nom: str = ""
+    mission_metier: str = ""
+    mission_debut: Optional[datetime] = None
+    mission_fin: Optional[datetime] = None
+    entreprise_nom: str = ""
     alertes: list[str] = []
 
 
@@ -106,6 +112,25 @@ def _mission(db: Session, id_mission: int) -> m.Mission:
     if not mission:
         raise HTTPException(status_code=404, detail="Mission non trouvée")
     return mission
+
+
+def _mission_out(mission: m.Mission) -> MissionOut:
+    """Mission avec le nom de l'entreprise, pour l'affichage."""
+    sortie = MissionOut.model_validate(mission)
+    sortie.entreprise_nom = mission.entreprise.nom
+    return sortie
+
+
+def _affectation_out(a: m.Affectation) -> AffectationOut:
+    """Affectation avec les noms à afficher et les alertes de dossier de l'intérimaire."""
+    sortie = AffectationOut.model_validate(a)
+    sortie.interimaire_nom = f"{a.interimaire.prenom} {a.interimaire.nom}"
+    sortie.mission_metier = a.mission.metier
+    sortie.mission_debut = a.mission.date_debut
+    sortie.mission_fin = a.mission.date_fin
+    sortie.entreprise_nom = a.mission.entreprise.nom
+    sortie.alertes = dossier.alertes(a.interimaire)
+    return sortie
 
 
 def _affectation(db: Session, id_affectation: int) -> m.Affectation:
@@ -138,7 +163,7 @@ def lister_missions(
     q = db.query(m.Mission)
     if statut:
         q = q.filter(m.Mission.statut == statut)
-    return q.order_by(m.Mission.date_debut, m.Mission.id_mission).offset(skip).limit(limit).all()
+    return [_mission_out(x) for x in q.order_by(m.Mission.date_debut, m.Mission.id_mission).offset(skip).limit(limit)]
 
 
 @router.post("/", response_model=MissionOut, status_code=201)
@@ -154,12 +179,12 @@ def creer_mission(body: MissionCreate, db: Session = Depends(get_db)):
     )
     db.add(mission)
     db.commit()
-    return mission
+    return _mission_out(mission)
 
 
 @router.get("/{id_mission}", response_model=MissionOut)
 def obtenir_mission(id_mission: int, db: Session = Depends(get_db)):
-    return _mission(db, id_mission)
+    return _mission_out(_mission(db, id_mission))
 
 
 @router.patch("/{id_mission}", response_model=MissionOut)
@@ -192,17 +217,21 @@ def modifier_mission(id_mission: int, body: MissionUpdate, db: Session = Depends
         if v is not None:
             setattr(mission, k, v)
     db.commit()
-    return mission
+    return _mission_out(mission)
 
 
 @router.get("/{id_mission}/interimaires-disponibles", response_model=list[DisponibleOut])
 def interimaires_disponibles(id_mission: int, db: Session = Depends(get_db)):
-    """Intérimaires sans affectation validée qui chevauche la mission (qui est dispo)."""
+    """Intérimaires pouvant être proposés : sans créneau validé qui chevauche et pas déjà sur la mission."""
     mission = _mission(db, id_mission)
+    # Exclus : déjà pris sur un créneau validé qui chevauche, ou déjà proposé ou validé sur cette mission.
     pris = select(m.Affectation.id_interimaire).where(
-        m.Affectation.statut == "valide",
-        m.Affectation.debut < mission.date_fin,
-        m.Affectation.fin > mission.date_debut,
+        (
+            (m.Affectation.statut == "valide")
+            & (m.Affectation.debut < mission.date_fin)
+            & (m.Affectation.fin > mission.date_debut)
+        )
+        | ((m.Affectation.id_mission == id_mission) & (m.Affectation.statut != "annule"))
     )
     libres = (
         db.query(m.Interimaire)
@@ -226,7 +255,7 @@ def interimaires_disponibles(id_mission: int, db: Session = Depends(get_db)):
 @router.get("/{id_mission}/affectations", response_model=list[AffectationOut])
 def lister_affectations(id_mission: int, db: Session = Depends(get_db)):
     mission = _mission(db, id_mission)
-    return sorted(mission.affectations, key=lambda a: (a.debut, a.id_affectation))
+    return [_affectation_out(a) for a in sorted(mission.affectations, key=lambda a: (a.debut, a.id_affectation))]
 
 
 @router.post("/{id_mission}/affectations", response_model=AffectationOut, status_code=201)
@@ -261,18 +290,29 @@ def proposer_affectation(id_mission: int, body: AffectationCreate, db: Session =
     )
     db.add(a)
     db.commit()
-    return a
+    return _affectation_out(a)
 
 
-def _avec_alertes(a: m.Affectation) -> AffectationOut:
-    out = AffectationOut.model_validate(a)
-    out.alertes = dossier.alertes(a.interimaire)
-    return out
+@affectations_router.get("/", response_model=list[AffectationOut])
+def lister_affectations_a_traiter(
+    statut: Optional[StatutAffectation] = None,
+    skip: int = Query(0, ge=0),
+    limit: int = Query(50, ge=1, le=100),
+    db: Session = Depends(get_db),
+):
+    """Affectations de toutes les missions, par exemple les propositions à valider (`statut=propose`)."""
+    q = db.query(m.Affectation)
+    if statut:
+        q = q.filter(m.Affectation.statut == statut)
+    return [
+        _affectation_out(a)
+        for a in q.order_by(m.Affectation.debut, m.Affectation.id_affectation).offset(skip).limit(limit)
+    ]
 
 
 @affectations_router.get("/{id_affectation}", response_model=AffectationOut)
 def obtenir_affectation(id_affectation: int, db: Session = Depends(get_db)):
-    return _avec_alertes(_affectation(db, id_affectation))
+    return _affectation_out(_affectation(db, id_affectation))
 
 
 @affectations_router.post("/{id_affectation}/valider", response_model=AffectationOut)
@@ -302,7 +342,7 @@ def valider_affectation(id_affectation: int, db: Session = Depends(get_db)):
     if mission.statut == "ajoutee" and mission.date_debut <= a.valide_le:
         mission.statut = "en_cours"
     db.commit()
-    return _avec_alertes(a)
+    return _affectation_out(a)
 
 
 @affectations_router.post("/{id_affectation}/annuler", response_model=AffectationOut)
@@ -312,4 +352,4 @@ def annuler_affectation(id_affectation: int, db: Session = Depends(get_db)):
         raise HTTPException(status_code=409, detail="Affectation déjà annulée")
     a.statut = "annule"
     db.commit()
-    return _avec_alertes(a)
+    return _affectation_out(a)

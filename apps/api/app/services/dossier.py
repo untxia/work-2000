@@ -9,6 +9,15 @@ from app import models as m
 
 DOCUMENTS_REQUIS = ("piece_identite", "justificatif_rib", "attestation_secu")
 
+# Libellés lisibles utilisés dans les alertes affichées à l'utilisateur.
+LIBELLES_DONNEES = {"rib": "RIB", "numero_secu": "numéro de sécurité sociale"}
+LIBELLES_DOCUMENTS = {
+    "piece_identite": "pièce d'identité",
+    "justificatif_rib": "justificatif de RIB",
+    "attestation_secu": "attestation de sécurité sociale",
+    "permis_conduire": "permis de conduire",
+}
+
 
 def diagnostic(interimaire: m.Interimaire, maintenant: datetime | None = None) -> dict:
     maintenant = maintenant or datetime.now()
@@ -46,7 +55,7 @@ def alertes(interimaire: m.Interimaire) -> list[str]:
     texte = []
     if not interimaire.consentement_contact:
         texte.append("Consentement de contact absent")
-    texte += [f"Donnée manquante : {n}" for n in d["donnees_manquantes"]]
-    texte += [f"Pièce manquante : {n}" for n in d["documents_manquants"]]
-    texte += [f"Pièce expirée : {n}" for n in d["documents_expires"]]
+    texte += [f"Donnée manquante : {LIBELLES_DONNEES[n]}" for n in d["donnees_manquantes"]]
+    texte += [f"Pièce manquante : {LIBELLES_DOCUMENTS[n]}" for n in d["documents_manquants"]]
+    texte += [f"Pièce expirée : {LIBELLES_DOCUMENTS[n]}" for n in d["documents_expires"]]
     return texte

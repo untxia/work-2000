@@ -2,6 +2,10 @@
 
 export type Canal = 'email' | 'sms' | 'whatsapp'
 export type StatutEnvoi = 'en_attente' | 'envoye' | 'lu' | 'accepte' | 'rejete'
+export type StatutMission = 'ajoutee' | 'en_cours' | 'finie' | 'annulee'
+export type StatutAffectation = 'propose' | 'valide' | 'annule'
+export type OrigineAffectation = 'manuel' | 'agent'
+export type TypeDocument = 'piece_identite' | 'justificatif_rib' | 'attestation_secu' | 'permis_conduire'
 
 export interface Competence {
   id_competence: number
@@ -92,4 +96,107 @@ export interface Envoi {
   score: number | null
   date_envoi: string
   log_rgpd: string | null
+}
+
+/** RIB et numéro de sécu ne sont jamais renvoyés en clair : seule la version masquée l'est. */
+export interface Interimaire {
+  id_interimaire: number
+  prenom: string
+  nom: string
+  email: string
+  telephone: string | null
+  localisation: string | null
+  canal_prefere: Canal | null
+  consentement_contact: boolean
+  permis_conduire: string | null
+  rib_masque: string | null
+  numero_secu_masque: string | null
+  date_dernier_contact: string
+}
+
+export interface InterimaireSaisie {
+  prenom: string
+  nom: string
+  email: string
+  telephone: string | null
+  localisation: string | null
+  canal_prefere: Canal | null
+  consentement_contact: boolean
+  permis_conduire: string | null
+  rib: string | null
+  numero_secu: string | null
+}
+
+export interface DocumentInterimaire {
+  id_document: number
+  type_document: TypeDocument
+  date_reception: string
+  date_expiration: string | null
+}
+
+export interface Dossier {
+  complet: boolean
+  donnees_manquantes: string[]
+  documents_manquants: TypeDocument[]
+  documents_expires: TypeDocument[]
+}
+
+export interface PlanningItem {
+  id_affectation: number
+  id_mission: number
+  entreprise: string
+  metier: string
+  localisation: string
+  debut: string
+  fin: string
+  statut: StatutAffectation
+  origine: OrigineAffectation
+}
+
+export interface Mission {
+  id_mission: number
+  id_entreprise: number
+  entreprise_nom: string
+  metier: string
+  localisation: string
+  date_debut: string
+  date_fin: string
+  nombre_postes: number
+  statut: StatutMission
+}
+
+export interface MissionSaisie {
+  id_entreprise: number
+  metier: string
+  localisation: string
+  date_debut: string
+  date_fin: string
+  nombre_postes: number
+}
+
+export interface Affectation {
+  id_affectation: number
+  id_mission: number
+  id_interimaire: number
+  interimaire_nom: string
+  mission_metier: string
+  mission_debut: string | null
+  mission_fin: string | null
+  entreprise_nom: string
+  debut: string
+  fin: string
+  statut: StatutAffectation
+  origine: OrigineAffectation
+  valide_le: string | null
+  /** Points d'attention sur le dossier de l'intérimaire ; ne bloquent pas la validation. */
+  alertes: string[]
+}
+
+export interface Disponible {
+  id_interimaire: number
+  prenom: string
+  nom: string
+  canal_prefere: Canal | null
+  consentement_contact: boolean
+  dossier_complet: boolean
 }
