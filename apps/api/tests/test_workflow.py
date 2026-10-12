@@ -135,3 +135,11 @@ def test_suppression_perimetre_en_cascade(client, monde):
     client.post(f"/perimetres/{pid}/actualiser-scores")
     assert client.delete(f"/perimetres/{pid}").status_code == 204
     assert client.get(f"/perimetres/{pid}").status_code == 404
+
+
+def test_envoi_renvoie_les_noms_pour_l_affichage(client, monde):
+    envoi = client.post("/envois-profil/", json=envoi_body(monde)).json()
+    assert envoi["candidat_nom"] == "Jean Dupont"
+    assert envoi["entreprise_nom"] == "Boucherie Martin"
+    (liste,) = client.get("/envois-profil/").json()
+    assert liste["candidat_nom"] == "Jean Dupont"

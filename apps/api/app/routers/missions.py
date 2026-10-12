@@ -5,7 +5,7 @@ Une affectation est d'abord *proposée* (par un humain ou par l'agent IA) puis
 """
 
 from datetime import datetime
-from typing import Literal, Optional
+from typing import Optional
 
 from fastapi import APIRouter, Depends, HTTPException, Query
 from pydantic import BaseModel, ConfigDict, model_validator
@@ -16,13 +16,12 @@ from app import models as m
 from app.database import get_db
 from app.routers.interimaires import trouver as trouver_interimaire
 from app.services import dossier
+from app.valeurs import OrigineAffectation, StatutMission
 from app.validation import naif
 
 router = APIRouter(prefix="/missions", tags=["missions"])
 affectations_router = APIRouter(prefix="/affectations", tags=["missions"])
 
-StatutMission = Literal["ajoutee", "en_cours", "finie", "annulee"]
-Canal = Literal["email", "sms", "whatsapp"]
 
 # Transitions autorisées : une mission terminée ou annulée ne bouge plus.
 TRANSITIONS = {
@@ -77,7 +76,7 @@ class AffectationCreate(BaseModel):
     id_interimaire: int
     debut: Optional[datetime] = None
     fin: Optional[datetime] = None
-    origine: Literal["manuel", "agent"] = "manuel"
+    origine: OrigineAffectation = "manuel"
 
 
 class AffectationOut(BaseModel):

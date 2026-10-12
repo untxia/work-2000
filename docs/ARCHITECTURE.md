@@ -1,0 +1,145 @@
+# Architecture et guide de reprise
+
+Pour qui reprend le code : comment il est organisé, où vivent les règles, et comment faire les changements courants. Pour le quoi et le pourquoi, voir le [cahier des charges](CAHIER_DES_CHARGES.md), le [schéma fonctionnel](SCHEMA_FONCTIONNEL.md) et le [cahier de bord](CAHIER_DE_BORD.md).
+
+## Vue d'ensemble
+
+```
+Client (interface web, assistant IA via MCP, Tempo plus tard)
+        │  HTTP + clé API
+        ▼
+  routers/      validation des entrées, codes HTTP, appel des règles
+        │
+        ├── matching_ia.py, services/    règles métier (sans HTTP)
+        │
+        ▼
+  models.py ── SQLAlchemy ── PostgreSQL (SQLite en développement)
+```
+
+| Dossier / fichier | Rôle |
+|---|---|
+| `apps/api/app/main.py` | Création de l'application, gestion des erreurs, branchement des routeurs |
+| `apps/api/app/config.py` | Variables d'environnement lues une fois |
+| `apps/api/app/security.py` | Authentification par clé API (Bearer) |
+| `apps/api/app/database.py` | Moteur et session SQLAlchemy |
+| `apps/api/app/models.py` | **Tables** : une classe par table, contraintes CHECK et index |
+| `apps/api/app/valeurs.py` | **Listes de valeurs** (canaux, statuts, types) : source unique |
+| `apps/api/app/crypto.py` | Chiffrement des champs sensibles (RIB, numéro de sécu) |
+| `apps/api/app/validation.py` | Contrôle IBAN et numéro de sécu, masquage, dates sans fuseau |
+| `apps/api/app/matching_ia.py` | Scoring explicable et blocages d'envoi |
+| `apps/api/app/routers/` | Une API par sujet : `perimetres`, `candidats`, `competences`, `entreprises`, `envois`, `interimaires`, `missions` |
+| `apps/api/app/services/` | `dossier` (pièces manquantes), `messagerie` (envoi, **non branché**), `templates` (modèles de messages) |
+| `apps/api/migrations/` | Migrations Alembic : l'historique du schéma |
+| `apps/api/tests/` | Tests de bout en bout par l'API, sur SQLite en mémoire |
+| `apps/mcp/server.py` | Serveur MCP : expose périmètres et matching à un assistant IA en appelant l'API |
+| `apps/web/` | Interface web (voir la section dédiée plus bas) |
+| `brand/`, `docs/maquettes/` | Identité visuelle et maquettes |
+
+## Interface web (`apps/web`)
+
+React + TypeScript + Vite. Elle ne contient **aucune règle métier** : elle affiche ce que l'API renvoie et affiche ses messages d'erreur tels quels. Une règle qui change se change dans l'API, pas ici.
+
+```
+src/
+  api/          un fichier par sujet (perimetres, envois…), types.ts, client.ts
+  components/   éléments partagés : Layout, Modal, ConfirmDialog, ErrorBanner, ScoreBadge…
+  features/     un dossier par écran ou groupe d'écrans (perimetres, envois)
+  hooks/        useAsync : chargement, erreur, rechargement
+  lib/          fonctions pures : niveau de score, formats, libellés
+  styles/       app.css ; les couleurs viennent de brand/tokens.css
+```
+
+| Sujet | Où |
+|---|---|
+| Adresse de l'API et clé d'accès | `api/client.ts` (`/api` relayé vers l'API par `vite.config.ts` en développement) |
+| Un appel à l'API | une fonction dans `api/<sujet>.ts`, typée par `api/types.ts` |
+| Seuils de couleur des scores | `lib/score.ts` (80 et 60, comme la charte) |
+| Libellés des canaux et statuts | `lib/libelles.ts` (doivent suivre `apps/api/app/valeurs.py`) |
+| Menu et routes | `components/Layout.tsx` et `App.tsx` |
+
+**Ajouter un écran** : créer un dossier dans `features/`, ajouter les fonctions d'appel dans `api/`, ajouter la route dans `App.tsx` et l'entrée de menu dans `Layout.tsx`, puis un test à côté du composant (`*.test.tsx`).
+
+**Changer ce que l'API renvoie** : mettre à jour `api/types.ts`. Le compilateur signale alors tous les écrans touchés.
+
+**Conventions** : textes en français ; composants et fonctions nommés en français comme dans l'API ; pas de couleur en dur (variables `--w2k-*`) ; un état n'est jamais signalé par la couleur seule ; dialogues via `components/Modal` (élément `<dialog>` natif).
+
+**Commandes** (depuis `apps/web`) : `npm run dev`, `npm test`, `npm run typecheck`, `npm run lint`, `npm run build`.
+
+**Limites connues** : l'accès repose sur la clé API partagée, saisie dans le navigateur et gardée le temps de la session (pas de comptes) ; listes limitées à 100 éléments sans pagination ; pas d'écrans candidats, entreprises, intérimaires ni missions (l'API les expose) ; l'aperçu du message à envoyer n'est pas affiché.
+
+## Où vivent les règles métier
+
+| Règle | Endroit |
+|---|---|
+| Poids et notes du scoring | `matching_ia.py` (`POIDS`, `scorer_*`) |
+| Blocages d'envoi (interdiction, refus, doublon) | `matching_ia.raisons_blocage` |
+| Contrôles d'un envoi (consentement, blocages, seuil) et leur ordre | `routers/envois.py`, `creer_envoi` |
+| Seuil d'envoi | `config.py` (`SEUIL_ENVOI`) |
+| Transitions de statut d'une mission | `routers/missions.py` (`TRANSITIONS`) |
+| Validation d'une affectation (chevauchement, postes) | `routers/missions.py`, `valider_affectation` |
+| Pièces requises d'un intérimaire | `services/dossier.py` |
+| Valeurs autorisées | `valeurs.py` |
+| Anonymisation à la suppression | `routers/candidats.py` et `routers/interimaires.py` (`supprimer_*`) |
+
+## Changements courants
+
+**Ajouter un champ à une table**
+1. Ajouter la colonne dans `models.py`.
+2. Ajouter le champ aux schémas Pydantic du routeur (`Create`, `Update`, `Out`).
+3. Écrire une migration : `alembic revision --autogenerate -m "description"` (depuis `apps/api`), relire le fichier, puis `alembic upgrade head`.
+4. Écrire ou compléter un test dans `tests/`.
+5. Mettre à jour `docs/DICTIONNAIRE_DONNEES.md`, `docs/MLD.md`, `docs/schema.sql` si la table change.
+
+**Ajouter une route**
+1. Ajouter la fonction dans le routeur du sujet (ou créer `routers/<sujet>.py` et l'ajouter dans `main.py`).
+2. Réutiliser les helpers de recherche du routeur (`_perimetre`, `trouver`, `_mission`…) pour renvoyer 404 de façon uniforme.
+3. Tester, puis compléter `docs/ENDPOINTS.md`.
+
+**Ajouter un canal, un statut ou un type de pièce**
+Suivre la procédure en tête de `valeurs.py` : ajouter la valeur, écrire la migration de la contrainte CHECK, mettre à jour le dictionnaire.
+
+**Changer ou ajouter un critère de scoring**
+Voir le mode d'emploi en tête de `matching_ia.py`. Les tests vérifient que les poids totalisent 100.
+
+**Brancher un vrai fournisseur de messagerie (SMS, WhatsApp, mail)**
+Implémenter `services/messagerie.transmettre` pour chaque canal : elle renvoie `True` quand le message est parti, et le statut du message passe alors à `envoye`. Rien d'autre à changer pour que `envois` en profite.
+
+**Brancher Tempo ou un autre système**
+Créer un module dans `services/` (un client par système externe), appelé depuis les routeurs ou un traitement planifié. Garder les règles métier dans `matching_ia.py` et `services/`, jamais dans le client externe : c'est ce qui permet de changer de système sans toucher aux règles. Décision déjà prise : l'agent IA **propose**, un humain valide, et l'on n'écrit pas directement dans Tempo.
+
+**Changer de workflow**
+Les statuts (`valeurs.py`), les transitions (`TRANSITIONS` dans `missions.py`) et les contrôles d'envoi (`creer_envoi`) sont les trois endroits à regarder ; chacun est volontairement isolé et testé.
+
+## Conventions
+
+- **Langue :** noms de tables, de champs, de routes et de messages d'erreur en français, sans accents dans les identifiants.
+- **Une règle, un endroit** : pas de liste de valeurs ni de règle recopiée dans plusieurs fichiers.
+- **Routeurs fins :** valider, appeler, répondre. Ce qui est réutilisable ou testable seul va dans `services/` ou un module métier.
+- **Messages d'erreur :** dire ce qui s'est passé, en français, avec le bon code (404 introuvable, 409 conflit ou règle métier, 422 donnée invalide, 403 consentement, 503 clé de chiffrement).
+- **Données sensibles :** jamais en clair dans une réponse, un journal ou un test affiché. Passer par `crypto.EncryptedString` et `validation.masquer`.
+- **Suppression :** logique (`supprime_le`) avec anonymisation pour les personnes ; toujours filtrer `supprime_le IS NULL` dans les listes.
+- **Dates :** naïves, en UTC, via `validation.naif` pour les entrées avec fuseau.
+- **Qualité :** `ruff check .` et `pytest -q` doivent passer avant tout commit ; la CI le vérifie, ainsi que la montée et la descente des migrations sur PostgreSQL.
+
+## Lancer, tester, migrer
+
+Depuis `apps/api` (installation et variables d'environnement : voir le [README](../README.md)) :
+
+```
+pytest -q                                    # tests
+ruff check .                                 # style
+alembic upgrade head                         # appliquer les migrations
+alembic revision --autogenerate -m "..."     # créer une migration
+alembic check                                # modèles et migrations sont-ils alignés ?
+uvicorn app.main:app --reload                # lancer l'API
+```
+
+## Pièges connus
+
+- **Clé de chiffrement :** `WORK2000_ENCRYPTION_KEY` perdue ou changée rend le RIB et le numéro de sécu illisibles ; il n'y a pas de rotation de clé.
+- **Doublon d'envoi :** détecté par couple candidat/entreprise (`raisons_blocage`), alors que la base n'impose l'unicité que par triplet candidat/entreprise/périmètre. Les documents (MCD RG5 et RG6) décrivent les deux.
+- **Localisation :** le scoring compare des noms de ville ; la distance réelle et le rayon ne sont pas calculés.
+- **Authentification :** une seule clé API partagée ; pas de comptes ni de rôles.
+- **Messagerie :** rien n'est envoyé tant que `transmettre` n'est pas implémentée.
+- **SQLite et PostgreSQL :** le développement et les tests tournent sur SQLite ; la production sur PostgreSQL. Le test des migrations sur PostgreSQL est fait par la CI.
+- **Pièces :** seules les métadonnées sont stockées, pas les fichiers.

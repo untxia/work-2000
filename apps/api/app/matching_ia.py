@@ -1,351 +1,219 @@
-"""Système de matching IA pour le sourcing de candidats.
+"""Matching candidats ↔ périmètres : scoring multi-critères explicable.
 
-Implémente un algorithme de scoring multi-critères avec explainabilité
-pour matcher les candidats aux périmètres de recherche.
+Le score global (0-100) est la somme pondérée de cinq critères. Chaque critère
+est renvoyé avec son poids, sa note et un commentaire (exigence d'explicabilité
+de l'AI Act) : il n'y a pas de boîte noire.
 
-Pondération du scoring:
-- Localisation: 20%
-- Disponibilité: 25%
-- Expérience: 20%
-- Compétences: 20%
-- Métier/ROME: 15%
+Pour modifier le scoring :
+- un poids : changer POIDS (la somme doit rester 100) ;
+- la règle d'un critère : modifier la fonction `scorer_*` correspondante ;
+- un nouveau critère : ajouter une fonction `scorer_*`, une entrée dans POIDS et
+  une ligne dans `calcul_score_candidat`. Les tests de `test_workflow.py`
+  vérifient la liste des critères et que les poids totalisent 100.
 
-Blocages critiques:
-- Compétences obligatoires manquantes → score 0
-- Candidat interdit chez entreprise → score 0
-- Entreprise refuse profils spontanés → envoi bloqué
-- Profil déjà envoyé → doublon bloqué
+Limites connues (voir docs/CAHIER_DE_BORD.md) :
+- la localisation compare des noms de ville ; la distance réelle et le rayon ne
+  sont pas calculés (une ville différente vaut 50 si un rayon est fixé, sinon 30) ;
+- une compétence obligatoire manquante met le critère Compétences à 0 mais ne
+  met pas le score global à 0 ;
+- les blocages d'envoi (interdiction, refus, doublon) sont dans `raisons_blocage`
+  et sont vérifiés à l'envoi, pas pendant le scoring.
 """
 
 from dataclasses import dataclass, field
 from datetime import datetime
-from typing import Any, Dict, List, Tuple
+from typing import Any
 
 from sqlalchemy.orm import Session
 
 from app import models as m
 
+# Poids des critères, en % ; leur somme vaut 100.
+POIDS = {
+    "Localisation": 20,
+    "Disponibilité": 25,
+    "Expérience": 20,
+    "Compétences": 20,
+    "Métier": 15,
+}
+
 
 @dataclass
 class MatchingScore:
-    """Résultat du scoring avec décomposition par critères."""
+    """Score global d'un candidat pour un périmètre, avec le détail par critère."""
+
     score: float
     id_candidat: int
     id_perimetre: int
-    criteres: Dict[str, Dict[str, Any]] = field(default_factory=dict)
+    criteres: dict[str, dict[str, Any]] = field(default_factory=dict)
     timestamp: datetime = field(default_factory=datetime.now)
 
-    def add_critere(self, nom: str, poids: int, obtenu: float, commentaire: str = ""):
-        """Ajoute un critère au breakdown du score."""
-        self.criteres[nom] = {
-            "poids": poids,
-            "obtenu": obtenu,
-            "commentaire": commentaire
-        }
+    def add_critere(self, nom: str, obtenu: float, commentaire: str = "") -> None:
+        self.criteres[nom] = {"poids": POIDS[nom], "obtenu": obtenu, "commentaire": commentaire}
 
 
 def scorer_localisation(candidat: m.Candidat, perimetre: m.PerimetreRecherche) -> float:
-    """
-    Score de localisation (0-100).
-
-    Critères:
-    - Distance ≤ rayon: 100
-    - Distance > rayon mais proche: 50
-    - Distance très loin: 0
-    """
+    """100 si même ville ; 50 si ville différente avec un rayon fixé ; 30 sinon ; 50 si inconnue."""
     if not candidat.localisation or not perimetre.localisation:
         return 50
-
-    # Simplifié: vérifier si localisation correspond
     if candidat.localisation.lower() == perimetre.localisation.lower():
         return 100
-
-    # Bonus pour proximité approximative
-    if perimetre.rayon_km and candidat.localisation:
-        # À implémenter avec vrai calcul géographique
-        return 50
-
-    return 30
+    # Le calcul de distance réelle reste à faire : on ne distingue pas encore proche et lointain.
+    return 50 if perimetre.rayon_km else 30
 
 
 def scorer_disponibilite(candidat: m.Candidat, perimetre: m.PerimetreRecherche) -> float:
-    """
-    Score de disponibilité (0-100).
-
-    Critères:
-    - Disponible immédiatement: 100
-    - Disponible sous 2 semaines: 80
-    - Disponible mais date lointaine: 50
-    - Non disponible: 0
-    """
-    if not hasattr(candidat, 'statut_disponibilite'):
-        return 50
-
-    statut = candidat.statut_disponibilite.lower() if candidat.statut_disponibilite else ""
-
+    """100 immédiat ; 80 sous quelques semaines ; 0 indisponible ; 50 si le statut est inconnu."""
+    statut = (candidat.statut_disponibilite or "").lower()
     if "immédiat" in statut or "immediate" in statut:
         return 100
-    elif "semaine" in statut or "week" in statut:
+    if "semaine" in statut or "week" in statut:
         return 80
-    elif "indisponible" in statut or "unavailable" in statut:
+    if "indisponible" in statut or "unavailable" in statut:
         return 0
-
     return 50
 
 
 def scorer_experience(candidat: m.Candidat, perimetre: m.PerimetreRecherche) -> float:
-    """
-    Score d'expérience (0-100).
-
-    Critères:
-    - Expérience ≥ expérience_min: 100
-    - Expérience légèrement < min: 70
-    - Pas d'expérience: 0
-    """
-    if not hasattr(candidat, 'experience_annees') or candidat.experience_annees is None:
+    """100 si expérience ≥ minimum ; 70 s'il manque au plus 2 ans ; dégradé ensuite ; 50 si inconnue."""
+    if candidat.experience_annees is None:
         return 50
-
-    exp_min = perimetre.experience_min or 0
-    exp_candidat = candidat.experience_annees
-
-    if exp_candidat >= exp_min:
+    manque = (perimetre.experience_min or 0) - candidat.experience_annees
+    if manque <= 0:
         return 100
-    elif exp_candidat >= exp_min - 2:
+    if manque <= 2:
         return 70
-    else:
-        return max(0, 50 - (exp_min - exp_candidat) * 10)
+    return max(0, 50 - manque * 10)
 
 
 def scorer_competences(candidat: m.Candidat, perimetre: m.PerimetreRecherche) -> float:
-    """
-    Score de compétences (0-100).
-
-    Critères:
-    - Toutes compétences obligatoires: 100
-    - Compétences obligatoires partiellement: 50
-    - Compétences obligatoires manquantes: 0 (BLOCAGE)
-    """
-    # Récupérer les compétences obligatoires du périmètre
-    competences_obligatoires = [
-        c for c in perimetre.competences
-        if hasattr(c, 'obligatoire') and c.obligatoire
-    ]
-
-    if not competences_obligatoires:
-        return 100
-
-    # Vérifier compétences du candidat
-    competences_candidat = set()
-    if hasattr(candidat, 'competences') and candidat.competences:
-        competences_candidat = {c.id_competence for c in candidat.competences}
-
-    competences_req = {c.id_competence for c in competences_obligatoires}
-
-    # Compétences manquantes = blocage
-    competences_manquantes = competences_req - competences_candidat
-    if competences_manquantes:
-        return 0  # BLOCAGE
-
-    # Toutes les compétences obligatoires présentes
-    return 100
+    """100 si toutes les compétences obligatoires sont présentes (ou s'il n'y en a pas), sinon 0."""
+    requises = {c.id_competence for c in perimetre.competences if c.obligatoire}
+    possedees = {c.id_competence for c in candidat.competences}
+    return 100 if requises <= possedees else 0
 
 
 def scorer_metier(candidat: m.Candidat, perimetre: m.PerimetreRecherche) -> float:
-    """
-    Score de métier/ROME (0-100).
+    """100 si même code ROME ou même métier ; 70 si domaine ROME ou mot du métier en commun ; sinon 50.
 
-    Critères:
-    - Code ROME exact: 100
-    - Métier connexe: 70
-    - Domaine connexe: 50
-    - Différent: 0
+    Sans code ROME dans le périmètre, la note est neutre (70).
     """
     if not perimetre.code_rome:
         return 70
 
-    if hasattr(candidat, 'code_rome') and candidat.code_rome:
+    if candidat.code_rome:
         if candidat.code_rome == perimetre.code_rome:
             return 100
-        # Même première lettre = domaine connexe
-        if candidat.code_rome[0] == perimetre.code_rome[0]:
+        if candidat.code_rome[0] == perimetre.code_rome[0]:  # même domaine (première lettre)
             return 70
 
-    if hasattr(candidat, 'metier') and perimetre.metier:
-        if candidat.metier and perimetre.metier:
-            if candidat.metier.lower() == perimetre.metier.lower():
-                return 100
-            if any(word in candidat.metier.lower()
-                   for word in perimetre.metier.lower().split()):
-                return 70
+    if candidat.metier and perimetre.metier:
+        metier_candidat = candidat.metier.lower()
+        if metier_candidat == perimetre.metier.lower():
+            return 100
+        if any(mot in metier_candidat for mot in perimetre.metier.lower().split()):
+            return 70
 
     return 50
 
 
 def calcul_score_candidat(
-    db: Session,
-    candidat: m.Candidat,
-    perimetre: m.PerimetreRecherche
+    db: Session, candidat: m.Candidat, perimetre: m.PerimetreRecherche
 ) -> MatchingScore:
-    """
-    Calcule le score global d'un candidat pour un périmètre.
+    """Calcule le score pondéré d'un candidat pour un périmètre, avec le détail des critères."""
+    notes = {
+        "Localisation": scorer_localisation(candidat, perimetre),
+        "Disponibilité": scorer_disponibilite(candidat, perimetre),
+        "Expérience": scorer_experience(candidat, perimetre),
+        "Compétences": scorer_competences(candidat, perimetre),
+        "Métier": scorer_metier(candidat, perimetre),
+    }
+    score = sum(notes[nom] * poids / 100 for nom, poids in POIDS.items())
 
-    Score pondéré:
-    - Localisation: 20%
-    - Disponibilité: 25%
-    - Expérience: 20%
-    - Compétences: 20%
-    - Métier: 15%
-    """
-    # Calculer scores individuels
-    score_loc = scorer_localisation(candidat, perimetre)
-    score_dispo = scorer_disponibilite(candidat, perimetre)
-    score_exp = scorer_experience(candidat, perimetre)
-    score_comp = scorer_competences(candidat, perimetre)
-    score_metier = scorer_metier(candidat, perimetre)
+    experience = candidat.experience_annees if candidat.experience_annees is not None else "N/A"
+    commentaires = {
+        "Localisation": f"Distance: {candidat.localisation or 'N/A'} vs {perimetre.localisation}",
+        "Disponibilité": f"Statut: {candidat.statut_disponibilite or 'N/A'}",
+        "Expérience": f"Expérience: {experience} ans (min: {perimetre.experience_min or 0})",
+        "Compétences": (
+            "Compétences obligatoires présentes" if notes["Compétences"] > 0 else "Compétences manquantes ✗"
+        ),
+        "Métier": f"Métier: {candidat.metier or 'N/A'} (ROME: {perimetre.code_rome or 'N/A'})",
+    }
 
-    # Score pondéré
-    score_global = (
-        score_loc * 0.20 +
-        score_dispo * 0.25 +
-        score_exp * 0.20 +
-        score_comp * 0.20 +
-        score_metier * 0.15
+    resultat = MatchingScore(
+        score=score, id_candidat=candidat.id_candidat, id_perimetre=perimetre.id_perimetre
     )
-
-    # Créer l'objet score avec détails
-    matching = MatchingScore(
-        score=score_global,
-        id_candidat=candidat.id_candidat,
-        id_perimetre=perimetre.id_perimetre
-    )
-
-    # Ajouter les critères
-    matching.add_critere(
-        "Localisation",
-        20,
-        score_loc,
-        f"Distance: {candidat.localisation or 'N/A'} vs {perimetre.localisation}"
-    )
-    matching.add_critere(
-        "Disponibilité",
-        25,
-        score_dispo,
-        f"Statut: {candidat.statut_disponibilite or 'N/A'}"
-    )
-    matching.add_critere(
-        "Expérience",
-        20,
-        score_exp,
-        f"Expérience: {getattr(candidat, 'experience_annees', 'N/A')} ans (min: {perimetre.experience_min or 0})"
-    )
-    matching.add_critere(
-        "Compétences",
-        20,
-        score_comp,
-        "Compétences obligatoires présentes" if score_comp > 0 else "Compétences manquantes ✗"
-    )
-    matching.add_critere(
-        "Métier",
-        15,
-        score_metier,
-        f"Métier: {getattr(candidat, 'metier', 'N/A')} (ROME: {perimetre.code_rome or 'N/A'})"
-    )
-
-    return matching
+    for nom in POIDS:
+        resultat.add_critere(nom, notes[nom], commentaires[nom])
+    return resultat
 
 
 def lister_candidats_matching(
-    db: Session,
-    perimetre: m.PerimetreRecherche,
-    seuil: float = 60.0,
-    limite: int = 20
-) -> List[Tuple[m.Candidat, MatchingScore]]:
-    """
-    Liste les candidats matchant ce périmètre, triés par score décroissant.
-
-    Args:
-        db: Session SQLAlchemy
-        perimetre: Périmètre de recherche
-        seuil: Score minimum accepté (0-100, défaut: 60)
-        limite: Nombre max de candidats à retourner (défaut: 20)
-
-    Returns:
-        Liste de tuples (candidat, score)
-    """
-    # Récupérer tous les candidats
+    db: Session, perimetre: m.PerimetreRecherche, seuil: float = 60.0, limite: int = 20
+) -> list[tuple[m.Candidat, MatchingScore]]:
+    """Meilleurs candidats actifs (score ≥ seuil), du plus au moins bien classé, au plus `limite`."""
     candidats = db.query(m.Candidat).filter(m.Candidat.supprime_le.is_(None)).all()
-
-    # Calculer scores
-    resultats = []
-    for candidat in candidats:
-        score_obj = calcul_score_candidat(db, candidat, perimetre)
-        if score_obj.score >= seuil:
-            resultats.append((candidat, score_obj))
-
-    # Trier par score décroissant
-    resultats.sort(key=lambda x: x[1].score, reverse=True)
-
-    # Retourner les N meilleurs
-    return resultats[:limite]
+    scores = [(c, calcul_score_candidat(db, c, perimetre)) for c in candidats]
+    retenus = [(c, s) for c, s in scores if s.score >= seuil]
+    retenus.sort(key=lambda couple: couple[1].score, reverse=True)
+    return retenus[:limite]
 
 
 def actualiser_matchings(db: Session, perimetre: m.PerimetreRecherche) -> int:
-    """
-    Recalcule et persiste tous les scores de matching pour ce périmètre.
+    """Recalcule et enregistre le score de chaque candidat actif pour ce périmètre.
 
-    Crée/met à jour les enregistrements Matching en DB avec les critères détaillés.
-
-    Returns:
-        Nombre de matchings créés/mis à jour
+    Idempotent : un candidat a au plus un matching par périmètre, mis à jour au
+    recalcul. Renvoie le nombre de candidats traités.
     """
     candidats = db.query(m.Candidat).filter(m.Candidat.supprime_le.is_(None)).all()
-    count = 0
 
     for candidat in candidats:
-        score_obj = calcul_score_candidat(db, candidat, perimetre)
+        resultat = calcul_score_candidat(db, candidat, perimetre)
 
-        # Vérifier si matching existe
-        matching = db.query(m.Matching).filter(
-            m.Matching.id_candidat == candidat.id_candidat,
-            m.Matching.id_perimetre == perimetre.id_perimetre
-        ).first()
-
-        if not matching:
+        matching = (
+            db.query(m.Matching)
+            .filter(
+                m.Matching.id_candidat == candidat.id_candidat,
+                m.Matching.id_perimetre == perimetre.id_perimetre,
+            )
+            .first()
+        )
+        if matching is None:
             matching = m.Matching(
-                id_candidat=candidat.id_candidat,
-                id_perimetre=perimetre.id_perimetre,
-                score=score_obj.score
+                id_candidat=candidat.id_candidat, id_perimetre=perimetre.id_perimetre, score=resultat.score
             )
             db.add(matching)
-            db.flush()  # obtient id_matching avant de persister les critères
+            db.flush()  # obtient id_matching avant d'enregistrer les critères
         else:
-            matching.score = score_obj.score
+            matching.score = resultat.score
             matching.date_matching = datetime.now()
 
-        # Persister critères détaillés (créés ou mis à jour)
         existants = {c.nom_critere: c for c in matching.criteres}
-        for nom_critere, details in score_obj.criteres.items():
-            critere = existants.get(nom_critere)
+        for nom, details in resultat.criteres.items():
+            critere = existants.get(nom)
             if critere is None:
-                critere = m.MatchingCritere(id_matching=matching.id_matching, nom_critere=nom_critere)
+                critere = m.MatchingCritere(id_matching=matching.id_matching, nom_critere=nom)
                 db.add(critere)
-            critere.poids = details['poids']
-            critere.score_obtenu = details['obtenu']
-            critere.commentaire = details['commentaire']
-
-        count += 1
+            critere.poids = details["poids"]
+            critere.score_obtenu = details["obtenu"]
+            critere.commentaire = details["commentaire"]
 
     db.commit()
-    return count
+    return len(candidats)
 
 
 def raisons_blocage(
     db: Session,
     candidat: m.Candidat,
     entreprise: m.EntrepriseUtilisatrice,
-    perimetre: m.PerimetreRecherche
-) -> List[str]:
-    """Liste les raisons pour lesquelles l'envoi d'un profil est bloqué (vide = autorisé)."""
+    perimetre: m.PerimetreRecherche,
+) -> list[str]:
+    """Raisons pour lesquelles l'envoi du profil est bloqué (liste vide = autorisé).
+
+    Le doublon est détecté par couple candidat/entreprise, tous périmètres confondus ;
+    la base, elle, n'impose l'unicité que par triplet candidat/entreprise/périmètre.
+    """
     raisons = []
 
     if any(i.id_entreprise == entreprise.id_entreprise for i in candidat.interdictions):
@@ -354,11 +222,15 @@ def raisons_blocage(
     if not entreprise.accepte_profils:
         raisons.append("L'entreprise refuse les profils")
 
-    doublon = db.query(m.EnvoiProfil).filter(
-        m.EnvoiProfil.id_candidat == candidat.id_candidat,
-        m.EnvoiProfil.id_entreprise == entreprise.id_entreprise
-    ).first()
-    if doublon:
+    deja_envoye = (
+        db.query(m.EnvoiProfil)
+        .filter(
+            m.EnvoiProfil.id_candidat == candidat.id_candidat,
+            m.EnvoiProfil.id_entreprise == entreprise.id_entreprise,
+        )
+        .first()
+    )
+    if deja_envoye:
         raisons.append("Profil déjà envoyé à cette entreprise")
 
     return raisons
@@ -368,15 +240,7 @@ def scorer_entreprise_pour_pai(
     db: Session,
     candidat: m.Candidat,
     entreprise: m.EntrepriseUtilisatrice,
-    perimetre: m.PerimetreRecherche
+    perimetre: m.PerimetreRecherche,
 ) -> bool:
-    """
-    Valide l'envoi d'un profil à une entreprise pour une PAI (Proposition d'Action Itinérante).
-
-    Bloque si le candidat est interdit chez l'entreprise, si l'entreprise refuse
-    les profils, ou si le profil a déjà été envoyé (doublon).
-
-    Returns:
-        True si l'envoi est autorisé, False sinon
-    """
+    """True si l'envoi du profil à l'entreprise est autorisé (aucune raison de blocage)."""
     return not raisons_blocage(db, candidat, entreprise, perimetre)

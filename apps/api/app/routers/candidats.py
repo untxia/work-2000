@@ -5,7 +5,7 @@ l'historique des envois. Les données personnelles sont anonymisées.
 """
 
 from datetime import datetime
-from typing import Literal, Optional
+from typing import Optional
 
 from fastapi import APIRouter, Depends, HTTPException, Query
 from pydantic import BaseModel, ConfigDict, EmailStr
@@ -13,6 +13,7 @@ from sqlalchemy.orm import Session
 
 from app import models as m
 from app.database import get_db
+from app.valeurs import Canal
 
 router = APIRouter(prefix="/candidats", tags=["candidats"])
 
@@ -29,7 +30,7 @@ class CandidatCreate(BaseModel):
     titre_poste: Optional[str] = None
     code_rome: Optional[str] = None
     consentement_envoi: bool = False
-    canal_prefere: Optional[Literal["email", "sms", "whatsapp"]] = None
+    canal_prefere: Optional[Canal] = None
 
 
 class CandidatUpdate(BaseModel):
@@ -43,7 +44,7 @@ class CandidatUpdate(BaseModel):
     titre_poste: Optional[str] = None
     code_rome: Optional[str] = None
     consentement_envoi: Optional[bool] = None
-    canal_prefere: Optional[Literal["email", "sms", "whatsapp"]] = None
+    canal_prefere: Optional[Canal] = None
 
 
 class CandidatOut(BaseModel):

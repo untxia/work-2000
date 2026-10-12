@@ -20,13 +20,15 @@ from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.crypto import EncryptedString
 from app.database import Base
-
-CANAUX = ("email", "sms", "whatsapp")
-STATUTS_ENVOI = ("en_attente", "envoye", "lu", "accepte", "rejete")
-STATUTS_MISSION = ("ajoutee", "en_cours", "finie", "annulee")
-STATUTS_AFFECTATION = ("propose", "valide", "annule")
-ORIGINES_AFFECTATION = ("manuel", "agent")
-TYPES_DOCUMENT = ("piece_identite", "justificatif_rib", "attestation_secu", "permis_conduire")
+from app.valeurs import (
+    CANAUX,
+    ORIGINES_AFFECTATION,
+    STATUTS_AFFECTATION,
+    STATUTS_ENVOI,
+    STATUTS_MISSION,
+    TYPES_DOCUMENT,
+    en_liste,
+)
 
 
 class Competence(Base):
@@ -41,10 +43,7 @@ class Candidat(Base):
     __tablename__ = "candidat"
     __table_args__ = (
         Index("ix_candidat_localisation_exp", "localisation", "experience_annees"),
-        CheckConstraint(
-            "canal_prefere IS NULL OR canal_prefere IN ('email','sms','whatsapp')",
-            name="ck_candidat_canal_prefere",
-        ),
+        CheckConstraint(en_liste("canal_prefere", CANAUX, nullable=True), name="ck_candidat_canal_prefere"),
     )
 
     id_candidat: Mapped[int] = mapped_column(primary_key=True)
@@ -164,10 +163,7 @@ class MatchingCritere(Base):
 class EntrepriseUtilisatrice(Base):
     __tablename__ = "entreprise_utilisatrice"
     __table_args__ = (
-        CheckConstraint(
-            "canal_prefere IS NULL OR canal_prefere IN ('email','sms','whatsapp')",
-            name="ck_entreprise_canal_prefere",
-        ),
+        CheckConstraint(en_liste("canal_prefere", CANAUX, nullable=True), name="ck_entreprise_canal_prefere"),
     )
 
     id_entreprise: Mapped[int] = mapped_column(primary_key=True)
@@ -209,10 +205,8 @@ class EnvoiProfil(Base):
         UniqueConstraint(
             "id_candidat", "id_entreprise", "id_perimetre", name="uq_envoi_candidat_entreprise_perimetre"
         ),
-        CheckConstraint("canal IN ('email','sms','whatsapp')", name="ck_envoi_canal"),
-        CheckConstraint(
-            "statut IN ('en_attente','envoye','lu','accepte','rejete')", name="ck_envoi_statut"
-        ),
+        CheckConstraint(en_liste("canal", CANAUX), name="ck_envoi_canal"),
+        CheckConstraint(en_liste("statut", STATUTS_ENVOI), name="ck_envoi_statut"),
         Index("ix_envoi_candidat_entreprise", "id_candidat", "id_entreprise"),
     )
 
@@ -238,7 +232,7 @@ class EnvoiProfil(Base):
 class Message(Base):
     __tablename__ = "message"
     __table_args__ = (
-        CheckConstraint("canal IN ('email','sms','whatsapp')", name="ck_message_canal"),
+        CheckConstraint(en_liste("canal", CANAUX), name="ck_message_canal"),
     )
 
     id_message: Mapped[int] = mapped_column(primary_key=True)
@@ -257,10 +251,7 @@ class Interimaire(Base):
 
     __tablename__ = "interimaire"
     __table_args__ = (
-        CheckConstraint(
-            "canal_prefere IS NULL OR canal_prefere IN ('email','sms','whatsapp')",
-            name="ck_interimaire_canal_prefere",
-        ),
+        CheckConstraint(en_liste("canal_prefere", CANAUX, nullable=True), name="ck_interimaire_canal_prefere"),
     )
 
     id_interimaire: Mapped[int] = mapped_column(primary_key=True)
@@ -293,10 +284,7 @@ class DocumentInterimaire(Base):
 
     __tablename__ = "document_interimaire"
     __table_args__ = (
-        CheckConstraint(
-            "type_document IN ('piece_identite','justificatif_rib','attestation_secu','permis_conduire')",
-            name="ck_document_type",
-        ),
+        CheckConstraint(en_liste("type_document", TYPES_DOCUMENT), name="ck_document_type"),
     )
 
     id_document: Mapped[int] = mapped_column(primary_key=True)
@@ -315,9 +303,7 @@ class Mission(Base):
     __tablename__ = "mission"
     __table_args__ = (
         CheckConstraint("date_fin >= date_debut", name="ck_mission_dates"),
-        CheckConstraint(
-            "statut IN ('ajoutee','en_cours','finie','annulee')", name="ck_mission_statut"
-        ),
+        CheckConstraint(en_liste("statut", STATUTS_MISSION), name="ck_mission_statut"),
         CheckConstraint("nombre_postes >= 1", name="ck_mission_postes"),
         Index("ix_mission_statut_debut", "statut", "date_debut"),
     )
@@ -352,8 +338,8 @@ class Affectation(Base):
     __table_args__ = (
         UniqueConstraint("id_mission", "id_interimaire", "debut", name="uq_affectation_creneau"),
         CheckConstraint("fin > debut", name="ck_affectation_creneau"),
-        CheckConstraint("statut IN ('propose','valide','annule')", name="ck_affectation_statut"),
-        CheckConstraint("origine IN ('manuel','agent')", name="ck_affectation_origine"),
+        CheckConstraint(en_liste("statut", STATUTS_AFFECTATION), name="ck_affectation_statut"),
+        CheckConstraint(en_liste("origine", ORIGINES_AFFECTATION), name="ck_affectation_origine"),
         Index("ix_affectation_interimaire_debut", "id_interimaire", "debut"),
     )
 

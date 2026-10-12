@@ -6,7 +6,7 @@ garde une trace RGPD (qui, quoi, quand, pourquoi).
 """
 
 from datetime import datetime
-from typing import Literal, Optional
+from typing import Optional
 
 from fastapi import APIRouter, Depends, HTTPException, Query
 from pydantic import BaseModel, ConfigDict
@@ -17,11 +17,10 @@ from app import models as m
 from app.config import settings
 from app.database import get_db
 from app.services import messagerie, templates
+from app.valeurs import Canal, StatutEnvoi
 
 router = APIRouter(prefix="/envois-profil", tags=["envois"])
 
-Canal = Literal["email", "sms", "whatsapp"]
-Statut = Literal["en_attente", "envoye", "lu", "accepte", "rejete"]
 
 
 class EnvoiCreate(BaseModel):
@@ -32,7 +31,7 @@ class EnvoiCreate(BaseModel):
 
 
 class EnvoiUpdate(BaseModel):
-    statut: Statut
+    statut: StatutEnvoi
 
 
 class EnvoiOut(BaseModel):
@@ -46,6 +45,16 @@ class EnvoiOut(BaseModel):
     score: Optional[float]
     date_envoi: datetime
     log_rgpd: Optional[str]
+    candidat_nom: str = ""
+    entreprise_nom: str = ""
+
+
+def _out(envoi: m.EnvoiProfil) -> EnvoiOut:
+    """Envoi avec le nom du candidat et de l'entreprise, pour l'affichage."""
+    sortie = EnvoiOut.model_validate(envoi)
+    sortie.candidat_nom = f"{envoi.candidat.prenom} {envoi.candidat.nom}"
+    sortie.entreprise_nom = envoi.entreprise.nom
+    return sortie
 
 
 def _trouver(db: Session, modele, id_, nom: str):
@@ -100,36 +109,40 @@ def creer_envoi(body: EnvoiCreate, db: Session = Depends(get_db)):
     )
     messagerie.enregistrer_message(db, envoi, body.canal, contenu, "notification_entreprise")
     db.commit()
-    return envoi
+    return _out(envoi)
 
 
 @router.get("/", response_model=list[EnvoiOut])
 def lister_envois(
     skip: int = Query(0, ge=0),
     limit: int = Query(20, ge=1, le=100),
-    statut: Optional[Statut] = None,
+    statut: Optional[StatutEnvoi] = None,
     db: Session = Depends(get_db),
 ):
     q = db.query(m.EnvoiProfil)
     if statut:
         q = q.filter(m.EnvoiProfil.statut == statut)
-    return q.order_by(m.EnvoiProfil.id_envoi.desc()).offset(skip).limit(limit).all()
+    return [_out(e) for e in q.order_by(m.EnvoiProfil.id_envoi.desc()).offset(skip).limit(limit)]
 
 
-@router.get("/{id_envoi}", response_model=EnvoiOut)
-def obtenir_envoi(id_envoi: int, db: Session = Depends(get_db)):
+def _envoi(db: Session, id_envoi: int) -> m.EnvoiProfil:
     envoi = db.get(m.EnvoiProfil, id_envoi)
     if not envoi:
         raise HTTPException(status_code=404, detail="Envoi non trouvé")
     return envoi
 
 
+@router.get("/{id_envoi}", response_model=EnvoiOut)
+def obtenir_envoi(id_envoi: int, db: Session = Depends(get_db)):
+    return _out(_envoi(db, id_envoi))
+
+
 @router.patch("/{id_envoi}", response_model=EnvoiOut)
 def modifier_statut_envoi(id_envoi: int, body: EnvoiUpdate, db: Session = Depends(get_db)):
-    envoi = obtenir_envoi(id_envoi, db)
+    envoi = _envoi(db, id_envoi)
     envoi.statut = body.statut
     envoi.log_rgpd = (envoi.log_rgpd or "") + (
         f"\n{datetime.now().isoformat(timespec='seconds')} statut -> {body.statut}"
     )
     db.commit()
-    return envoi
+    return _out(envoi)

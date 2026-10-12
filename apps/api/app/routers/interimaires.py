@@ -6,7 +6,7 @@ La suppression est logique et anonymise les données personnelles (droit à l'ou
 """
 
 from datetime import datetime
-from typing import Literal, Optional
+from typing import Optional
 
 from fastapi import APIRouter, Depends, HTTPException, Query
 from pydantic import BaseModel, ConfigDict, EmailStr, field_validator
@@ -16,11 +16,10 @@ from app import models as m
 from app import validation
 from app.database import get_db
 from app.services import dossier
+from app.valeurs import Canal, TypeDocument
 
 router = APIRouter(prefix="/interimaires", tags=["interimaires"])
 
-Canal = Literal["email", "sms", "whatsapp"]
-TypeDocument = Literal["piece_identite", "justificatif_rib", "attestation_secu", "permis_conduire"]
 
 
 def _verifier_rib(v: Optional[str]) -> Optional[str]:

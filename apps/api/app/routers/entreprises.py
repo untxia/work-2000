@@ -1,6 +1,6 @@
 """Entreprises utilisatrices (clientes) — Phase 4."""
 
-from typing import Literal, Optional
+from typing import Optional
 
 from fastapi import APIRouter, Depends, HTTPException, Query
 from pydantic import BaseModel, ConfigDict, EmailStr
@@ -8,6 +8,7 @@ from sqlalchemy.orm import Session
 
 from app import models as m
 from app.database import get_db
+from app.valeurs import Canal
 
 router = APIRouter(prefix="/entreprises-utilisatrices", tags=["entreprises"])
 
@@ -19,7 +20,7 @@ class EntrepriseCreate(BaseModel):
     adresse: Optional[str] = None
     email_contact: EmailStr
     accepte_profils: bool = True
-    canal_prefere: Optional[Literal["email", "sms", "whatsapp"]] = None
+    canal_prefere: Optional[Canal] = None
 
 
 class EntrepriseUpdate(BaseModel):
@@ -29,7 +30,7 @@ class EntrepriseUpdate(BaseModel):
     adresse: Optional[str] = None
     email_contact: Optional[EmailStr] = None
     accepte_profils: Optional[bool] = None
-    canal_prefere: Optional[Literal["email", "sms", "whatsapp"]] = None
+    canal_prefere: Optional[Canal] = None
 
 
 class RefusBody(BaseModel):
