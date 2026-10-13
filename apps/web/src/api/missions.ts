@@ -55,3 +55,7 @@ export const signalerAbsence = (idAffectation: number, motif: string | null, rem
     method: 'POST',
     body: { motif, remplacer },
   })
+
+/** Modifie une mission ; l'API refuse en entier si le planning ne le permet pas (409 avec la raison). */
+export const modifierMission = (id: number, modification: Partial<Omit<MissionSaisie, 'id_entreprise'>>) =>
+  requete<Mission>(`/missions/${id}`, { method: 'PATCH', body: modification })

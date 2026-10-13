@@ -1,25 +1,27 @@
 import { useState, type FormEvent } from 'react'
 import { listerEntreprises } from '../../api/entreprises'
-import type { MissionSaisie } from '../../api/types'
+import type { Mission, MissionSaisie } from '../../api/types'
 import { ErrorBanner } from '../../components/ErrorBanner'
 import { Modal } from '../../components/Modal'
 import { useAsync } from '../../hooks/useAsync'
 import { versIso } from '../../lib/format'
 
 interface Props {
+  /** Mission à modifier ; absente = création. L'entreprise ne change pas une fois la mission créée. */
+  initial?: Mission
   onValider: (saisie: MissionSaisie) => Promise<void>
   onAnnuler: () => void
 }
 
-/** Création d'une mission : pour quelle entreprise, quel métier, quand et combien de postes. */
-export function MissionForm({ onValider, onAnnuler }: Props) {
+/** Création ou modification d'une mission : entreprise, métier, lieu, dates et nombre de postes. */
+export function MissionForm({ initial, onValider, onAnnuler }: Props) {
   const entreprises = useAsync(listerEntreprises, [])
-  const [idEntreprise, setIdEntreprise] = useState('')
-  const [metier, setMetier] = useState('')
-  const [localisation, setLocalisation] = useState('')
-  const [debut, setDebut] = useState('')
-  const [fin, setFin] = useState('')
-  const [postes, setPostes] = useState('1')
+  const [idEntreprise, setIdEntreprise] = useState(String(initial?.id_entreprise ?? ''))
+  const [metier, setMetier] = useState(initial?.metier ?? '')
+  const [localisation, setLocalisation] = useState(initial?.localisation ?? '')
+  const [debut, setDebut] = useState(initial?.date_debut.slice(0, 16) ?? '')
+  const [fin, setFin] = useState(initial?.date_fin.slice(0, 16) ?? '')
+  const [postes, setPostes] = useState(String(initial?.nombre_postes ?? 1))
   const [erreur, setErreur] = useState<Error>()
   const [enCours, setEnCours] = useState(false)
 
@@ -43,7 +45,7 @@ export function MissionForm({ onValider, onAnnuler }: Props) {
   }
 
   return (
-    <Modal titre="Créer une mission" onFermer={onAnnuler}>
+    <Modal titre={initial ? "Modifier la mission" : "Créer une mission"} onFermer={onAnnuler}>
       <form onSubmit={soumettre}>
         {entreprises.error && <ErrorBanner error={entreprises.error} />}
         {erreur && <ErrorBanner error={erreur} />}
@@ -52,6 +54,7 @@ export function MissionForm({ onValider, onAnnuler }: Props) {
           <select
             id="mission-entreprise"
             required
+            disabled={Boolean(initial)}
             value={idEntreprise}
             onChange={(e) => setIdEntreprise(e.target.value)}
           >
@@ -105,7 +108,7 @@ export function MissionForm({ onValider, onAnnuler }: Props) {
             Annuler
           </button>
           <button type="submit" className="btn" disabled={enCours}>
-            Créer la mission
+            {initial ? 'Enregistrer' : 'Créer la mission'}
           </button>
         </div>
       </form>

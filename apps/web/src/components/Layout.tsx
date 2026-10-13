@@ -15,6 +15,7 @@ const ENTREES: { vers: string; libelle: string; compteur?: Compteur; admin?: boo
   { vers: '/a-valider', libelle: 'À valider', compteur: 'propositions' },
   { vers: '/messages', libelle: 'Messages', compteur: 'messages' },
   { vers: '/echeances', libelle: 'Échéances', compteur: 'echeances' },
+  { vers: '/planning', libelle: 'Planning' },
   { vers: '/missions', libelle: 'Missions' },
   { vers: '/interimaires', libelle: 'Intérimaires' },
   { vers: '/candidats', libelle: 'Candidats' },

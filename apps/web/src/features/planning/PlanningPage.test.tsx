@@ -1,0 +1,94 @@
+import { cleanup, fireEvent, render, screen, within } from '@testing-library/react'
+import { MemoryRouter } from 'react-router-dom'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import type { Calendrier } from '../../api/types'
+import { PlanningPage } from './PlanningPage'
+
+const calendrier: Calendrier = {
+  du: '2026-11-02T00:00:00',
+  au: '2026-11-09T00:00:00',
+  creneaux: [
+    {
+      id_affectation: 1, id_mission: 7, id_interimaire: 10, interimaire_nom: 'Nadia Benali', entreprise: 'Boucherie Lafont',
+      metier: 'Boucher', localisation: 'Pau', debut: '2026-11-03T08:00:00', fin: '2026-11-04T17:00:00',
+      statut: 'valide', origine: 'agent',
+    },
+    {
+      id_affectation: 2, id_mission: 8, id_interimaire: 11, interimaire_nom: 'Hugo Perret', entreprise: 'Garage Moulin',
+      metier: 'Mécanicien', localisation: 'Tarbes', debut: '2026-11-05T08:00:00', fin: '2026-11-05T17:00:00',
+      statut: 'propose', origine: 'manuel',
+    },
+  ],
+  indisponibilites: [
+    {
+      id_indisponibilite: 3, id_interimaire: 11, interimaire_nom: 'Hugo Perret', debut: '2026-11-02T00:00:00',
+      fin: '2026-11-03T00:00:00', motif: 'Congés',
+    },
+  ],
+}
+
+const urls = () => vi.mocked(fetch).mock.calls.map(([u]) => decodeURIComponent(String(u)))
+
+function afficher() {
+  render(
+    <MemoryRouter>
+      <PlanningPage />
+    </MemoryRouter>,
+  )
+}
+
+describe('PlanningPage', () => {
+  beforeEach(() => {
+    // Mercredi 4 novembre 2026 : la semaine affichée est celle du lundi 2.
+    vi.useFakeTimers({ toFake: ['Date'] })
+    vi.setSystemTime(new Date(2026, 10, 4, 10, 0))
+    vi.stubGlobal('fetch', vi.fn())
+    vi.mocked(fetch).mockImplementation(() =>
+      Promise.resolve(new Response(JSON.stringify(calendrier), { status: 200 })),
+    )
+  })
+  afterEach(() => {
+    cleanup()
+    vi.useRealTimers()
+    vi.unstubAllGlobals()
+  })
+
+  it('demande la semaine courante, du lundi au lundi suivant', async () => {
+    afficher()
+    await screen.findByRole('link', { name: 'Nadia Benali' })
+    expect(urls()[0]).toContain('du=2026-11-02T00:00:00')
+    expect(urls()[0]).toContain('au=2026-11-09T00:00:00')
+  })
+
+  it('affiche chaque personne avec ses créneaux, leur statut et ses indisponibilités', async () => {
+    afficher()
+    const ligneNadia = (await screen.findByRole('link', { name: 'Nadia Benali' })).closest('tr')!
+    expect(within(ligneNadia).getAllByRole('link', { name: 'Boucher' })).toHaveLength(2) // mardi et mercredi
+    expect(within(ligneNadia).getAllByText('Validée').length).toBeGreaterThan(0)
+
+    const ligneHugo = screen.getByRole('link', { name: 'Hugo Perret' }).closest('tr')!
+    expect(within(ligneHugo).getByText(/Indisponible/)).toBeTruthy()
+    expect(within(ligneHugo).getByText(/Congés/)).toBeTruthy()
+    expect(within(ligneHugo).getByRole('link', { name: 'Mécanicien' }).getAttribute('href')).toBe('/missions/8')
+  })
+
+  it('change de semaine', async () => {
+    afficher()
+    await screen.findByRole('link', { name: 'Nadia Benali' })
+    fireEvent.click(screen.getByRole('button', { name: /Semaine suivante/ }))
+    await vi.waitFor(() => expect(urls().some((u) => u.includes('du=2026-11-09T00:00:00'))).toBe(true))
+    fireEvent.click(screen.getByRole('button', { name: /Semaine précédente/ }))
+    fireEvent.click(screen.getByRole('button', { name: /Semaine précédente/ }))
+    await vi.waitFor(() => expect(urls().some((u) => u.includes('du=2026-10-26T00:00:00'))).toBe(true))
+  })
+
+  it('dit quand la semaine est vide', async () => {
+    vi.mocked(fetch).mockImplementation(() =>
+      Promise.resolve(
+        new Response(JSON.stringify({ ...calendrier, creneaux: [], indisponibilites: [] }), { status: 200 }),
+      ),
+    )
+    afficher()
+    expect(await screen.findByText(/Aucun créneau ni indisponibilité cette semaine/)).toBeTruthy()
+  })
+})

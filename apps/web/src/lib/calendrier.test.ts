@@ -1,0 +1,40 @@
+import { describe, expect, it } from 'vitest'
+import { ajouterJours, couvreJour, joursDeLaSemaine, lundiDe, versIsoLocal } from './calendrier'
+
+describe('lundiDe', () => {
+  it('ramène un mercredi au lundi précédent', () => {
+    expect(versIsoLocal(lundiDe(new Date(2026, 10, 4, 15, 30)))).toBe('2026-11-02T00:00:00')
+  })
+
+  it('garde un lundi tel quel et ramène un dimanche au lundi de sa semaine', () => {
+    expect(versIsoLocal(lundiDe(new Date(2026, 10, 2)))).toBe('2026-11-02T00:00:00')
+    expect(versIsoLocal(lundiDe(new Date(2026, 10, 8)))).toBe('2026-11-02T00:00:00')
+  })
+})
+
+describe('joursDeLaSemaine', () => {
+  it('donne sept jours consécutifs, du lundi au dimanche', () => {
+    const jours = joursDeLaSemaine(new Date(2026, 9, 26)).map(versIsoLocal)
+    expect(jours[0]).toBe('2026-10-26T00:00:00')
+    expect(jours[6]).toBe('2026-11-01T00:00:00')
+  })
+
+  it('traverse le changement d\'heure sans décaler les jours', () => {
+    // fin octobre 2026 : passage à l'heure d'hiver le dimanche 25
+    expect(versIsoLocal(ajouterJours(new Date(2026, 9, 24), 2))).toBe('2026-10-26T00:00:00')
+  })
+})
+
+describe('couvreJour', () => {
+  const jour = new Date(2026, 10, 3)
+
+  it('inclut un créneau qui commence ou finit dans la journée', () => {
+    expect(couvreJour('2026-11-03T08:00:00', '2026-11-03T17:00:00', jour)).toBe(true)
+    expect(couvreJour('2026-11-02T08:00:00', '2026-11-03T12:00:00', jour)).toBe(true)
+  })
+
+  it('exclut un créneau qui finit à minuit pile ou commence le lendemain', () => {
+    expect(couvreJour('2026-11-02T08:00:00', '2026-11-03T00:00:00', jour)).toBe(false)
+    expect(couvreJour('2026-11-04T00:00:00', '2026-11-05T00:00:00', jour)).toBe(false)
+  })
+})

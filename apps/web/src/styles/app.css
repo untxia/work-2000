@@ -118,3 +118,9 @@ dialog.modal::backdrop { background: rgb(10 18 38 / .55); }
 .theme { width: auto; height: 36px; font-size: var(--w2k-text-sm); }
 
 .pied-liste { display: flex; align-items: center; gap: var(--w2k-space-4); margin-top: var(--w2k-space-4); }
+
+.cellule-planning { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--w2k-space-2); }
+.creneau { border-left: 3px solid var(--w2k-primary); background: var(--w2k-primary-tint); border-radius: var(--w2k-radius-sm); padding: var(--w2k-space-1) var(--w2k-space-2); display: grid; gap: 2px; }
+.creneau.indisponible { border-left-color: var(--w2k-text-muted); background: transparent; border: 1px dashed var(--w2k-border); }
+table.planning td { vertical-align: top; min-width: 120px; }
+.liste-simple { list-style: none; padding: 0; margin: 0 0 var(--w2k-space-4); display: grid; gap: var(--w2k-space-2); }

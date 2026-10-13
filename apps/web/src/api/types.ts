@@ -241,3 +241,48 @@ export interface Disponible {
   consentement_contact: boolean
   dossier_complet: boolean
 }
+
+/** Période pendant laquelle un intérimaire ne peut pas travailler. */
+export interface Indisponibilite {
+  id_indisponibilite: number
+  id_interimaire: number
+  debut: string
+  fin: string
+  motif: string | null
+}
+
+export interface IndisponibiliteSaisie {
+  debut: string
+  fin: string
+  motif: string | null
+}
+
+export interface CreneauCalendrier {
+  id_affectation: number
+  id_mission: number
+  id_interimaire: number
+  interimaire_nom: string
+  entreprise: string
+  metier: string
+  localisation: string
+  debut: string
+  fin: string
+  statut: StatutAffectation
+  origine: OrigineAffectation
+}
+
+export interface IndisponibiliteCalendrier {
+  id_indisponibilite: number
+  id_interimaire: number
+  interimaire_nom: string
+  debut: string
+  fin: string
+  motif: string | null
+}
+
+export interface Calendrier {
+  du: string
+  au: string
+  creneaux: CreneauCalendrier[]
+  indisponibilites: IndisponibiliteCalendrier[]
+}

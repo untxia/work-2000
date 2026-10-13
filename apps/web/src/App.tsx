@@ -14,6 +14,7 @@ import { MissionsPage } from './features/missions/MissionsPage'
 import { ObligationsPage } from './features/obligations/ObligationsPage'
 import { PerimetreDetailPage } from './features/perimetres/PerimetreDetailPage'
 import { PerimetresPage } from './features/perimetres/PerimetresPage'
+import { PlanningPage } from './features/planning/PlanningPage'
 import { UtilisateursPage } from './features/utilisateurs/UtilisateursPage'
 import { ConnexionPage } from './session/ConnexionPage'
 import { Session } from './session/Session'
@@ -37,6 +38,7 @@ export function App() {
         <Route path="/a-valider" element={<AValiderPage />} />
         <Route path="/messages" element={<MessagesPage />} />
         <Route path="/echeances" element={<ObligationsPage />} />
+        <Route path="/planning" element={<PlanningPage />} />
         <Route path="/missions" element={<MissionsPage />} />
         <Route path="/missions/:id" element={<MissionDetailPage />} />
         <Route path="/interimaires" element={<InterimairesPage />} />

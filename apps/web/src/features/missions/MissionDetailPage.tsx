@@ -4,6 +4,7 @@ import {
   affectationsDeMission,
   changerStatutMission,
   interimairesDisponibles,
+  modifierMission,
   obtenirMission,
   preparerAnnonce,
   proposerAffectation,
@@ -16,6 +17,7 @@ import { useAsync } from '../../hooks/useAsync'
 import { formatPeriode } from '../../lib/format'
 import { LIBELLES_ORIGINE, LIBELLES_STATUT_MISSION, TRANSITIONS_MISSION } from '../../lib/libelles'
 import { AbsenceDialog } from './AbsenceDialog'
+import { MissionForm } from './MissionForm'
 import { useActionsAffectation } from './useActionsAffectation'
 
 const ACTION_STATUT: Record<StatutMission, string> = {
@@ -34,6 +36,7 @@ export function MissionDetailPage() {
   const [erreurAction, setErreurAction] = useState<Error>()
   const [absence, setAbsence] = useState<Affectation>()
   const [info, setInfo] = useState<string>()
+  const [edition, setEdition] = useState(false)
 
   const toutRecharger = () => {
     mission.reload()
@@ -69,6 +72,11 @@ export function MissionDetailPage() {
           {m.metier} — {m.localisation}
         </h1>
         <div className="actions">
+          {!termine && (
+            <button type="button" className="btn secondaire" onClick={() => setEdition(true)}>
+              Modifier
+            </button>
+          )}
           {TRANSITIONS_MISSION[m.statut].map((suivant) => (
             <button
               key={suivant}
@@ -253,6 +261,24 @@ export function MissionDetailPage() {
             </table>
           )}
         </section>
+      )}
+
+      {edition && (
+        <MissionForm
+          initial={m}
+          onAnnuler={() => setEdition(false)}
+          onValider={async (saisie) => {
+            await modifierMission(id, {
+              metier: saisie.metier,
+              localisation: saisie.localisation,
+              date_debut: saisie.date_debut,
+              date_fin: saisie.date_fin,
+              nombre_postes: saisie.nombre_postes,
+            })
+            setEdition(false)
+            toutRecharger()
+          }}
+        />
       )}
 
       {absence && (

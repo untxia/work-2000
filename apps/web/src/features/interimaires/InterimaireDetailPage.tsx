@@ -8,6 +8,7 @@ import { useAsync } from '../../hooks/useAsync'
 import { formatDate, formatPeriode } from '../../lib/format'
 import { LIBELLES_CANAL, LIBELLES_ORIGINE } from '../../lib/libelles'
 import { DossierInterimaire } from './DossierInterimaire'
+import { IndisponibilitesInterimaire } from './IndisponibilitesInterimaire'
 import { InterimaireForm } from './InterimaireForm'
 
 /** Fiche d'un intérimaire : identité, dossier et planning. */
@@ -113,6 +114,8 @@ export function InterimaireDetailPage() {
           </table>
         )}
       </section>
+
+      <IndisponibilitesInterimaire idInterimaire={id} />
 
       {edition && (
         <InterimaireForm

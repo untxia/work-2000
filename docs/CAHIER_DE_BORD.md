@@ -8,7 +8,7 @@ Journal de ce qui est fait, décidé et reste à faire. **Règle de tenue :** à
 |---|---|
 | Sourcing et matching (périmètres, scoring explicable, envois de profils) | Livré (API) |
 | Intérimaires, pièces, missions, planning | Livré (API) ; 71 tests API au total |
-| Interface web | **Livrée pour tous les domaines actuels** : à valider, messages, missions, intérimaires, candidats, entreprises, périmètres, envois, conformité, comptes, échéances (63 tests) ; **recherche et pagination** sur candidats, intérimaires, entreprises et missions ; les autres listes restent limitées à 100 |
+| Interface web | **Livrée pour tous les domaines actuels** : à valider, messages, missions, intérimaires, candidats, entreprises, périmètres, envois, conformité, comptes, échéances, planning (80 tests) ; **recherche et pagination** sur candidats, intérimaires, entreprises et missions ; les autres listes restent limitées à 100 |
 | Messagerie (SMS, WhatsApp, mail) | **File à valider livrée** (API et écran Messages) ; **seuls les mails (SMTP) partent réellement**, SMS et WhatsApp à brancher ; pas de réponses reçues |
 | Suppression à 2 ans avec prévenance | **Livré** (API, écran Conformité, commande) ; prévenance à envoyer à la main, entreprises non couvertes, purge à planifier |
 | DPAE et contrats | **Suivi livré** (échéances, validation humaine, transmission) ; documents non générés ni transmis |
@@ -48,6 +48,14 @@ mission, disponibilités).
   toute la mission la suivent ; échéances DPAE et contrats recalculées ; mission finie ou annulée non modifiable.
 - 143 tests API (19 nouveaux).
 
+**Fait (interface)**
+- **Écran Planning** (menu, entre « Échéances » et « Missions ») : calendrier de la semaine, une ligne par
+  intérimaire, un jour par colonne, créneaux avec leur statut (✔ validée, ○ proposée) et indisponibilités ;
+  navigation semaine précédente, courante, suivante. Sur téléphone, chaque personne devient une carte.
+- **Fiche intérimaire** : carte « Indisponibilités » (du / au inclus / motif facultatif, retrait).
+- **Fiche mission** : bouton « Modifier » (métier, lieu, dates, postes) ; le refus du planning s'affiche tel quel.
+- 80 tests web (15 nouveaux).
+
 **Décisions**
 - Une indisponibilité déclarée **n'annule pas** une affectation validée : c'est à un humain de traiter
   (absence). Elle sert aux propositions à venir et aux alertes.
@@ -57,9 +65,11 @@ mission, disponibilités).
 **Limites**
 - Pas de récurrence (tous les lundis), pas de repos légal entre deux missions, pas de passage automatique en
   « en cours » ou « finie ».
+- Le calendrier se limite à la semaine : pas de vue mensuelle, pas de filtre par entreprise ou par métier, pas de
+  glisser-déposer.
 - La modification d'un créneau individuel (hors mission entière) n'existe pas : annuler puis reproposer.
 
-**Commits** : ce lot (API) ; l'interface suit.
+**Commits** : ce lot.
 
 ---
 

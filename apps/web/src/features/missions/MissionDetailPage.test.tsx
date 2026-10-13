@@ -90,4 +90,36 @@ describe('MissionDetailPage — annonce et absence', () => {
     fireEvent.click(await screen.findByRole('button', { name: 'Signaler l\'absence' }))
     expect(await screen.findByText(/Aucun remplaçant proposé/)).toBeTruthy()
   })
+
+  it('enregistre les nouvelles dates et le nombre de postes', async () => {
+    simulerApi({ 'PATCH /missions/1': { ...mission, nombre_postes: 3 } })
+    afficher()
+    fireEvent.click(await screen.findByRole('button', { name: 'Modifier' }))
+    fireEvent.change(await screen.findByLabelText('Nombre de postes'), { target: { value: '3' } })
+    fireEvent.change(screen.getByLabelText('Début *'), { target: { value: '2026-11-09T08:00' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Enregistrer' }))
+
+    await vi.waitFor(() => expect(appels()).toContain('PATCH /api/missions/1'))
+    const [, options] = vi.mocked(fetch).mock.calls.find(([, i]) => i?.method === 'PATCH')!
+    expect(JSON.parse(String(options?.body))).toMatchObject({
+      date_debut: '2026-11-09T08:00:00', nombre_postes: 3, metier: 'Boucher',
+    })
+  })
+
+  it('affiche la raison du refus du planning', async () => {
+    simulerApi()
+    vi.mocked(fetch).mockImplementation((url, init) => {
+      const cle = `${init?.method ?? 'GET'} ${String(url).replace('/api', '')}`
+      if (cle === 'PATCH /missions/1') {
+        return json({ detail: 'Marc Lacaze est déjà pris du 09/11/2026 au 13/11/2026 sur les nouvelles dates' }, 409)
+      }
+      if (cle === 'GET /missions/1') return json(mission)
+      if (cle === 'GET /missions/1/affectations') return json([affectation()])
+      return json([])
+    })
+    afficher()
+    fireEvent.click(await screen.findByRole('button', { name: 'Modifier' }))
+    fireEvent.click(await screen.findByRole('button', { name: 'Enregistrer' }))
+    expect(await screen.findByText(/déjà pris du 09\/11\/2026/)).toBeTruthy()
+  })
 })
