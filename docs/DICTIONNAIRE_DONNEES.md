@@ -163,6 +163,7 @@ Message préparé, à valider avant envoi. L'adresse n'est pas copiée : elle es
 | fournisseur | VARCHAR(30) | | `journal` (simulation), `smtp` | Fournisseur ayant envoyé |
 | cree_le | TIMESTAMP | ✓ | défaut `now()` | Date de préparation |
 | envoye_le | TIMESTAMP | | NULL tant que non envoyé | Date d'envoi |
+| reponse_le | TIMESTAMP | | NULL tant qu'aucune réponse n'est marquée ; saisie à la main (`POST /messages/{id}/reponse`), car aucun canal entrant n'est branché | Date de la réponse |
 
 Index : `ix_message_statut (statut)`.
 

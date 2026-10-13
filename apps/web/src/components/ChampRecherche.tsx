@@ -7,12 +7,14 @@ interface Props {
   id: string
   libelle: string
   placeholder?: string
+  /** Texte de départ (une vue enregistrée) ; changer de `key` pour le rappliquer. */
+  initial?: string
   onChange: (texte: string) => void
 }
 
 /** Champ de recherche : `onChange` n'est appelé qu'une fois la saisie terminée, pas à chaque touche. */
-export function ChampRecherche({ id, libelle, placeholder, onChange }: Props) {
-  const [texte, setTexte] = useState('')
+export function ChampRecherche({ id, libelle, placeholder, initial = '', onChange }: Props) {
+  const [texte, setTexte] = useState(initial)
 
   useEffect(() => {
     const minuteur = setTimeout(() => onChange(texte), DELAI_MS)

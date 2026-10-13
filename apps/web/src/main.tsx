@@ -11,6 +11,7 @@ import './styles/accessibilite.css'
 import './styles/lancement.css'
 import './styles/planning.css'
 import './styles/fond.css'
+import './styles/confort.css'
 
 import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'

@@ -33,6 +33,21 @@ const DESSINS: Record<string, { de: string; a: string; dessin: Dessin }> = {
       </>
     ),
   },
+  // Tableau de bord : trois barres sur un cadran
+  '/tableau-de-bord': {
+    de: '#ffd166',
+    a: '#f08c00',
+    dessin: (fond) => (
+      <>
+        <rect x="4" y="4" width="24" height="24" rx="6" fill={fond} />
+        <g fill={BLANC}>
+          <rect x="8.5" y="15" width="4" height="9" rx="1.5" />
+          <rect x="14" y="10" width="4" height="14" rx="1.5" />
+          <rect x="19.5" y="13" width="4" height="11" rx="1.5" />
+        </g>
+      </>
+    ),
+  },
   // À valider : un coche dans un disque vert
   '/a-valider': {
     de: '#6ee7a0',

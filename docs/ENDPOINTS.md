@@ -235,6 +235,7 @@ Un message est **préparé**, relu, puis **validé d'un clic** pour partir. Cycl
 | GET | `/messages/{id}` | Détail | 200 | 404 |
 | PATCH | `/messages/{id}` | Retouche `contenu`, `objet`, `canal` tant que le message n'est pas envoyé | 200 | 404, 409 |
 | POST | `/messages/{id}/valider` | **Clic de validation** : envoie. Le résultat est enregistré, succès ou échec (avec sa raison) | 200 | 404, 409 |
+| POST | `/messages/{id}/reponse?recue=true` | Marque la réponse du destinataire à un message **envoyé** (`recue=false` pour la retirer) ; saisie manuelle, sert à repérer qui relancer | 200 | 404, 409 |
 | POST | `/messages/{id}/refuser` | Abandonne le message | 200 | 404, 409 |
 | POST | `/messages/valider-lot` | `{"ids": [1, 2]}` : valide plusieurs messages ; un échec n'arrête pas les autres | 200 | 422 |
 

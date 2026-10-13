@@ -304,6 +304,9 @@ export function ParametresPage() {
         <p style={{ margin: 0 }}>
           <b>{PRODUIT}</b> — déployé pour <b>{CLIENT}</b>.
         </p>
+        <p>
+          <Link to="/planning?visite=1">Revoir la visite guidée</Link>
+        </p>
       </section>
     </>
   )

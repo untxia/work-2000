@@ -1,0 +1,112 @@
+import { useEffect, useRef, useState } from 'react'
+import { NavLink } from 'react-router-dom'
+import type { useATraiter } from '../hooks/useATraiter'
+
+type ATraiter = ReturnType<typeof useATraiter>
+
+/** Nombre de lignes montrées par rubrique ; le reste est derrière le lien « Tout voir ». */
+const PAR_RUBRIQUE = 3
+
+interface Rubrique {
+  cle: string
+  titre: string
+  vers: string
+  lignes: string[]
+  total: number
+}
+
+function rubriques({ propositions, messages, echeances, relances }: ATraiter): Rubrique[] {
+  return [
+    {
+      cle: 'propositions',
+      titre: 'Propositions à valider',
+      vers: '/a-valider',
+      lignes: propositions.map((a) => `${a.interimaire_nom} · ${a.mission_metier} chez ${a.entreprise_nom}`),
+      total: propositions.length,
+    },
+    {
+      cle: 'messages',
+      titre: 'Messages à valider',
+      vers: '/messages',
+      lignes: messages.map((m) => `Pour ${m.destinataire_nom}${m.objet ? ` : ${m.objet}` : ''}`),
+      total: messages.length,
+    },
+    {
+      cle: 'echeances',
+      titre: 'Échéances à faire',
+      vers: '/echeances',
+      lignes: echeances.map((o) => o.libelle),
+      total: echeances.length,
+    },
+    {
+      cle: 'relances',
+      titre: 'Messages à relancer',
+      vers: '/messages',
+      lignes: relances.map((m) => `${m.destinataire_nom} n'a pas répondu`),
+      total: relances.length,
+    },
+  ].filter((r) => r.total > 0)
+}
+
+/**
+ * Cloche de l'en-tête : tout ce qui attend l'utilisateur, par rubrique, avec le chemin pour le traiter.
+ * Les données viennent de `useATraiter` (Layout), elles ne sont pas rechargées ici.
+ */
+export function CentreNotifications({ donnees }: { donnees: ATraiter }) {
+  const [ouvert, setOuvert] = useState(false)
+  const zone = useRef<HTMLDivElement>(null)
+  const liste = rubriques(donnees)
+  const total = liste.reduce((somme, r) => somme + r.total, 0)
+
+  useEffect(() => {
+    if (!ouvert) return
+    const fermerSiExterieur = (e: MouseEvent) => {
+      if (!zone.current?.contains(e.target as Node)) setOuvert(false)
+    }
+    const fermerSurEchap = (e: KeyboardEvent) => e.key === 'Escape' && setOuvert(false)
+    document.addEventListener('mousedown', fermerSiExterieur)
+    document.addEventListener('keydown', fermerSurEchap)
+    return () => {
+      document.removeEventListener('mousedown', fermerSiExterieur)
+      document.removeEventListener('keydown', fermerSurEchap)
+    }
+  }, [ouvert])
+
+  return (
+    <div className="centre-notifications" ref={zone}>
+      <button
+        type="button"
+        className="cloche"
+        aria-expanded={ouvert}
+        aria-label={total > 0 ? `Notifications : ${total} à traiter` : 'Notifications : rien à traiter'}
+        onClick={() => setOuvert((v) => !v)}
+      >
+        <svg viewBox="0 0 24 24" aria-hidden="true" className="icone">
+          <path d="M6 9a6 6 0 0 1 12 0c0 5 2 6.5 2 6.5H4S6 14 6 9z" />
+          <path d="M10 19a2 2 0 0 0 4 0" />
+        </svg>
+        {total > 0 && <span className="pastille-cloche">{total > 99 ? '99+' : total}</span>}
+      </button>
+      {ouvert && (
+        <div className="panneau-notifications" role="region" aria-label="À traiter">
+          {liste.length === 0 && <p className="muted">✔ Rien à traiter pour le moment.</p>}
+          {liste.map((r) => (
+            <section key={r.cle}>
+              <h3>
+                {r.titre} <span className="compteur">{r.total}</span>
+              </h3>
+              <ul>
+                {r.lignes.slice(0, PAR_RUBRIQUE).map((ligne, i) => (
+                  <li key={i}>{ligne}</li>
+                ))}
+              </ul>
+              <NavLink to={r.vers} viewTransition onClick={() => setOuvert(false)}>
+                Tout voir ›
+              </NavLink>
+            </section>
+          ))}
+        </div>
+      )}
+    </div>
+  )
+}

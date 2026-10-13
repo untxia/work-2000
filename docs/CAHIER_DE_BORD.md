@@ -32,6 +32,26 @@ Journal de ce qui est fait, décidé et reste à faire. **Règle de tenue :** à
 
 ---
 
+## 2026-10-13 — Les douze améliorations de confort, salutation avec la date
+
+**Fait**
+- Salutation replacée avec la date et l'heure (« Bonjour » le matin, « Bon après-midi », « Bonsoir », « Bonne nuit » selon l'heure), avec le prénom.
+- **Recherche globale** (Ctrl+K ou « / ») : écrans, intérimaires, candidats, entreprises, missions. **Raccourcis** « g » puis une lettre (p planning, d tableau de bord, v à valider, m messages…), listés dans `lib/navigation.ts`.
+- **Annulation** : valider une proposition ou envoyer un message laisse 6 s pour annuler (bandeau en bas à droite).
+- **Cloche de notifications** dans l'en-tête et **tableau de bord personnalisable** (blocs masqués ou réordonnés).
+- **Suivi des réponses** : colonne `message.reponse_le` (migration 0011), `POST /messages/{id}/reponse`, filtre « À relancer » après 3 jours.
+- **Planning** : export Excel (CSV), impression PDF, glisser-déposer d'une mission dans le calendrier du mois, couleur d'une entreprise au choix.
+- **Listes** : vues enregistrées, sélection groupée avec export et envoi de message, états vides illustrés, squelettes de chargement.
+- **Visite guidée** à la première ouverture (« Revoir la visite guidée » dans Paramètres).
+
+**Décisions**
+- Réglages personnels (vues, blocs, couleur choisie) gardés dans le navigateur plutôt qu'en base : simple, mais non partagés (voir « Pièges connus »).
+- Réponse aux messages saisie à la main tant qu'aucun fournisseur de messagerie n'est choisi (sujet toujours reporté).
+
+**Questions ouvertes**
+- Faut-il partager les vues et les couleurs entre utilisateurs (table en base) ?
+- Après combien de jours relancer ? 3 jours pour l'instant (`RELANCE_APRES_JOURS`).
+
 ## 2026-10-13 — Date et heure de l'en-tête, couleurs par personne, base de démonstration
 
 **Fait**

@@ -7,7 +7,7 @@ const message = (surcharge: Partial<Message> = {}): Message => ({
   id_message: 7, id_envoi: null, id_lot: null, lot_contenu: null, lot_objet: null, destinataire_type: 'interimaire', destinataire_id: 3,
   destinataire_nom: 'Marc Lacaze', template_id: null, canal: 'email', objet: 'Bonjour',
   contenu: 'Votre mission est confirmée.', statut: 'a_valider', erreur: null, fournisseur: null,
-  cree_le: '2026-10-12T10:00:00', envoye_le: null, ...surcharge,
+  cree_le: '2026-10-12T10:00:00', envoye_le: null, reponse_le: null, ...surcharge,
 })
 
 const json = (corps: unknown, statut = 200) =>

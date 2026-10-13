@@ -13,8 +13,44 @@ const ANGLE_D_OR = 137.508
 /** Décalage de départ : la première entreprise n'est pas verte (le vert est déjà celui de « validé »). */
 const DEPART = 200
 
+const CLE_CHOIX = 'work2000.couleurs.entreprises'
+let choix: Record<string, number> | undefined
+
+/**
+ * Teintes choisies à la main (fiche de l'entreprise). Limite : elles sont mémorisées dans ce navigateur, pas
+ * partagées entre les utilisateurs ; sans choix, la couleur automatique s'applique.
+ */
+function teintesChoisies(): Record<string, number> {
+  if (choix === undefined) {
+    try {
+      choix = JSON.parse(localStorage.getItem(CLE_CHOIX) ?? '{}') as Record<string, number>
+    } catch {
+      choix = {}
+    }
+  }
+  return choix
+}
+
+/** Fixe la teinte (0–359) d'une entreprise, ou la remet en automatique avec `null`. */
+export function choisirTeinteEntreprise(idEntreprise: number, teinte: number | null): void {
+  const suivant = { ...teintesChoisies() }
+  if (teinte === null) delete suivant[idEntreprise]
+  else suivant[idEntreprise] = ((Math.round(teinte) % 360) + 360) % 360
+  choix = suivant
+  try {
+    localStorage.setItem(CLE_CHOIX, JSON.stringify(suivant))
+  } catch {
+    // le choix vaut pour cette session seulement
+  }
+}
+
+/** Teinte choisie à la main pour cette entreprise, s'il y en a une. */
+export function teinteChoisie(idEntreprise: number): number | undefined {
+  return teintesChoisies()[idEntreprise]
+}
+
 export function teinteEntreprise(idEntreprise: number): number {
-  return (((DEPART + idEntreprise * ANGLE_D_OR) % 360) + 360) % 360
+  return teinteChoisie(idEntreprise) ?? (((DEPART + idEntreprise * ANGLE_D_OR) % 360) + 360) % 360
 }
 
 /** Couleur CSS d'une entreprise, assez soutenue pour un liseré et assez neutre pour un fond teinté. */

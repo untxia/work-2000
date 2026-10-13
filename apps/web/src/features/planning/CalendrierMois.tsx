@@ -25,9 +25,19 @@ function semaines(debut: Date): Date[][] {
 /**
  * Le mois comme un vrai calendrier : sept colonnes, une case par jour, avec dedans qui travaille (et sur
  * quelle mission), les propositions et les indisponibilités. Il prend toute la largeur de la page.
- * Un clic sur un créneau ouvre la mission. Styles : styles/planning.css.
+ * Un clic sur un créneau ouvre la mission ; glisser un créneau sur un autre jour déplace la mission entière
+ * (au clavier : la page de la mission). Styles : styles/planning.css.
  */
-export function CalendrierMois({ calendrier, debut }: { calendrier: Calendrier; debut: Date }) {
+export function CalendrierMois({
+  calendrier,
+  debut,
+  onDeplacer,
+}: {
+  calendrier: Calendrier
+  debut: Date
+  /** Présent si l'utilisateur peut modifier le planning : les créneaux se glissent alors d'un jour à l'autre. */
+  onDeplacer?: (idMission: number, jours: number, libelle: string) => void
+}) {
   const aujourdhui = new Date()
   const mois = debut.getMonth()
   const [ouvert, setOuvert] = useState<Date>()
@@ -70,6 +80,20 @@ export function CalendrierMois({ calendrier, debut }: { calendrier: Calendrier; 
               onClick={(e) => {
                 if (dansLeMois && !(e.target as Element).closest('a')) setOuvert(jour)
               }}
+              onDragOver={(e) => {
+                if (!onDeplacer || !dansLeMois) return
+                e.preventDefault()
+                e.currentTarget.classList.add('depot')
+              }}
+              onDragLeave={(e) => e.currentTarget.classList.remove('depot')}
+              onDrop={(e) => {
+                e.currentTarget.classList.remove('depot')
+                const [id, source, libelle] = e.dataTransfer.getData('text/plain').split('|')
+                if (!onDeplacer || !dansLeMois || !id || !source) return
+                e.preventDefault()
+                const jours = Math.round((jour.getTime() - new Date(source).getTime()) / 86_400_000)
+                onDeplacer(Number(id), jours, libelle)
+              }}
               aria-label={`${jour.toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long' })} : ${valides.length} validé(s), ${proposes.length} proposé(s), ${indispos.length} indisponible(s)`}
             >
               <header>
@@ -103,6 +127,12 @@ export function CalendrierMois({ calendrier, debut }: { calendrier: Calendrier; 
                       <li
                         key={l.cle}
                         className={`ligne-cal ${l.type}`}
+                        draggable={onDeplacer !== undefined}
+                        onDragStart={(e) => {
+                          const midi = new Date(jour.getFullYear(), jour.getMonth(), jour.getDate())
+                          e.dataTransfer.setData('text/plain', `${l.c.id_mission}|${midi.toISOString()}|${l.c.metier} chez ${l.c.entreprise}`)
+                          e.dataTransfer.effectAllowed = 'move'
+                        }}
                         style={{ ...styleCouleur(l.c.id_entreprise), ['--personne' as string]: couleurPersonne(`interimaire:${l.c.id_interimaire}`) }}
                       >
                         <Avatar nom={l.c.interimaire_nom} taille={26} cle={`interimaire:${l.c.id_interimaire}`} />

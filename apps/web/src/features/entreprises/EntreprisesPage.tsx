@@ -4,8 +4,10 @@ import type { Entreprise } from '../../api/types'
 import { couleurEntreprise } from '../../lib/couleurs'
 import { attributsCarte } from '../apercu/carte'
 import { ChampRecherche } from '../../components/ChampRecherche'
+import { VuesEnregistrees } from '../../components/VuesEnregistrees'
 import { ChargerPlus } from '../../components/ChargerPlus'
 import { ErrorBanner } from '../../components/ErrorBanner'
+import { Squelette } from '../../components/Squelette'
 import { useListePaginee } from '../../hooks/useListePaginee'
 import { LIBELLES_CANAL } from '../../lib/libelles'
 import { EntrepriseForm } from './EntrepriseForm'
@@ -14,6 +16,8 @@ import { RefusDialog } from './RefusDialog'
 /** Entreprises utilisatrices : créer, modifier, refuser ou réactiver la réception de profils. */
 export function EntreprisesPage() {
   const [recherche, setRecherche] = useState('')
+  // Appliquer une vue enregistrée remplace le texte du champ : `version` recrée le champ avec cette valeur.
+  const [vue, setVue] = useState({ texte: '', version: 0 })
   const { elements: entreprises, error, loading, aPlus, chargementSuite, chargerPlus, reload } = useListePaginee(
     (skip, limit) => listerEntreprises({ recherche, skip, limit }),
     [recherche],
@@ -43,12 +47,20 @@ export function EntreprisesPage() {
       </div>
 
       <div className="filtres">
-        <ChampRecherche id="recherche-entreprise" libelle="Rechercher" placeholder="Nom, secteur, ville…" onChange={setRecherche} />
+        <ChampRecherche key={vue.version} initial={vue.texte} id="recherche-entreprise" libelle="Rechercher" placeholder="Nom, secteur, ville…" onChange={setRecherche} />
       </div>
+      <VuesEnregistrees
+        liste="entreprises"
+        recherche={recherche}
+        onAppliquer={(texte) => {
+          setRecherche(texte)
+          setVue((v) => ({ texte, version: v.version + 1 }))
+        }}
+      />
 
       {error && <ErrorBanner error={error} />}
       {erreurAction && <ErrorBanner error={erreurAction} />}
-      {loading && !entreprises && <p className="muted">Chargement…</p>}
+      {loading && !entreprises && <Squelette />}
       {entreprises?.length === 0 && (
         <div className="card vide">
           {recherche.trim() ? 'Aucune entreprise ne correspond à cette recherche.' : 'Aucune entreprise. Créez-en une pour lui adresser des profils.'}

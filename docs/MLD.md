@@ -40,7 +40,7 @@ Le script SQL PostgreSQL complet est dans [schema.sql](schema.sql) ; en producti
 - id_perimetre → perimetre_recherche (mis à NULL si le périmètre est supprimé : l'historique reste)
 - pas de cascade sur candidat et entreprise : un envoi est une trace légale
 
-**message** (**id_message**, #id_envoi, #id_mission, #id_lot, destinataire_type, destinataire_id, template_id, canal, objet, contenu, statut, erreur, fournisseur, cree_le, envoye_le)
+**message** (**id_message**, #id_envoi, #id_mission, #id_lot, destinataire_type, destinataire_id, template_id, canal, objet, contenu, statut, erreur, fournisseur, cree_le, envoye_le, reponse_le)
 - `CK` canal ∈ {email, sms, whatsapp} ; statut ∈ {a_valider, envoye, echec, refuse} ; destinataire_type ∈ {candidat, interimaire, entreprise}
 - id_envoi → envoi_profil (cascade), peut être NULL (prévenance, message libre) ; template_id NULL = texte libre
 - destinataire_id désigne une ligne de candidat, interimaire ou entreprise_utilisatrice selon destinataire_type : pas de clé étrangère

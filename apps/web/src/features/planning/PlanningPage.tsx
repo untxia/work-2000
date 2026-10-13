@@ -2,12 +2,16 @@ import { lazy, Suspense, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { lireCalendrier } from '../../api/planning'
 import { ErrorBanner } from '../../components/ErrorBanner'
+import { telecharger } from '../../lib/csv'
+import { planningEnCsv } from '../../lib/exportPlanning'
+import { useProfil } from '../../session/Session'
 import { useAsync } from '../../hooks/useAsync'
 import { ajouterJours, ajouterMois, debutDuMois, lundiDe, versIsoLocal } from '../../lib/calendrier'
 import { CalendrierMois } from './CalendrierMois'
 import { GrilleMois } from './GrilleMois'
 import { LegendePlanning } from './LegendePlanning'
 import { PlanningSemaine } from './PlanningSemaine'
+import { useDeplacerMission } from './useDeplacerMission'
 import { personnesDuCalendrier } from './personnes'
 
 // La 3D (Three.js) n'est chargée que si on l'affiche : la grille s'ouvre sans ce poids.
@@ -60,7 +64,9 @@ export function PlanningPage() {
 
   const fin = periode === 'mois' ? ajouterMois(debut, 1) : ajouterJours(debut, 7)
   const cle = versIsoLocal(debut)
-  const { data, error, loading } = useAsync(() => lireCalendrier(cle, versIsoLocal(fin)), [cle, periode])
+  const { data, error, loading, reload } = useAsync(() => lireCalendrier(cle, versIsoLocal(fin)), [cle, periode])
+  const deplacer = useDeplacerMission(reload)
+  const peutModifier = useProfil().role !== 'lecteur'
   const personnes = data ? personnesDuCalendrier(data) : []
 
   function choisirVue(suivante: Vue) {
@@ -107,6 +113,19 @@ export function PlanningPage() {
             </button>
             <button type="button" className="btn secondaire" aria-pressed={periode === 'mois'} onClick={() => choisirPeriode('mois')}>
               Mois
+            </button>
+          </div>
+          <div className="bascule" role="group" aria-label="Exporter">
+            <button
+              type="button"
+              className="btn secondaire"
+              disabled={!data}
+              onClick={() => data && telecharger(`planning-${cle.slice(0, 10)}.csv`, planningEnCsv(data))}
+            >
+              Exporter (Excel)
+            </button>
+            <button type="button" className="btn secondaire" onClick={() => window.print()}>
+              Imprimer / PDF
             </button>
           </div>
           <div className="bascule" role="group" aria-label="Type d'affichage">
@@ -197,7 +216,7 @@ export function PlanningPage() {
         (periode === 'semaine' ? (
           <PlanningSemaine calendrier={data} lundi={debut} />
         ) : presentation === 'calendrier' ? (
-          <CalendrierMois calendrier={data} debut={debut} />
+          <CalendrierMois calendrier={data} debut={debut} onDeplacer={peutModifier ? deplacer : undefined} />
         ) : (
           <GrilleMois calendrier={data} debut={debut} />
         ))}

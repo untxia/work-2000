@@ -11,6 +11,12 @@ export function ajouterJours(date: Date, nombre: number): Date {
   return new Date(date.getFullYear(), date.getMonth(), date.getDate() + nombre)
 }
 
+/** Même date et même heure, `jours` jours plus tard (ou plus tôt) : « 2026-11-02T08:00:00 » → « 2026-11-04T08:00:00 ». */
+export function decalerIso(iso: string, jours: number): string {
+  const d = new Date(iso)
+  return versIsoLocal(new Date(d.getFullYear(), d.getMonth(), d.getDate() + jours, d.getHours(), d.getMinutes(), d.getSeconds()))
+}
+
 export function joursDeLaSemaine(lundi: Date): Date[] {
   return Array.from({ length: 7 }, (_, i) => ajouterJours(lundi, i))
 }

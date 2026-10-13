@@ -2,7 +2,11 @@ import { cleanup, fireEvent, render, screen, within } from '@testing-library/rea
 import { MemoryRouter } from 'react-router-dom'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { Calendrier } from '../../api/types'
+import type { Profil } from '../../api/auth'
+import { ProfilProvider } from '../../session/Session'
 import { PlanningPage } from './PlanningPage'
+
+const recruteur: Profil = { email: 'r@r.fr', nom: 'Recruteur', role: 'recruteur', via: 'jeton' }
 
 const calendrier: Calendrier = {
   du: '2026-11-02T00:00:00',
@@ -51,9 +55,11 @@ function simulerApi(donnees: unknown = calendrier) {
 
 function afficher() {
   render(
-    <MemoryRouter>
-      <PlanningPage />
-    </MemoryRouter>,
+    <ProfilProvider value={recruteur}>
+      <MemoryRouter>
+        <PlanningPage />
+      </MemoryRouter>
+    </ProfilProvider>,
   )
 }
 

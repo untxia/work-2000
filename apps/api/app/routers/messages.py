@@ -106,6 +106,8 @@ class MessageOut(BaseModel):
     fournisseur: Optional[str]
     cree_le: datetime
     envoye_le: Optional[datetime]
+    #: Date de la réponse, marquée à la main (aucun canal entrant n'est branché).
+    reponse_le: Optional[datetime] = None
 
 
 def _out(db: Session, message: m.Message) -> MessageOut:
@@ -354,6 +356,20 @@ def modifier_message(id_message: int, body: MessageUpdate, db: Session = Depends
 def valider_message(id_message: int, db: Session = Depends(get_db)):
     """Clic de validation : envoie le message. Un échec est enregistré avec sa raison (statut `echec`)."""
     return _agir(db, id_message, messagerie.valider)
+
+
+@router.post("/{id_message}/reponse", response_model=MessageOut)
+def marquer_reponse(id_message: int, recue: bool = True, db: Session = Depends(get_db)):
+    """Marque (ou démarque, avec `recue=false`) la réponse du destinataire à un message envoyé.
+
+    Saisie manuelle : Vyra n'a pas de canal entrant. Sert à repérer qui relancer.
+    """
+    message = _message(db, id_message)
+    if message.statut != "envoye":
+        raise HTTPException(status_code=409, detail="Seul un message envoyé peut recevoir une réponse")
+    message.reponse_le = datetime.now() if recue else None
+    db.commit()
+    return _out(db, message)
 
 
 @router.post("/{id_message}/refuser", response_model=MessageOut)

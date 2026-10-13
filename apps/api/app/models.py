@@ -294,6 +294,7 @@ class Message(Base):
     fournisseur: Mapped[Optional[str]] = mapped_column(String(30))
     cree_le: Mapped[datetime] = mapped_column(DateTime, server_default=func.now())
     envoye_le: Mapped[Optional[datetime]] = mapped_column(DateTime)
+    reponse_le: Mapped[Optional[datetime]] = mapped_column(DateTime)  # saisie à la main : pas de canal entrant
 
     envoi: Mapped[Optional[EnvoiProfil]] = relationship(back_populates="messages")
     lot: Mapped[Optional[LotMessage]] = relationship(back_populates="messages")

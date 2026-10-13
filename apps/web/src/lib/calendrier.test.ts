@@ -3,6 +3,7 @@ import {
   ajouterJours,
   ajouterMois,
   couvreJour,
+  decalerIso,
   debutDuMois,
   joursDeLaSemaine,
   joursDuMois,
@@ -96,5 +97,12 @@ describe('numeroSemaine', () => {
     expect(numeroSemaine(new Date(2026, 0, 1))).toBe(1) // jeudi 1er janvier 2026
     expect(numeroSemaine(new Date(2024, 11, 30))).toBe(1) // lundi 30 déc. 2024 : semaine 1 de 2025
     expect(numeroSemaine(new Date(2027, 0, 1))).toBe(53) // vendredi 1er janv. 2027 : semaine 53 de 2026
+  })
+})
+
+describe('decalerIso', () => {
+  it('garde l’heure et change le jour, y compris au changement de mois', () => {
+    expect(decalerIso('2026-10-30T08:00:00', 3)).toBe('2026-11-02T08:00:00')
+    expect(decalerIso('2026-10-02T17:30:00', -2)).toBe('2026-09-30T17:30:00')
   })
 })

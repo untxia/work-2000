@@ -3,6 +3,7 @@ import { Link, useParams } from 'react-router-dom'
 import { modifierEntreprise, obtenirEntreprise } from '../../api/entreprises'
 import { listerEnvois } from '../../api/envois'
 import { listerMissions } from '../../api/missions'
+import { CouleurEntreprise } from '../../components/CouleurEntreprise'
 import { ErrorBanner } from '../../components/ErrorBanner'
 import { useAsync } from '../../hooks/useAsync'
 import { formatDate, formatPeriode } from '../../lib/format'
@@ -83,6 +84,11 @@ export function EntrepriseDetailPage() {
             </dd>
           </div>
         </dl>
+      </section>
+
+      <section className="card" aria-labelledby="titre-couleur-e">
+        <h2 id="titre-couleur-e">Couleur dans le planning</h2>
+        <CouleurEntreprise idEntreprise={id} />
       </section>
 
       <section className="card" aria-labelledby="titre-missions-e">

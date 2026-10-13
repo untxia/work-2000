@@ -271,6 +271,7 @@ CREATE TABLE message (
 	fournisseur VARCHAR(30), 
 	cree_le TIMESTAMP WITHOUT TIME ZONE DEFAULT now() NOT NULL, 
 	envoye_le TIMESTAMP WITHOUT TIME ZONE, 
+	reponse_le TIMESTAMP WITHOUT TIME ZONE, 
 	PRIMARY KEY (id_message), 
 	CONSTRAINT ck_message_canal CHECK (canal IN ('email','sms','whatsapp')), 
 	CONSTRAINT ck_message_statut CHECK (statut IN ('a_valider','envoye','echec','refuse')), 

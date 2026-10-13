@@ -1,5 +1,5 @@
-import { describe, expect, it } from 'vitest'
-import { couleurEntreprise, couleurPersonne, degradePersonne, styleCouleur, teinteEntreprise, teintePersonne } from './couleurs'
+import { afterEach, describe, expect, it } from 'vitest'
+import { choisirTeinteEntreprise, couleurEntreprise, couleurPersonne, degradePersonne, styleCouleur, teinteEntreprise, teintePersonne } from './couleurs'
 
 describe('couleurs des entreprises', () => {
   it('est stable : même identifiant, même couleur', () => {
@@ -45,5 +45,20 @@ describe('couleurs des personnes', () => {
   it('retombe sur le texte quand la clé n\u2019est pas un identifiant', () => {
     expect(teintePersonne('Nadia Benali')).toBe(teintePersonne('Nadia Benali'))
     expect(degradePersonne('candidat:3')).toMatch(/^linear-gradient\(145deg, hsl\(/)
+  })
+})
+
+describe('couleur choisie à la main', () => {
+  afterEach(() => {
+    choisirTeinteEntreprise(42, null)
+  })
+
+  it('remplace la couleur automatique puis la rend', () => {
+    const automatique = teinteEntreprise(42)
+    choisirTeinteEntreprise(42, 90)
+    expect(teinteEntreprise(42)).toBe(90)
+    expect(teinteEntreprise(41)).not.toBe(90)
+    choisirTeinteEntreprise(42, null)
+    expect(teinteEntreprise(42)).toBe(automatique)
   })
 })

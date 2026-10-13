@@ -1,44 +1,24 @@
-import { useRef } from 'react'
+import { useCallback, useRef, useState } from 'react'
 import { NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom'
 import { effacerJeton } from '../api/client'
-import { listerMessages } from '../api/messages'
-import { listerAffectations } from '../api/missions'
-import { listerObligations } from '../api/obligations'
-import { useAsync } from '../hooks/useAsync'
+import { useATraiter } from '../hooks/useATraiter'
 import { useEtiquettesTableaux } from '../hooks/useEtiquettesTableaux'
 import { useInclinaison } from '../hooks/useInclinaison'
+import { useRaccourcis } from '../hooks/useRaccourcis'
+import { ENTREES, type Compteur } from '../lib/navigation'
 import { useProfil } from '../session/Session'
 import { ApercuSurvol } from './ApercuSurvol'
+import { CentreNotifications } from './CentreNotifications'
 import { FicheFlottante } from './FicheFlottante'
 import { DateHeure } from './DateHeure'
 import { IconeMenu } from './IconeMenu'
 import { Marque } from './Marque'
 import { MotifEntete } from './MotifEntete'
-
-type Compteur = 'propositions' | 'messages' | 'echeances'
-
-const ENTREES: { vers: string; libelle: string; compteur?: Compteur; admin?: boolean }[] = [
-  { vers: '/planning', libelle: 'Planning' },
-  { vers: '/a-valider', libelle: 'À valider', compteur: 'propositions' },
-  { vers: '/messages', libelle: 'Messages', compteur: 'messages' },
-  { vers: '/echeances', libelle: 'Échéances', compteur: 'echeances' },
-  { vers: '/missions', libelle: 'Missions' },
-  { vers: '/interimaires', libelle: 'Intérimaires' },
-  { vers: '/candidats', libelle: 'Candidats' },
-  { vers: '/entreprises', libelle: 'Entreprises' },
-  { vers: '/perimetres', libelle: 'Périmètres' },
-  { vers: '/envois', libelle: 'Envois' },
-  { vers: '/conformite', libelle: 'Conformité' },
-  { vers: '/utilisateurs', libelle: 'Utilisateurs', admin: true },
-  { vers: '/parametres', libelle: 'Paramètres' },
-]
+import { FournisseurNotifications } from './Notifications'
+import { PaletteRecherche } from './PaletteRecherche'
+import { VisiteGuidee, visiteAFaire } from './VisiteGuidee'
 
 const LIBELLES_ROLE = { admin: 'Administrateur', recruteur: 'Recruteur', lecteur: 'Lecture seule' } as const
-
-/** Salutation selon l'heure : « Bonjour » jusqu'à 18 h, « Bonsoir » ensuite. */
-function salutation(maintenant: Date): string {
-  return maintenant.getHours() < 18 ? 'Bonjour' : 'Bonsoir'
-}
 
 /** Indicateurs du haut de page : ce qui attend l'utilisateur, un clic pour y aller. */
 const INDICATEURS: { compteur: Compteur; vers: string; libelle: string; icone: string }[] = [
@@ -55,15 +35,27 @@ export function Layout() {
   useInclinaison(() => contenu.current)
   const navigate = useNavigate()
   // Les compteurs sont rechargés à chaque changement de page : ils restent justes après une validation.
-  const { pathname } = useLocation()
-  const propositions = useAsync(() => listerAffectations('propose'), [pathname])
-  const messages = useAsync(() => listerMessages('a_valider'), [pathname])
-  const echeances = useAsync(() => listerObligations('a_faire'), [pathname])
+  const { pathname, search } = useLocation()
+  const aTraiter = useATraiter(pathname)
   const nombres: Record<Compteur, number> = {
-    propositions: propositions.data?.length ?? 0,
-    messages: messages.data?.length ?? 0,
-    echeances: echeances.data?.length ?? 0,
+    propositions: aTraiter.propositions.length,
+    messages: aTraiter.messages.length,
+    echeances: aTraiter.echeances.length,
   }
+  const [recherche, setRecherche] = useState(false)
+  // Première ouverture, ou « Revoir la visite guidée » des Paramètres (adresse ?visite=1).
+  const [premiereVisite, setPremiereVisite] = useState(visiteAFaire)
+  const visite = premiereVisite || new URLSearchParams(search).get('visite') === '1'
+  const ouvrirRecherche = useCallback(() => setRecherche(true), [])
+  const allerA = useCallback(
+    (lettre: string) => {
+      const entree = ENTREES.find((e) => e.raccourci === lettre && (!e.admin || profil.role === 'admin'))
+      if (entree) navigate(entree.vers, { viewTransition: true })
+      return entree !== undefined
+    },
+    [navigate, profil.role],
+  )
+  useRaccourcis({ ouvrirRecherche, allerA })
 
   function deconnecter() {
     effacerJeton()
@@ -71,18 +63,13 @@ export function Layout() {
   }
 
   return (
+    <FournisseurNotifications>
     <div className="shell">
       <div className="fond-image" aria-hidden="true" />
       <header className="topbar">
         <MotifEntete />
         <Marque grande />
-        <div className="accueil">
-          <span className="salut">
-            {salutation(new Date())}
-            {profil.via === 'jeton' ? ` ${profil.nom.split(' ')[0]}` : ''}
-          </span>
-        </div>
-        <DateHeure />
+        <DateHeure prenom={profil.via === 'jeton' ? profil.nom.split(' ')[0] : undefined} />
         <ul className="indicateurs" aria-label="À traiter">
           {INDICATEURS.map((i) => (
             <li key={i.compteur}>
@@ -97,6 +84,13 @@ export function Layout() {
           ))}
         </ul>
         <div className="utilisateur">
+          <button type="button" className="reglages" aria-label="Rechercher (Ctrl+K)" title="Rechercher (Ctrl+K ou /)" onClick={ouvrirRecherche}>
+            <svg viewBox="0 0 24 24" aria-hidden="true" className="icone">
+              <circle cx="11" cy="11" r="6.5" />
+              <path d="M16 16l5 5" />
+            </svg>
+          </button>
+          <CentreNotifications donnees={aTraiter} />
           <NavLink to="/parametres" className="reglages" aria-label="Paramètres" title="Paramètres" viewTransition>
             <IconeMenu vers="/parametres" taille={34} />
           </NavLink>
@@ -131,6 +125,16 @@ export function Layout() {
       </main>
       <ApercuSurvol zone={() => contenu.current} />
       <FicheFlottante zone={() => contenu.current} />
+      {visite && (
+        <VisiteGuidee
+          onFermer={() => {
+            setPremiereVisite(false)
+            navigate(pathname, { replace: true })
+          }}
+        />
+      )}
+      {recherche && <PaletteRecherche admin={profil.role === 'admin'} onFermer={() => setRecherche(false)} />}
     </div>
+    </FournisseurNotifications>
   )
 }

@@ -25,6 +25,8 @@ export interface Message {
   fournisseur: string | null
   cree_le: string
   envoye_le: string | null
+  /** Réponse marquée à la main : aucun canal entrant n'est branché. */
+  reponse_le: string | null
 }
 
 export interface Modele {
@@ -104,3 +106,7 @@ export const modifierLot = (idLot: number, modification: { contenu?: string; obj
 
 export const refuserLot = (ids: number[]) =>
   requete<Message[]>('/messages/refuser-lot', { method: 'POST', body: { ids } })
+
+/** Marque (ou retire, avec `recue: false`) la réponse du destinataire à un message envoyé. */
+export const marquerReponse = (id: number, recue = true) =>
+  requete<Message>(`/messages/${id}/reponse`, { method: 'POST', params: { recue } })

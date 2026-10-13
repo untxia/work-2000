@@ -62,6 +62,8 @@ export interface Bilan {
 interface Props {
   onFermer: () => void
   onTermine: (bilan: Bilan) => void
+  /** Personnes déjà cochées (depuis une sélection dans une liste) : le message est alors « un autre message ». */
+  destinataires?: { type: TypeDestinataire; ids: number[] }
 }
 
 type Objectif = 'annonce' | 'autre'
@@ -73,12 +75,12 @@ type Objectif = 'annonce' | 'autre'
  * 3. aperçu du message, puis « Envoyer » (ou « Préparer pour relecture » pour le valider plus tard).
  * Le clic sur « Envoyer » vaut validation : rien ne part sans lui.
  */
-export function NouveauMessageDialog({ onFermer, onTermine }: Props) {
-  const [objectif, setObjectif] = useState<Objectif>('annonce')
+export function NouveauMessageDialog({ onFermer, onTermine, destinataires }: Props) {
+  const [objectif, setObjectif] = useState<Objectif>(destinataires ? 'autre' : 'annonce')
   const [idMission, setIdMission] = useState('')
   const [exclus, setExclus] = useState<ReadonlySet<number>>(new Set())
-  const [type, setType] = useState<TypeDestinataire>('interimaire')
-  const [choisis, setChoisis] = useState<ReadonlySet<number>>(new Set())
+  const [type, setType] = useState<TypeDestinataire>(destinataires?.type ?? 'interimaire')
+  const [choisis, setChoisis] = useState<ReadonlySet<number>>(() => new Set(destinataires?.ids))
   const [recherche, setRecherche] = useState('')
   const [modeleId, setModeleId] = useState('')
   const [variables, setVariables] = useState<Record<string, string>>({})

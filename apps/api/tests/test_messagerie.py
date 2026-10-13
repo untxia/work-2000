@@ -217,3 +217,18 @@ def test_configuration_indique_ce_que_la_validation_va_faire(client, reglages):
     assert client.get("/messages/configuration").json() == {"fournisseur": "smtp", "canaux": ["email"]}
     reglages(messagerie_fournisseur="journal")
     assert client.get("/messages/configuration").json()["canaux"] == ["email", "sms", "whatsapp"]
+
+
+def test_marquer_la_reponse_d_un_message_envoye(client, reglages):
+    reglages(messagerie_fournisseur="journal")
+    marc = _interimaire(client)
+    message = _preparer(client, {"type": "interimaire", "id": marc}, canal="email", contenu="Bonjour", objet="Test")
+    # pas encore envoyé : pas de réponse possible
+    assert client.post(f"/messages/{message['id_message']}/reponse").status_code == 409
+
+    assert client.post(f"/messages/{message['id_message']}/valider").json()["statut"] == "envoye"
+    marque = client.post(f"/messages/{message['id_message']}/reponse").json()
+    assert marque["reponse_le"] is not None
+
+    retire = client.post(f"/messages/{message['id_message']}/reponse", params={"recue": False}).json()
+    assert retire["reponse_le"] is None

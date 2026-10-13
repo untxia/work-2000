@@ -2,6 +2,7 @@ import { useState } from 'react'
 import {
   configurationMessagerie,
   listerMessages,
+  marquerReponse,
   modifierMessage,
   refuserMessage,
   validerLot,
@@ -11,17 +12,22 @@ import {
 } from '../../api/messages'
 import type { Canal } from '../../api/types'
 import { ErrorBanner } from '../../components/ErrorBanner'
+import { useNotifications } from '../../components/Notifications'
 import { useAsync } from '../../hooks/useAsync'
 import { formatDateHeure } from '../../lib/format'
 import { CANAUX, LIBELLES_CANAL } from '../../lib/libelles'
+import { aRelancer, joursDepuisEnvoi } from '../../lib/relance'
 import { CarteLot } from './CarteLot'
 import { NouveauMessageDialog, type Bilan } from './NouveauMessageDialog'
 
 const LIBELLES_TYPE = { candidat: 'Candidat', interimaire: 'Intérimaire', entreprise: 'Entreprise' } as const
-const FILTRES: { valeur: StatutMessage; libelle: string }[] = [
+/** Les statuts de l'API, plus « à relancer » : les messages envoyés restés sans réponse (filtre côté interface). */
+type FiltreMessage = StatutMessage | 'a_relancer'
+const FILTRES: { valeur: FiltreMessage; libelle: string }[] = [
   { valeur: 'a_valider', libelle: 'À valider' },
   { valeur: 'echec', libelle: 'En échec' },
   { valeur: 'envoye', libelle: 'Envoyés' },
+  { valeur: 'a_relancer', libelle: 'À relancer (sans réponse)' },
   { valeur: 'refuse', libelle: 'Refusés' },
 ]
 
@@ -40,6 +46,7 @@ function CarteMessage({ message, coche, onCocher, onTraite, onErreur }: CartePro
   const [contenu, setContenu] = useState(message.contenu)
   const [canal, setCanal] = useState<Canal>(message.canal)
   const [enCours, setEnCours] = useState(false)
+  const { avecAnnulation } = useNotifications()
 
   const modifie = objet !== (message.objet ?? '') || contenu !== message.contenu || canal !== message.canal
 
@@ -54,7 +61,7 @@ function CarteMessage({ message, coche, onCocher, onTraite, onErreur }: CartePro
     }
   }
 
-  const valider = () =>
+  const envoyer = () =>
     agir(async () => {
       if (modifie) await modifierMessage(message.id_message, { objet, contenu, canal })
       const resultat = await validerMessage(message.id_message)
@@ -62,6 +69,9 @@ function CarteMessage({ message, coche, onCocher, onTraite, onErreur }: CartePro
         ? `Message envoyé à ${message.destinataire_nom}${resultat.fournisseur === 'journal' ? ' (simulation : rien n’est réellement parti)' : ''}.`
         : `Envoi à ${message.destinataire_nom} impossible : ${resultat.erreur}`
     })
+
+  /** Le message part après quelques secondes : le temps de se raviser (voir Notifications). */
+  const valider = () => avecAnnulation(`Envoi à ${message.destinataire_nom}…`, envoyer)
 
   const refuser = () =>
     agir(async () => {
@@ -88,6 +98,14 @@ function CarteMessage({ message, coche, onCocher, onTraite, onErreur }: CartePro
           </span>
         </div>
         {message.statut === 'envoye' && <span className="badge ok">✔ Envoyé par {LIBELLES_CANAL[message.canal]}</span>}
+        {message.statut === 'envoye' &&
+          (message.reponse_le ? (
+            <span className="badge ok">✔ Réponse reçue le {formatDateHeure(message.reponse_le)}</span>
+          ) : (
+            <span className={aRelancer(message) ? 'badge ko' : 'badge neutre'}>
+              {aRelancer(message) ? '⏰ À relancer' : '○ Pas de réponse'} · {joursDepuisEnvoi(message)} j
+            </span>
+          ))}
         {message.statut === 'refuse' && <span className="badge neutre">✖ Refusé</span>}
         {message.statut === 'echec' && <span className="badge ko">✖ Échec</span>}
       </div>
@@ -135,6 +153,24 @@ function CarteMessage({ message, coche, onCocher, onTraite, onErreur }: CartePro
             onChange={(e) => setContenu(e.target.value)}
           />
         </div>
+        {message.statut === 'envoye' && (
+          <div className="actions">
+            <button
+              type="button"
+              className="btn secondaire"
+              disabled={enCours}
+              onClick={() =>
+                agir(async () => {
+                  const recue = !message.reponse_le
+                  await marquerReponse(message.id_message, recue)
+                  return recue ? `Réponse de ${message.destinataire_nom} notée.` : 'Réponse retirée.'
+                })
+              }
+            >
+              {message.reponse_le ? 'Retirer la réponse' : 'Marquer comme répondu'}
+            </button>
+          </div>
+        )}
         {modifiable && (
           <div className="actions">
             <button type="button" className="btn" disabled={enCours} onClick={valider}>
@@ -186,8 +222,10 @@ function resumer({ messages, envoye }: Bilan): string {
 
 /** File des messages : préparer, relire, puis valider d'un clic (ou par lot) pour envoyer. */
 export function MessagesPage() {
-  const [filtre, setFiltre] = useState<StatutMessage>('a_valider')
-  const { data: messages, error, loading, reload } = useAsync(() => listerMessages(filtre), [filtre])
+  const [filtre, setFiltre] = useState<FiltreMessage>('a_valider')
+  const chargement = useAsync(() => listerMessages(filtre === 'a_relancer' ? 'envoye' : filtre), [filtre])
+  const { error, loading, reload } = chargement
+  const messages = filtre === 'a_relancer' ? chargement.data?.filter((x) => aRelancer(x)) : chargement.data
   const configuration = useAsync(configurationMessagerie, [])
   const [selection, setSelection] = useState<ReadonlySet<number>>(new Set())
   const [nouveau, setNouveau] = useState(false)
@@ -247,7 +285,7 @@ export function MessagesPage() {
             id="filtre-message"
             value={filtre}
             onChange={(e) => {
-              setFiltre(e.target.value as StatutMessage)
+              setFiltre(e.target.value as FiltreMessage)
               setSelection(new Set())
             }}
           >

@@ -105,6 +105,17 @@ src/
 | Icônes 3D du menu et de l'en-tête | `components/IconeMenu.tsx` (un dessin par écran, grille de 32) |
 | Image de fond (nette en-tête, floue derrière) et photo de l'utilisateur | `session/fond.ts`, `styles/fond.css`, `public/fond/`, réglage dans `features/parametres/` |
 | Date et heure en direct de l'en-tête (tuile du jour, heure, moment de la journée, semaine) | `components/DateHeure.tsx` |
+| Liste des écrans (menu, recherche globale, raccourcis « g puis lettre ») | `lib/navigation.ts` (`ENTREES`) |
+| Recherche globale Ctrl+K ou « / » et raccourcis clavier | `components/PaletteRecherche.tsx`, `hooks/useRaccourcis.ts` |
+| Annulation pendant quelques secondes après une validation, messages de retour | `components/Notifications.tsx` (`avecAnnulation`, `informer`) ; utilisé par `features/missions/useActionsAffectation.ts`, `features/messages/MessagesPage.tsx`, `features/planning/useDeplacerMission.ts` |
+| Cloche « à traiter » de l'en-tête et données associées | `components/CentreNotifications.tsx`, `hooks/useATraiter.ts` |
+| Tableau de bord personnalisable (blocs, ordre, visibilité) | `features/tableau/` (`disposition.ts` : réglage mémorisé dans le navigateur) |
+| Suivi des réponses : « à relancer » après 3 jours sans réponse | `lib/relance.ts` ; API `POST /messages/{id}/reponse`, colonne `message.reponse_le` |
+| Glisser-déposer d'une mission dans le calendrier du mois | `features/planning/CalendrierMois.tsx` (`onDeplacer`), `features/planning/useDeplacerMission.ts` |
+| Export du planning (CSV pour Excel) et impression PDF | `lib/exportPlanning.ts`, `lib/csv.ts` ; feuille d'impression dans `styles/confort.css` |
+| Vues enregistrées des listes, sélection groupée (export, message) | `components/VuesEnregistrees.tsx`, `hooks/useSelection.ts`, `components/BarreSelection.tsx` |
+| Visite guidée de la première ouverture (« Revoir » dans Paramètres) | `components/VisiteGuidee.tsx` |
+| États vides illustrés et squelettes de chargement | `components/EtatVide.tsx`, `components/Squelette.tsx` |
 | Couleur de chaque entreprise et de chaque personne (avatars, pastilles, planning) | `lib/couleurs.ts` (`couleurEntreprise`, `couleurPersonne`), `components/Avatar.tsx` |
 | Peupler une base de démonstration (30 entreprises, 50 intérimaires, 50 candidats, missions) | `apps/api/scripts/peupler_demo.py` — relançable sans doublons ; `--url`, `--cle` |
 | Palette Vyra (couleurs plus vives, surcharge de la charte) | `styles/vyra.css` |
@@ -196,6 +207,10 @@ python -m app.services.comptes creer-admin --email x --nom "Nom"   # premier adm
 - **Doublon d'envoi :** détecté par couple candidat/entreprise (`raisons_blocage`), alors que la base n'impose l'unicité que par triplet candidat/entreprise/périmètre. Les documents (MCD RG5 et RG6) décrivent les deux.
 - **Localisation :** le scoring compare des noms de ville ; la distance réelle et le rayon ne sont pas calculés.
 - **Authentification :** comptes et rôles en place ; le blocage après échecs de connexion est en mémoire d'un seul processus (plusieurs instances = compteur par instance) ; un jeton vit jusqu'à expiration sauf compte désactivé ; rotation de la clé de chiffrement non faite.
+- **Réglages mémorisés dans le navigateur :** vues enregistrées des listes, blocs du tableau de bord, couleur choisie d'une entreprise, visite guidée déjà vue. Ils ne sont ni partagés entre utilisateurs ni conservés si le navigateur est vidé (`localStorage`) ; les rendre communs demanderait une table en base.
+- **Réponses aux messages :** aucun canal entrant n'est branché ; « Marquer comme répondu » est une saisie manuelle (`message.reponse_le`), et « à relancer » en découle (3 jours, `lib/relance.ts`).
+- **Annulation après action :** la validation part après 6 s (`components/Notifications.tsx`) ; fermer l'onglet pendant ce délai abandonne l'action, rien n'a été envoyé à l'API.
+- **Glisser-déposer du planning :** souris seulement, et sur le calendrier du mois ; le déplacement décale toute la mission (toutes ses affectations). Au clavier, passer par la page de la mission. L'API refuse un déplacement en conflit avec le planning.
 - **Messagerie :** seuls les mails (SMTP) peuvent réellement partir ; SMS et WhatsApp n'ont pas de fournisseur. Sans fournisseur configuré, valider un message l'enregistre en échec avec la raison.
 - **SQLite et PostgreSQL :** le développement et les tests tournent sur SQLite ; la production sur PostgreSQL. Le test des migrations sur PostgreSQL est fait par la CI.
 - **Pièces :** seules les métadonnées sont stockées, pas les fichiers.
