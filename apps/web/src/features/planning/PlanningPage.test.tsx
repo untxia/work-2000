@@ -107,7 +107,10 @@ describe('PlanningPage', () => {
     // le 3 novembre : Nadia est validée sur « Boucher » ; la case annonce ses totaux dans son nom accessible
     const case3 = await screen.findByRole('region', { name: /mardi 3 novembre : 1 validé\(s\), 0 proposé\(s\), 0 indisponible\(s\)/ })
     expect(within(case3).getByRole('link', { name: /Nadia/ }).getAttribute('href')).toBe('/missions/7')
-    expect(within(case3).getByText(/Boucher · Boucherie Lafont/)).toBeTruthy()
+    expect(within(case3).getByText('Boucher')).toBeTruthy()
+    expect(within(case3).getByText('Boucherie Lafont')).toBeTruthy()
+    // le créneau commence le 3 à 8 h et finit le 4 à 17 h : le premier jour on lit « dès 08:00 »
+    expect(within(case3).getByText('dès 08:00')).toBeTruthy()
     // les jours du mois suivant, affichés pour compléter la dernière semaine, restent vides
     for (const jour of screen.getAllByRole('region', { name: /décembre/ })) {
       expect(jour.textContent).not.toMatch(/Nadia|Boucher/)
@@ -171,5 +174,21 @@ describe('PlanningPage', () => {
     expect(lafont).toMatch(/^hsl\(/)
     expect(moulin).toMatch(/^hsl\(/)
     expect(lafont).not.toBe(moulin)
+  })
+
+  it('ouvre le détail complet d\u2019un jour au clic sur sa case', async () => {
+    localStorage.clear()
+    HTMLDialogElement.prototype.showModal = function () {
+      this.setAttribute('open', '')
+    }
+    afficher()
+    await screen.findByRole('link', { name: 'Nadia Benali' })
+    fireEvent.click(screen.getByRole('button', { name: 'Mois' }))
+    fireEvent.click(await screen.findByRole('button', { name: 'Détail du 3' }))
+
+    const fenetre = await screen.findByRole('dialog')
+    expect(within(fenetre).getByRole('heading', { name: /Mardi 3 novembre 2026/ })).toBeTruthy()
+    expect(within(fenetre).getByText('Validés (1)')).toBeTruthy()
+    expect(within(fenetre).getByText(/Boucherie Lafont · dès 08:00 · Validée/)).toBeTruthy()
   })
 })

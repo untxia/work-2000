@@ -32,6 +32,30 @@ Journal de ce qui est fait, décidé et reste à faire. **Règle de tenue :** à
 
 ---
 
+## 2026-10-13 — Calendrier du mois : cases détaillées et détail du jour
+
+**Demande** : on ne voyait pas bien le détail de chaque case du planning au mois ; détailler davantage, cases plus
+grandes, plus voyant.
+
+**Fait**
+- **Cases plus grandes** (170 px au minimum) et plus aérées ; le contenu n'est **plus tronqué** : nom complet,
+  métier, entreprise et passage à la ligne quand c'est long.
+- **Chaque créneau détaille** : pastille de la personne, nom, **métier**, **entreprise**, **horaire du jour**
+  (« 08:00 – 17:00 », « dès 08:00 », « toute la journée », « jusqu'à 17:00 ») et état (✔, ○).
+- **Détail du jour** : cliquer le numéro d'un jour, sa case ou « + n autres » ouvre une fenêtre avec tout : validés,
+  proposés, indisponibles, avec l'entreprise, l'horaire, l'origine (recruteur ou agent) et les liens vers la mission
+  et la personne.
+- Jusqu'à 5 créneaux par case avant « + n autres ».
+- 178 tests web (3 nouveaux).
+
+**Limites**
+- Les cases très chargées s'allongent ; sur un petit écran, le calendrier garde ses cases compactes.
+- L'horaire affiché est celui du créneau, pas un pointage des heures réellement faites.
+
+**Commits** : ce lot.
+
+---
+
 ## 2026-10-13 — Couleurs du planning : une par entreprise, une par personne
 
 **Demande** : une couleur pour chaque case du planning, par rapport aux personnes et aux sociétés, différente à

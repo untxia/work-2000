@@ -48,3 +48,25 @@ export function joursDuMois(debut: Date): Date[] {
 export function memeJour(a: Date, b: Date): boolean {
   return a.getFullYear() === b.getFullYear() && a.getMonth() === b.getMonth() && a.getDate() === b.getDate()
 }
+
+const deuxChiffres = (n: number) => String(n).padStart(2, '0')
+const heureCourte = (d: Date) => `${deuxChiffres(d.getHours())}:${deuxChiffres(d.getMinutes())}`
+
+/**
+ * Ce qu'on écrit pour l'horaire d'un créneau [debut, fin[ sur la journée `jour` :
+ * - « 08:00 – 17:00 » quand le créneau commence et finit ce jour-là ;
+ * - « dès 08:00 » le premier jour d'un créneau de plusieurs jours, « jusqu'à 17:00 » le dernier ;
+ * - « toute la journée » les jours du milieu (et si le créneau couvre la journée entière).
+ */
+export function horaireDuJour(debut: string, fin: string, jour: Date): string {
+  const minuit = new Date(jour.getFullYear(), jour.getMonth(), jour.getDate())
+  const lendemain = ajouterJours(minuit, 1)
+  const d = new Date(debut)
+  const f = new Date(fin)
+  const commenceCeJour = d >= minuit
+  const finitCeJour = f <= lendemain
+  if (commenceCeJour && finitCeJour) return `${heureCourte(d)} – ${heureCourte(f)}`
+  if (commenceCeJour) return `dès ${heureCourte(d)}`
+  if (finitCeJour) return `jusqu'à ${heureCourte(f)}`
+  return 'toute la journée'
+}

@@ -174,7 +174,8 @@ tr:hover > .case-mois { background-color: color-mix(in srgb, var(--w2k-primary) 
 .entete-jour.weekend { color: var(--w2k-text-muted); }
 
 .jour-cal {
-  min-height: 118px;
+  min-height: 170px;
+  cursor: pointer;
   display: flex;
   flex-direction: column;
   gap: var(--w2k-space-1);
@@ -194,7 +195,7 @@ tr:hover > .case-mois { background-color: color-mix(in srgb, var(--w2k-primary) 
 .jour-cal.plein { border-top: 4px solid var(--w2k-success); }
 .jour-cal.aujourdhui { outline: 3px solid var(--w2k-secondary-logo); outline-offset: -1px; background: color-mix(in srgb, var(--w2k-secondary-logo) 9%, var(--w2k-surface)); }
 .jour-cal header { display: flex; align-items: center; justify-content: space-between; gap: var(--w2k-space-2); }
-.jour-cal .numero { font-size: var(--w2k-text-lg); font-weight: 700; line-height: 1; }
+.jour-cal .numero { font-size: var(--w2k-text-xl); font-weight: 700; line-height: 1; background: none; border: 0; padding: 0; color: inherit; font-family: inherit; cursor: pointer; }
 .jour-cal.aujourdhui .numero { color: var(--w2k-on-primary); background: var(--w2k-primary); border-radius: 999px; padding: 4px 9px; }
 .jour-cal .comptes { display: flex; gap: 6px; font-size: var(--w2k-text-xs); font-weight: 700; }
 .c-valide { color: var(--w2k-success); }
@@ -204,11 +205,11 @@ tr:hover > .case-mois { background-color: color-mix(in srgb, var(--w2k-primary) 
 .ligne-cal {
   display: flex;
   align-items: center;
-  gap: 6px;
-  padding: 3px 6px 3px 4px;
-  border-radius: 8px;
+  gap: 8px;
+  padding: 6px 8px 6px 6px;
+  border-radius: 10px;
   font-size: var(--w2k-text-sm);
-  line-height: 1.2;
+  line-height: 1.25;
   border: 1px solid color-mix(in srgb, var(--couleur, var(--w2k-primary)) 50%, transparent);
   border-left: 5px solid var(--personne, var(--couleur, var(--w2k-primary)));
   background: linear-gradient(120deg, color-mix(in srgb, var(--couleur, var(--w2k-primary)) 30%, var(--w2k-surface)), color-mix(in srgb, var(--couleur, var(--w2k-primary)) 12%, var(--w2k-surface)));
@@ -217,8 +218,24 @@ tr:hover > .case-mois { background-color: color-mix(in srgb, var(--w2k-primary) 
 .ligne-cal > a, .ligne-cal > .texte { min-width: 0; flex: 1; }
 .ligne-cal a { text-decoration: none; color: var(--w2k-text); }
 .ligne-cal .texte { display: flex; flex-direction: column; min-width: 0; }
-.ligne-cal .texte > * { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+/* Rien n'est tronqué : un nom ou un horaire long passe à la ligne. La première ligne porte pastille, nom et
+   état ; les détails (métier, entreprise, horaire) prennent toute la largeur de la ligne en dessous. */
+.ligne-cal.valide, .ligne-cal.propose, .ligne-cal.indisponible {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  column-gap: 8px;
+  row-gap: 1px;
+  align-items: center;
+}
+.ligne-cal > a, .ligne-cal .texte { display: contents; }
+.ligne-cal .avatar { grid-column: 1; grid-row: 1; }
+.ligne-cal .texte > b { grid-column: 2; grid-row: 1; overflow-wrap: break-word; }
+.ligne-cal .etat { grid-column: 3; grid-row: 1; }
+.ligne-cal .texte > :not(b) { grid-column: 1 / -1; white-space: normal; overflow-wrap: break-word; }
 .ligne-cal .texte .muted { font-size: var(--w2k-text-xs); }
+.ligne-cal .texte .metier { font-weight: 600; }
+.ligne-cal .texte .horaire { font-size: var(--w2k-text-xs); font-variant-numeric: tabular-nums; color: var(--couleur, var(--w2k-primary)); font-weight: 700; filter: brightness(0.75); }
+.jour-cal .reste button { background: none; border: 0; padding: 0; color: var(--w2k-secondary); font: inherit; font-size: var(--w2k-text-xs); font-weight: 600; text-decoration: underline; cursor: pointer; }
 .ligne-cal .avatar { flex: none; }
 .ligne-cal .etat { flex: none; font-weight: 700; }
 .ligne-cal.valide .etat { color: var(--w2k-success); }
@@ -240,6 +257,7 @@ tr:hover > .case-mois { background-color: color-mix(in srgb, var(--w2k-primary) 
   .calendrier-mois { gap: 4px; }
   .jour-cal { min-height: 72px; padding: 4px; }
   .jour-cal ul, .jour-cal .comptes .c-indispo { display: none; }
+  .jour-cal { min-height: 80px; }
   .jour-cal .numero { font-size: var(--w2k-text-base); }
 }
 @media (prefers-reduced-motion: reduce) {
@@ -265,3 +283,20 @@ tr:hover > .case-mois { background-color: color-mix(in srgb, var(--w2k-primary) 
 .legende-entreprise { display: inline-flex; align-items: center; gap: 6px; font-weight: 600; }
 .legende-entreprise i { width: 14px; height: 14px; border-radius: 4px; box-shadow: inset 0 -2px 0 rgb(0 0 0 / 0.2), 0 2px 4px -1px rgb(0 0 0 / 0.3); }
 .legende-etats { margin-left: auto; color: var(--w2k-text-muted); }
+
+/* ---- Détail d'un jour (fenêtre) ------------------------------------------------------------------------ */
+
+.detail-jour { margin-bottom: var(--w2k-space-4); }
+.detail-jour h3 { color: var(--w2k-primary); border-bottom: 1px solid var(--w2k-border); padding-bottom: var(--w2k-space-1); }
+.detail-jour ul { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--w2k-space-2); }
+.detail-jour li {
+  display: flex;
+  gap: var(--w2k-space-3);
+  align-items: flex-start;
+  padding: var(--w2k-space-2) var(--w2k-space-3);
+  border-radius: var(--w2k-radius-md);
+  border-left: 5px solid var(--couleur, var(--w2k-border));
+  background: color-mix(in srgb, var(--couleur, var(--w2k-text-muted)) 14%, var(--w2k-surface));
+}
+.pastille-entreprise { display: inline-block; width: 10px; height: 10px; border-radius: 3px; background: var(--couleur); margin-right: 6px; }
+dialog.modal:has(.detail-jour) { width: min(640px, 100% - 2rem); max-height: 86vh; overflow-y: auto; }

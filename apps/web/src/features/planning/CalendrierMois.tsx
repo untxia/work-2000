@@ -1,12 +1,14 @@
+import { useState } from 'react'
 import type { Calendrier } from '../../api/types'
 import { Avatar, couleurPersonne } from '../../components/Avatar'
 import { Lien } from '../../components/Lien'
-import { ajouterJours, couvreJour, joursDuMois, lundiDe, memeJour } from '../../lib/calendrier'
+import { ajouterJours, couvreJour, horaireDuJour, joursDuMois, lundiDe, memeJour } from '../../lib/calendrier'
 import { styleCouleur } from '../../lib/couleurs'
 import { LIBELLES_STATUT_AFFECTATION } from '../../lib/libelles'
+import { DetailJour } from './DetailJour'
 
 /** Nombre de personnes ou de créneaux écrits dans une case ; les suivants sont résumés (« + 2 autres »). */
-const MAX_PAR_CASE = 4
+const MAX_PAR_CASE = 5
 
 const nomsJours = ['Lun', 'Mar', 'Mer', 'Jeu', 'Ven', 'Sam', 'Dim']
 
@@ -19,7 +21,6 @@ function semaines(debut: Date): Date[][] {
   return Array.from({ length: nombre }, (_, s) => Array.from({ length: 7 }, (_, j) => ajouterJours(premier, s * 7 + j)))
 }
 
-const prenom = (nom: string) => nom.split(' ')[0]
 
 /**
  * Le mois comme un vrai calendrier : sept colonnes, une case par jour, avec dedans qui travaille (et sur
@@ -29,6 +30,7 @@ const prenom = (nom: string) => nom.split(' ')[0]
 export function CalendrierMois({ calendrier, debut }: { calendrier: Calendrier; debut: Date }) {
   const aujourdhui = new Date()
   const mois = debut.getMonth()
+  const [ouvert, setOuvert] = useState<Date>()
 
   return (
     <div className="calendrier-mois">
@@ -65,10 +67,19 @@ export function CalendrierMois({ calendrier, debut }: { calendrier: Calendrier; 
               key={jour.toISOString()}
               className={classe}
               style={{ ['--i' as string]: s }}
+              onClick={(e) => {
+                if (dansLeMois && !(e.target as Element).closest('a')) setOuvert(jour)
+              }}
               aria-label={`${jour.toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long' })} : ${valides.length} validé(s), ${proposes.length} proposé(s), ${indispos.length} indisponible(s)`}
             >
               <header>
-                <span className="numero">{jour.getDate()}</span>
+                {dansLeMois ? (
+                  <button type="button" className="numero" onClick={() => setOuvert(jour)} aria-label={`Détail du ${jour.getDate()}`}>
+                    {jour.getDate()}
+                  </button>
+                ) : (
+                  <span className="numero">{jour.getDate()}</span>
+                )}
                 {dansLeMois && lignes.length > 0 && (
                   <span className="comptes" aria-hidden="true">
                     {valides.length > 0 && <span className="c-valide">✔ {valides.length}</span>}
@@ -82,10 +93,10 @@ export function CalendrierMois({ calendrier, debut }: { calendrier: Calendrier; 
                   {lignes.slice(0, MAX_PAR_CASE).map((l) =>
                     l.type === 'indisponible' ? (
                       <li key={l.cle} className="ligne-cal indisponible" title={`${l.x.interimaire_nom} : indisponible${l.x.motif ? ` — ${l.x.motif}` : ''}`}>
-                        <Avatar nom={l.x.interimaire_nom} taille={20} />
+                        <Avatar nom={l.x.interimaire_nom} taille={26} />
                         <span className="texte">
-                          <b>{prenom(l.x.interimaire_nom)}</b>
-                          <span className="muted">indisponible</span>
+                          <b>{l.x.interimaire_nom}</b>
+                          <span className="muted">⛔ indisponible{l.x.motif ? ` · ${l.x.motif}` : ''}</span>
                         </span>
                       </li>
                     ) : (
@@ -94,16 +105,16 @@ export function CalendrierMois({ calendrier, debut }: { calendrier: Calendrier; 
                         className={`ligne-cal ${l.type}`}
                         style={{ ...styleCouleur(l.c.id_entreprise), ['--personne' as string]: couleurPersonne(l.c.interimaire_nom) }}
                       >
-                        <Avatar nom={l.c.interimaire_nom} taille={20} />
+                        <Avatar nom={l.c.interimaire_nom} taille={26} />
                         <Lien
                           to={`/missions/${l.c.id_mission}`}
                           title={`${l.c.interimaire_nom} · ${l.c.metier} · ${l.c.entreprise} — ${LIBELLES_STATUT_AFFECTATION[l.c.statut]}`}
                         >
                           <span className="texte">
-                            <b>{prenom(l.c.interimaire_nom)}</b>
-                            <span className="muted">
-                              {l.c.metier} · {l.c.entreprise}
-                            </span>
+                            <b>{l.c.interimaire_nom}</b>
+                            <span className="metier">{l.c.metier}</span>
+                            <span className="muted">{l.c.entreprise}</span>
+                            <span className="horaire">{horaireDuJour(l.c.debut, l.c.fin, jour)}</span>
                           </span>
                         </Lien>
                         <span className="etat" aria-hidden="true">
@@ -112,13 +123,20 @@ export function CalendrierMois({ calendrier, debut }: { calendrier: Calendrier; 
                       </li>
                     ),
                   )}
-                  {cache > 0 && <li className="reste">+ {cache} autre{cache > 1 ? 's' : ''}</li>}
+                  {cache > 0 && (
+                    <li className="reste">
+                      <button type="button" onClick={() => setOuvert(jour)}>
+                        + {cache} autre{cache > 1 ? 's' : ''} : voir le détail
+                      </button>
+                    </li>
+                  )}
                 </ul>
               )}
             </section>
           )
         }),
       )}
+      {ouvert && <DetailJour calendrier={calendrier} jour={ouvert} onFermer={() => setOuvert(undefined)} />}
     </div>
   )
 }

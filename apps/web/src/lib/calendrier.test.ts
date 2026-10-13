@@ -7,6 +7,7 @@ import {
   joursDeLaSemaine,
   joursDuMois,
   lundiDe,
+  horaireDuJour,
   memeJour,
   versIsoLocal,
 } from './calendrier'
@@ -65,5 +66,20 @@ describe('mois', () => {
   it('compare deux dates par jour', () => {
     expect(memeJour(new Date(2026, 10, 3, 8), new Date(2026, 10, 3, 23))).toBe(true)
     expect(memeJour(new Date(2026, 10, 3), new Date(2026, 10, 4))).toBe(false)
+  })
+})
+
+describe('horaireDuJour', () => {
+  const jour = (j: number) => new Date(2026, 10, j)
+
+  it('donne l\u2019horaire complet d\u2019un créneau d\u2019une seule journée', () => {
+    expect(horaireDuJour('2026-11-03T08:00:00', '2026-11-03T17:30:00', jour(3))).toBe('08:00 – 17:30')
+  })
+
+  it('distingue premier jour, jours du milieu et dernier jour d\u2019un créneau long', () => {
+    const [d, f] = ['2026-11-02T08:00:00', '2026-11-06T17:00:00']
+    expect(horaireDuJour(d, f, jour(2))).toBe('dès 08:00')
+    expect(horaireDuJour(d, f, jour(4))).toBe('toute la journée')
+    expect(horaireDuJour(d, f, jour(6))).toBe("jusqu'à 17:00")
   })
 })
