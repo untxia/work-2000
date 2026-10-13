@@ -1,4 +1,4 @@
-/** Client HTTP de l'API Work 2000 : un seul endroit pour l'adresse, le jeton de connexion et les erreurs. */
+/** Client HTTP de l'API Vyra : un seul endroit pour l'adresse, le jeton de connexion et les erreurs. */
 
 const BASE_URL = import.meta.env.VITE_API_URL ?? '/api'
 const CLE_JETON = 'work2000.jeton'

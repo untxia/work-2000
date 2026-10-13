@@ -1,5 +1,6 @@
 import { useState } from 'react'
-import { Link, useNavigate } from 'react-router-dom'
+import { useNavigate } from 'react-router-dom'
+import { Lien } from '../../components/Lien'
 import { creerCandidat, listerCandidats } from '../../api/candidats'
 import type { CandidatSaisie } from '../../api/types'
 import { ChampRecherche } from '../../components/ChampRecherche'
@@ -56,9 +57,9 @@ export function CandidatsPage() {
             {candidats.map((c) => (
               <tr key={c.id_candidat}>
                 <td>
-                  <Link to={`/candidats/${c.id_candidat}`}>
+                  <Lien to={`/candidats/${c.id_candidat}`}>
                     {c.prenom} {c.nom}
-                  </Link>
+                  </Lien>
                 </td>
                 <td>{c.metier ?? c.titre_poste ?? '—'}</td>
                 <td>{c.localisation}</td>

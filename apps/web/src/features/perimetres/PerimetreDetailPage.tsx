@@ -1,5 +1,6 @@
 import { useState } from 'react'
-import { Link, useNavigate, useParams } from 'react-router-dom'
+import { useNavigate, useParams } from 'react-router-dom'
+import { Lien } from '../../components/Lien'
 import { modifierPerimetre, obtenirPerimetre, supprimerPerimetre } from '../../api/perimetres'
 import { ConfirmDialog } from '../../components/ConfirmDialog'
 import { ErrorBanner } from '../../components/ErrorBanner'
@@ -42,7 +43,7 @@ export function PerimetreDetailPage() {
   return (
     <>
       <div className="fil">
-        <Link to="/perimetres">Périmètres</Link> › {titre}
+        <Lien to="/perimetres">Périmètres</Lien> › {titre}
       </div>
       <div className="entete">
         <h1>{titre}</h1>

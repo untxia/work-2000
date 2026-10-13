@@ -86,6 +86,8 @@ src/
 | Recherche texte des listes (règle des mots, jokers) | `recherche.py` (`filtrer_par_texte`) |
 | Pagination et recherche côté interface | `hooks/useListePaginee.ts` (pages de 20, « Charger plus »), `components/ChampRecherche.tsx`, `components/ChargerPlus.tsx` |
 | Calendrier de la semaine, indisponibilités, modification d'une mission (interface) | `features/planning/PlanningPage.tsx`, `features/interimaires/IndisponibilitesInterimaire.tsx`, `features/missions/MissionForm.tsx` (mode modification), dates dans `lib/calendrier.ts` |
+| Vue 3D du planning (blocs, pistes, caméra) | `lib/planning3d.ts` (disposition, testée), `features/planning/Planning3D.tsx` (Three.js, chargé à la demande) |
+| Transitions de page et carte qui s'ouvre | `components/Lien.tsx`, `styles/app.css` (View Transitions), routeur dans `main.tsx` |
 | Effet relief (ombres, verre dépoli, cartes inclinées), interrupteur | `styles/relief.css`, `hooks/useInclinaison.ts`, `session/relief.ts` |
 | Affichage sur téléphone (tableaux en cartes, ajout à l'écran d'accueil) | `styles/app.css` (`@media (max-width: 767px)`), `hooks/useEtiquettesTableaux.ts`, `public/manifest.webmanifest` |
 | Classement, propositions, annonces et remplacement de l'agent | `services/agent.py` (points en tête de fichier ; `classer` est le point à remplacer pour un modèle de langage) |
@@ -155,6 +157,19 @@ uvicorn app.main:app --reload                # lancer l'API
 python -m app.services.rgpd                    # échéances de conservation (simulation) ; --executer pour supprimer
 python -m app.services.comptes creer-admin --email x --nom "Nom"   # premier administrateur
 ```
+
+## Nom et marque
+
+- **Vyra** : nom du produit (interface, manifeste d'ajout à l'écran d'accueil, titre de l'API). Source unique côté
+  interface : `apps/web/src/marque.ts` (`PRODUIT`).
+- **Work 2000** : premier client, affiché à côté du nom du produit (`CLIENT`, avec son logo). Pour un autre client :
+  définir `VITE_CLIENT_NOM` au moment de la construction de l'interface ; son nom s'affiche alors en texte (le logo
+  image n'existe que pour Work 2000).
+- Les messages envoyés (mails, SMS) restent signés « Work 2000 » : ils partent au nom de l'agence cliente. Les
+  signatures sont dans `services/templates.py` ; les rendre dépendantes du client sera à faire avec le second client.
+- **Non renommés volontairement** : dépôt, dossiers, noms de paquets (`work2000-web`), variables d'environnement
+  `WORK2000_*`, services Docker et clés du navigateur (`work2000.*`). Les renommer casserait les déploiements et les
+  réglages existants ; à faire en une seule opération, avec migration, le moment venu.
 
 ## Pièges connus
 

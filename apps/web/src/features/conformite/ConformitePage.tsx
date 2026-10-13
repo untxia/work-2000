@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { Link } from 'react-router-dom'
+import { Lien } from '../../components/Lien'
 import { enregistrerPrevenance, listerEcheances, preparerPrevenance, purger, type Echeance } from '../../api/rgpd'
 import { ConfirmDialog } from '../../components/ConfirmDialog'
 import { ErrorBanner } from '../../components/ErrorBanner'
@@ -11,7 +11,7 @@ const LIBELLES_TYPE = { candidat: 'Candidat', interimaire: 'Intérimaire' } as c
 
 function lienFiche(e: Echeance) {
   // Les candidats n'ont pas encore d'écran de fiche : seul l'intérimaire est cliquable.
-  return e.type === 'interimaire' ? <Link to={`/interimaires/${e.id}`}>{e.nom}</Link> : e.nom
+  return e.type === 'interimaire' ? <Lien to={`/interimaires/${e.id}`}>{e.nom}</Lien> : e.nom
 }
 
 /**

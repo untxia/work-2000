@@ -1,5 +1,6 @@
 import { useState } from 'react'
-import { Link, useNavigate } from 'react-router-dom'
+import { useNavigate } from 'react-router-dom'
+import { Lien } from '../../components/Lien'
 import { creerInterimaire, listerInterimaires } from '../../api/interimaires'
 import type { InterimaireSaisie } from '../../api/types'
 import { ChampRecherche } from '../../components/ChampRecherche'
@@ -57,9 +58,9 @@ export function InterimairesPage() {
             {interimaires.map((i) => (
               <tr key={i.id_interimaire}>
                 <td>
-                  <Link to={`/interimaires/${i.id_interimaire}`}>
+                  <Lien to={`/interimaires/${i.id_interimaire}`}>
                     {i.prenom} {i.nom}
-                  </Link>
+                  </Lien>
                 </td>
                 <td>{i.localisation ?? '—'}</td>
                 <td>{i.telephone ?? i.email}</td>

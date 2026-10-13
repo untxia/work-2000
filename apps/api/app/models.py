@@ -1,4 +1,4 @@
-"""Modèles SQLAlchemy de Work 2000 (voir docs/MCD.md et docs/MLD.md)."""
+"""Modèles SQLAlchemy de Vyra (voir docs/MCD.md et docs/MLD.md)."""
 
 from datetime import datetime
 from typing import Optional

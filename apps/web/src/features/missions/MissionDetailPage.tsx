@@ -1,5 +1,6 @@
 import { useState } from 'react'
-import { Link, useParams } from 'react-router-dom'
+import { useParams } from 'react-router-dom'
+import { Lien } from '../../components/Lien'
 import {
   affectationsDeMission,
   changerStatutMission,
@@ -65,7 +66,7 @@ export function MissionDetailPage() {
   return (
     <>
       <div className="fil">
-        <Link to="/missions">Missions</Link> › {m.metier} · {m.entreprise_nom}
+        <Lien to="/missions">Missions</Lien> › {m.metier} · {m.entreprise_nom}
       </div>
       <div className="entete">
         <h1>
@@ -95,7 +96,7 @@ export function MissionDetailPage() {
       {actions.message && <div className="info">{actions.message}</div>}
       {info && (
         <div className="info">
-          {info} <Link to="/messages">Voir les messages</Link>
+          {info} <Lien to="/messages">Voir les messages</Lien>
         </div>
       )}
 
@@ -132,7 +133,7 @@ export function MissionDetailPage() {
               {affectations.data.map((a) => (
                 <tr key={a.id_affectation}>
                   <td>
-                    <Link to={`/interimaires/${a.id_interimaire}`}>{a.interimaire_nom}</Link>
+                    <Lien to={`/interimaires/${a.id_interimaire}`}>{a.interimaire_nom}</Lien>
                     {a.motif && <div className="small muted">{a.motif}</div>}
                     {a.statut === 'propose' && a.alertes.length > 0 && (
                       <div className="small muted">⚠ {a.alertes.join(' ; ')}</div>
@@ -228,9 +229,9 @@ export function MissionDetailPage() {
                 {disponibles.data.map((d) => (
                   <tr key={d.id_interimaire}>
                     <td>
-                      <Link to={`/interimaires/${d.id_interimaire}`}>
+                      <Lien to={`/interimaires/${d.id_interimaire}`}>
                         {d.prenom} {d.nom}
-                      </Link>
+                      </Lien>
                     </td>
                     <td>
                       {d.dossier_complet ? (

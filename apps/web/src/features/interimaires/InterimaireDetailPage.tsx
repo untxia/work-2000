@@ -1,5 +1,6 @@
 import { useState } from 'react'
-import { Link, useNavigate, useParams } from 'react-router-dom'
+import { useNavigate, useParams } from 'react-router-dom'
+import { Lien } from '../../components/Lien'
 import { modifierInterimaire, obtenirInterimaire, planningInterimaire, supprimerInterimaire } from '../../api/interimaires'
 import { AffectationBadge } from '../../components/AffectationBadge'
 import { ConfirmDialog } from '../../components/ConfirmDialog'
@@ -38,7 +39,7 @@ export function InterimaireDetailPage() {
   return (
     <>
       <div className="fil">
-        <Link to="/interimaires">Intérimaires</Link> › {i.prenom} {i.nom}
+        <Lien to="/interimaires">Intérimaires</Lien> › {i.prenom} {i.nom}
       </div>
       <div className="entete">
         <h1>
@@ -101,7 +102,7 @@ export function InterimaireDetailPage() {
                 <tr key={p.id_affectation}>
                   <td>{formatPeriode(p.debut, p.fin)}</td>
                   <td>
-                    <Link to={`/missions/${p.id_mission}`}>{p.metier}</Link> · {p.localisation}
+                    <Lien to={`/missions/${p.id_mission}`}>{p.metier}</Lien> · {p.localisation}
                   </td>
                   <td>{p.entreprise}</td>
                   <td>{LIBELLES_ORIGINE[p.origine]}</td>

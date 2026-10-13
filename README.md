@@ -1,6 +1,8 @@
 <p align="center"><img src="brand/logo.png" alt="Work 2000, au coeur de l emploi" width="238"></p>
 
-# Work 2000 - Talent Management & AI Matching 🚀
+# Vyra — Talent Management & AI Matching 🚀
+
+> **Vyra** est le nom du logiciel. **Work 2000** est son premier client : le logiciel est livré pour lui et affiche son nom à côté du sien. Une autre agence (RH, intérim, CDI, CDD) pourra l'utiliser sous la même marque, avec son propre nom (voir « Nom et marque » dans docs/ARCHITECTURE.md).
 
 **Système de sourcing candidats intelligent avec IA intégrée pour l'intérim**
 
@@ -10,7 +12,7 @@ Version: 1.0 | Date: Octobre 2026 | Status: Phases 1 à 4 ✅ (voir l'état d'av
 
 ## 📋 Vue d'ensemble
 
-Work 2000 est une plateforme SaaS de gestion des talents conçue spécifiquement pour les agences d'intérim. Elle automatise et accélère le sourcing de candidats en utilisant :
+Vyra est une plateforme SaaS de gestion des talents conçue spécifiquement pour les agences d'intérim. Elle automatise et accélère le sourcing de candidats en utilisant :
 
 - **IA de matching** : Scoring multi-critères pondéré (localisation, dispo, expérience, compétences, métier)
 - **API CRUD complète** : Gestion des périmètres de recherche

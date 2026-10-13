@@ -9,7 +9,7 @@ import './styles/relief.css'
 
 import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
-import { BrowserRouter } from 'react-router-dom'
+import { createBrowserRouter, RouterProvider } from 'react-router-dom'
 import { App } from './App'
 import { initialiserRelief } from './session/relief'
 import { initialiserTheme } from './session/theme'
@@ -17,10 +17,11 @@ import { initialiserTheme } from './session/theme'
 initialiserTheme()
 initialiserRelief()
 
+// Routeur « avec données » : c'est lui qui sait animer les changements de page (View Transitions).
+const routeur = createBrowserRouter([{ path: '*', element: <App /> }])
+
 createRoot(document.getElementById('racine')!).render(
   <StrictMode>
-    <BrowserRouter>
-      <App />
-    </BrowserRouter>
+    <RouterProvider router={routeur} />
   </StrictMode>,
 )

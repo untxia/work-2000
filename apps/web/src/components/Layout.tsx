@@ -8,6 +8,7 @@ import { useAsync } from '../hooks/useAsync'
 import { useEtiquettesTableaux } from '../hooks/useEtiquettesTableaux'
 import { useInclinaison } from '../hooks/useInclinaison'
 import { useProfil } from '../session/Session'
+import { Marque } from './Marque'
 import { choisirRelief, reliefActif } from '../session/relief'
 import { choisirTheme, lireTheme, type Theme } from '../session/theme'
 
@@ -62,8 +63,7 @@ export function Layout() {
   return (
     <div className="shell">
       <header className="topbar">
-        <img className="w2k-logo w2k-logo--light" src="/logo.png" alt="Work 2000 — au cœur de l'emploi" />
-        <img className="w2k-logo w2k-logo--dark" src="/logo-sombre.png" alt="Work 2000 — au cœur de l'emploi" />
+        <Marque />
         <div className="utilisateur">
           <label className="sr-only" htmlFor="theme">
             Thème
@@ -98,7 +98,7 @@ export function Layout() {
         {ENTREES.filter((e) => !e.admin || profil.role === 'admin').map((e) => {
           const nombre = e.compteur ? nombres[e.compteur] : 0
           return (
-            <NavLink key={e.vers} to={e.vers}>
+            <NavLink key={e.vers} to={e.vers} viewTransition>
               {e.libelle}
               {nombre > 0 && (
                 <span className="compteur" aria-label={`${nombre} en attente`}>

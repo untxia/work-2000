@@ -1,11 +1,29 @@
-import { useState } from 'react'
-import { Link } from 'react-router-dom'
+import { lazy, Suspense, useState } from 'react'
+import { useNavigate } from 'react-router-dom'
+import { Lien } from '../../components/Lien'
 import { lireCalendrier } from '../../api/planning'
 import type { Calendrier } from '../../api/types'
 import { AffectationBadge } from '../../components/AffectationBadge'
 import { ErrorBanner } from '../../components/ErrorBanner'
 import { useAsync } from '../../hooks/useAsync'
 import { ajouterJours, couvreJour, joursDeLaSemaine, lundiDe, versIsoLocal } from '../../lib/calendrier'
+
+// La 3D (Three.js) n'est chargée que si on l'affiche : la grille s'ouvre sans ce poids.
+const Planning3D = lazy(() => import('./Planning3D').then((m) => ({ default: m.Planning3D })))
+
+type Vue = 'grille' | '3d'
+const CLE_VUE = 'work2000.planning.vue'
+
+/** `?vue=3d` ou `?vue=grille` dans l'adresse impose la vue ; sinon le dernier choix est repris. */
+function lireVue(): Vue {
+  const demande = new URLSearchParams(window.location.search).get('vue')
+  if (demande === '3d' || demande === 'grille') return demande
+  try {
+    return localStorage.getItem(CLE_VUE) === '3d' ? '3d' : 'grille'
+  } catch {
+    return 'grille'
+  }
+}
 
 const jourCourt = new Intl.DateTimeFormat('fr-FR', { weekday: 'short', day: 'numeric', month: 'numeric' })
 const jourLong = new Intl.DateTimeFormat('fr-FR', { day: 'numeric', month: 'long', year: 'numeric' })
@@ -26,6 +44,19 @@ function personnesDeLaSemaine(calendrier: Calendrier): Personne[] {
 /** Calendrier de la semaine : qui est où, jour par jour, et qui n'est pas disponible. */
 export function PlanningPage() {
   const [lundi, setLundi] = useState(() => lundiDe(new Date()))
+  const [vue, setVue] = useState<Vue>(lireVue)
+  const [sans3d, setSans3d] = useState(false)
+  const navigate = useNavigate()
+
+  function choisirVue(suivante: Vue) {
+    setVue(suivante)
+    setSans3d(false)
+    try {
+      localStorage.setItem(CLE_VUE, suivante)
+    } catch {
+      // stockage indisponible : le choix vaut pour cette page seulement
+    }
+  }
   const debut = versIsoLocal(lundi)
   const { data, error, loading } = useAsync(
     () => lireCalendrier(debut, versIsoLocal(ajouterJours(lundi, 7))),
@@ -38,6 +69,16 @@ export function PlanningPage() {
     <>
       <div className="entete">
         <h1>Planning</h1>
+        <div className="actions">
+          <div className="bascule" role="group" aria-label="Type d'affichage">
+            <button type="button" className="btn secondaire" aria-pressed={vue === 'grille'} onClick={() => choisirVue('grille')}>
+              Grille
+            </button>
+            <button type="button" className="btn secondaire" aria-pressed={vue === '3d'} onClick={() => choisirVue('3d')}>
+              3D
+            </button>
+          </div>
+        </div>
         <div className="actions" role="group" aria-label="Changer de semaine">
           <button type="button" className="btn secondaire" onClick={() => setLundi(ajouterJours(lundi, -7))}>
             ‹ Semaine précédente
@@ -59,7 +100,24 @@ export function PlanningPage() {
       {loading && !data && <p className="muted">Chargement…</p>}
       {data && personnes.length === 0 && <div className="card vide">Aucun créneau ni indisponibilité cette semaine.</div>}
 
-      {data && personnes.length > 0 && (
+      {vue === '3d' && sans3d && (
+        <div className="alerte" role="alert">
+          <span aria-hidden="true">⚠</span>
+          La vue 3D n'est pas disponible sur cet appareil ou ce navigateur : la grille est affichée à la place.
+        </div>
+      )}
+      {vue === '3d' && !sans3d && data && personnes.length > 0 && (
+        <Suspense fallback={<p className="muted">Chargement de la vue 3D…</p>}>
+          <Planning3D
+            calendrier={data}
+            lundi={lundi}
+            onOuvrirMission={(id) => navigate(`/missions/${id}`)}
+            onIndisponible={() => setSans3d(true)}
+          />
+        </Suspense>
+      )}
+
+      {data && personnes.length > 0 && (vue === 'grille' || sans3d) && (
         <table className="planning">
           <thead>
             <tr>
@@ -73,7 +131,7 @@ export function PlanningPage() {
             {personnes.map((p) => (
               <tr key={p.id}>
                 <td>
-                  <Link to={`/interimaires/${p.id}`}>{p.nom}</Link>
+                  <Lien to={`/interimaires/${p.id}`}>{p.nom}</Lien>
                 </td>
                 {jours.map((jour) => {
                   const creneaux = data.creneaux.filter(
@@ -88,7 +146,7 @@ export function PlanningPage() {
                         <ul className="cellule-planning">
                           {creneaux.map((c) => (
                             <li key={c.id_affectation} className="creneau">
-                              <Link to={`/missions/${c.id_mission}`}>{c.metier}</Link>
+                              <Lien to={`/missions/${c.id_mission}`}>{c.metier}</Lien>
                               <span className="small muted"> · {c.entreprise}</span>
                               <AffectationBadge statut={c.statut} />
                             </li>

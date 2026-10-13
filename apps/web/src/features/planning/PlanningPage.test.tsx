@@ -82,6 +82,19 @@ describe('PlanningPage', () => {
     await vi.waitFor(() => expect(urls().some((u) => u.includes('du=2026-10-26T00:00:00'))).toBe(true))
   })
 
+  it('revient à la grille avec un message quand la 3D est indisponible', async () => {
+    localStorage.clear()
+    afficher()
+    await screen.findByRole('link', { name: 'Nadia Benali' })
+    fireEvent.click(screen.getByRole('button', { name: '3D' }))
+    // jsdom n'a pas de WebGL : la vue 3D signale son indisponibilité et la grille reste affichée
+    expect(await screen.findByText(/La vue 3D n'est pas disponible/)).toBeTruthy()
+    expect(screen.getByRole('link', { name: 'Nadia Benali' })).toBeTruthy()
+    expect(localStorage.getItem('work2000.planning.vue')).toBe('3d')
+    fireEvent.click(screen.getByRole('button', { name: 'Grille' }))
+    expect(screen.queryByText(/La vue 3D n'est pas disponible/)).toBeNull()
+  })
+
   it('dit quand la semaine est vide', async () => {
     vi.mocked(fetch).mockImplementation(() =>
       Promise.resolve(

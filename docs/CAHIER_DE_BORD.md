@@ -1,4 +1,4 @@
-# Cahier de bord — Work 2000
+# Cahier de bord — Vyra (livré pour Work 2000)
 
 Journal de ce qui est fait, décidé et reste à faire. **Règle de tenue :** à chaque lot de travail, ajouter une entrée en haut (la plus récente d'abord) avec la date, ce qui a été fait, les décisions prises, ce qui reste ouvert, et les commits concernés. L'entrée se rédige avant le commit.
 
@@ -29,6 +29,43 @@ Journal de ce qui est fait, décidé et reste à faire. **Règle de tenue :** à
 - Mission de dernière minute : faut-il aussi générer les documents (DPAE, contrat) tout de suite, et sous quel délai ?
 - Signification précise de **F11** (terme des RH de la société).
 - Durée de conservation des envois après suppression d'un candidat.
+
+---
+
+## 2026-10-13 — Nom Vyra, vue 3D du planning, transitions de page
+
+**Demande**
+- Le logiciel s'appelle **Vyra** ; **Work 2000** doit figurer quelque part : le logiciel est vendu pour Work 2000
+  pour l'instant, puis pourra l'être pour un autre service RH (intérim, CDI, CDD).
+- Tableau de bord 3D (point 1) et transitions plus poussées, comme une carte qui s'ouvre (point 2). La vraie
+  réalité augmentée avec la caméra (point 3) est reportée.
+
+**Fait**
+- **Nom** : Vyra partout où l'on parle du logiciel (barre du haut, connexion, onglet, ajout à l'écran d'accueil,
+  titre de l'API). Work 2000 reste affiché à côté, avec son logo. Le client est un réglage de construction
+  (`VITE_CLIENT_NOM`), pas du code en dur.
+- **Planning en 3D** : bascule « Grille / 3D » sur l'écran Planning. Un bloc par créneau (hauteur : validé haut,
+  proposé plus bas, indisponibilité à plat), une ligne par intérimaire, un jour par colonne. On tourne, on zoome, on
+  survole pour le détail, on clique un bloc pour ouvrir la mission. Les blocs « montent » à l'ouverture. Couleurs de
+  la charte, thème clair ou sombre suivi. Chargé à la demande (Three.js ~130 Ko compressé).
+- **Transitions de page** : fondu et glissement entre pages, et le lien d'une liste vers une fiche s'agrandit en
+  titre de la fiche. Coupées si le système demande moins d'animations ; sans effet dans un navigateur qui ne gère
+  pas les transitions de vue.
+- 105 tests web (11 nouveaux).
+
+**Décisions**
+- La grille reste la vue de référence (clavier, lecteurs d'écran) ; la 3D est un plus, avec retour automatique à la
+  grille si l'appareil n'a pas de WebGL.
+- Orthographe retenue : **Vyra**. À corriger dans `marque.ts` si c'est une autre graphie.
+- Aucun renommage technique (dépôt, variables `WORK2000_*`, paquets) : voir « Nom et marque » dans l'architecture.
+
+**Limites**
+- Les signatures des messages envoyés restent « Work 2000 » (au nom de l'agence cliente).
+- La 3D n'a pas été vue sur un vrai téléphone ; sur de très vieux appareils, rester sur la grille.
+- Le planning 3D se limite à la semaine ; pas de pointage ni d'édition dans la scène.
+- Pas de logo Vyra image : le nom est affiché en texte.
+
+**Commits** : ce lot.
 
 ---
 

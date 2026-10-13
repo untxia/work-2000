@@ -1,6 +1,6 @@
-# Work 2000
+# Vyra (livré pour Work 2000)
 
-Plateforme d'aide à l'intérim : sourcing et matching explicable de candidats, intérimaires, missions et planning, avec à terme un agent IA (il propose, un humain valide). API FastAPI + SQLAlchemy dans `apps/api`, serveur MCP dans `apps/mcp`.
+Vyra est le nom du logiciel ; Work 2000 est son premier client (voir « Nom et marque » dans docs/ARCHITECTURE.md). Plateforme d'aide à l'intérim : sourcing et matching explicable de candidats, intérimaires, missions et planning, avec à terme un agent IA (il propose, un humain valide). API FastAPI + SQLAlchemy dans `apps/api`, serveur MCP dans `apps/mcp`.
 
 L'utilisateur veut un code **très propre, facile à comprendre et à modifier par quelqu'un qui reprend le projet**, y compris si le workflow change. Le guide de reprise est [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) : le lire avant de modifier le code et le tenir à jour.
 

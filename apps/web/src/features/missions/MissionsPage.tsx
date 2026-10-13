@@ -1,5 +1,6 @@
 import { useState } from 'react'
-import { Link, useNavigate } from 'react-router-dom'
+import { useNavigate } from 'react-router-dom'
+import { Lien } from '../../components/Lien'
 import { creerMission, listerMissions } from '../../api/missions'
 import type { StatutMission } from '../../api/types'
 import { ChampRecherche } from '../../components/ChampRecherche'
@@ -68,7 +69,7 @@ export function MissionsPage() {
             {missions.map((m) => (
               <tr key={m.id_mission}>
                 <td>
-                  <Link to={`/missions/${m.id_mission}`}>{m.metier}</Link> · {m.localisation}
+                  <Lien to={`/missions/${m.id_mission}`}>{m.metier}</Lien> · {m.localisation}
                 </td>
                 <td>{m.entreprise_nom}</td>
                 <td>{formatPeriode(m.date_debut, m.date_fin)}</td>

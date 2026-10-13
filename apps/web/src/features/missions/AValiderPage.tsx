@@ -1,4 +1,4 @@
-import { Link } from 'react-router-dom'
+import { Lien } from '../../components/Lien'
 import { listerAffectations } from '../../api/missions'
 import { ErrorBanner } from '../../components/ErrorBanner'
 import { useAsync } from '../../hooks/useAsync'
@@ -34,10 +34,10 @@ export function AValiderPage() {
           <div className="candidat-entete">
             <div className="identite">
               <b>
-                <Link to={`/interimaires/${a.id_interimaire}`}>{a.interimaire_nom}</Link>
+                <Lien to={`/interimaires/${a.id_interimaire}`}>{a.interimaire_nom}</Lien>
               </b>
               <span className="small muted">
-                <Link to={`/missions/${a.id_mission}`}>{a.mission_metier}</Link> · {a.entreprise_nom}
+                <Lien to={`/missions/${a.id_mission}`}>{a.mission_metier}</Lien> · {a.entreprise_nom}
                 <br />
                 {formatPeriode(a.debut, a.fin)} · proposé par {LIBELLES_ORIGINE[a.origine]}
               </span>

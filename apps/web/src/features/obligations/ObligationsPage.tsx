@@ -1,5 +1,5 @@
 import { useState, type FormEvent } from 'react'
-import { Link } from 'react-router-dom'
+import { Lien } from '../../components/Lien'
 import {
   listerObligations,
   transmettreObligation,
@@ -158,7 +158,7 @@ export function ObligationsPage() {
                   </td>
                   <td>{o.interimaire_nom}</td>
                   <td>
-                    <Link to={`/missions/${o.id_mission}`}>{o.mission_metier}</Link>
+                    <Lien to={`/missions/${o.id_mission}`}>{o.mission_metier}</Lien>
                     <div className="small muted">{o.entreprise_nom}</div>
                   </td>
                   <td>{formatDateHeure(o.echeance)}</td>

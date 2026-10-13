@@ -1,4 +1,4 @@
-"""Point d'entrée de l'API Work 2000.
+"""Point d'entrée de l'API Vyra.
 
 Lancement (depuis apps/api) : uvicorn app.main:app --reload
 """
@@ -34,7 +34,7 @@ if settings.is_production and not settings.encryption_key:
     raise RuntimeError("WORK2000_ENCRYPTION_KEY est obligatoire quand APP_ENV=production")
 
 app = FastAPI(
-    title="Work 2000",
+    title="Vyra",
     version="1.1.0",
     description="Sourcing de candidats pour l'intérim, avec matching IA explicable, intérimaires et planning.",
     docs_url=None if settings.is_production else "/docs",

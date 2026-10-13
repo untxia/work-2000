@@ -125,3 +125,41 @@ dialog.modal::backdrop { background: rgb(10 18 38 / .55); }
 table.planning td { vertical-align: top; min-width: 120px; }
 .liste-simple { list-style: none; padding: 0; margin: 0 0 var(--w2k-space-4); display: grid; gap: var(--w2k-space-2); }
 .interrupteur { display: inline-flex; align-items: center; gap: var(--w2k-space-1); margin: 0; font-weight: 400; cursor: pointer; }
+
+/* Marque : nom du produit, puis le client pour lequel il est déployé */
+.marque { display: flex; align-items: center; gap: var(--w2k-space-3); }
+.marque-nom { font-weight: 700; font-size: 1.5rem; letter-spacing: .06em; color: var(--w2k-primary); line-height: 1; }
+.marque-client { display: flex; align-items: center; padding-left: var(--w2k-space-3); border-left: 1px solid var(--w2k-border); font-size: var(--w2k-text-sm); color: var(--w2k-text-muted); }
+.marque-client .w2k-logo { height: 28px; }
+.marque.grande .marque-nom { font-size: 2.5rem; }
+.marque.grande .marque-client .w2k-logo { height: 40px; }
+
+/* Vue 3D du planning */
+.bascule { display: inline-flex; }
+.bascule .btn { border-radius: 0; }
+.bascule .btn:first-child { border-radius: var(--w2k-radius-sm) 0 0 var(--w2k-radius-sm); }
+.bascule .btn:last-child { border-radius: 0 var(--w2k-radius-sm) var(--w2k-radius-sm) 0; border-left: 0; }
+.bascule .btn[aria-pressed="true"] { background: var(--w2k-primary); color: var(--w2k-on-primary); }
+.scene-3d { position: relative; width: 100%; min-height: 320px; border: 1px solid var(--w2k-border); border-radius: var(--w2k-radius-md); background: var(--w2k-surface); overflow: hidden; touch-action: none; }
+.scene-3d:focus-visible { outline: 2px solid var(--w2k-secondary); outline-offset: 2px; }
+.toile-3d, .etiquettes-3d { position: absolute; inset: 0; }
+.etiquette-3d { font-size: var(--w2k-text-sm); font-weight: 600; color: var(--w2k-text); background: color-mix(in srgb, var(--w2k-surface) 82%, transparent); border-radius: var(--w2k-radius-sm); padding: 1px 6px; pointer-events: none; white-space: nowrap; }
+.etiquette-3d.jour { color: var(--w2k-text-muted); }
+.bulle-3d { position: absolute; z-index: 5; max-width: 250px; pointer-events: none; background: var(--w2k-surface); color: var(--w2k-text); border: 1px solid var(--w2k-border); border-radius: var(--w2k-radius-sm); box-shadow: var(--w2k-shadow-md); padding: var(--w2k-space-2) var(--w2k-space-3); font-size: var(--w2k-text-sm); }
+.legende-3d i { display: inline-block; width: 10px; height: 10px; border-radius: 2px; margin: 0 4px 0 10px; vertical-align: baseline; }
+.legende-3d i.valide { background: var(--w2k-success); }
+.legende-3d i.propose { background: var(--w2k-warning); }
+.legende-3d i.indisponible { background: var(--w2k-text-muted); }
+
+/* Transitions de page : fondu et glissement ; le titre d'une fiche reçoit la carte qui s'ouvre */
+.entete h1 { view-transition-name: carte-ouverte; }
+@media (prefers-reduced-motion: no-preference) {
+  ::view-transition-old(root) { animation: vt-sortie .16s ease-in both; }
+  ::view-transition-new(root) { animation: vt-entree .3s cubic-bezier(.2, .8, .2, 1) both; }
+  ::view-transition-group(carte-ouverte) { animation-duration: .4s; animation-timing-function: cubic-bezier(.2, .8, .2, 1); }
+}
+@media (prefers-reduced-motion: reduce) {
+  ::view-transition-group(*), ::view-transition-old(*), ::view-transition-new(*) { animation: none; }
+}
+@keyframes vt-sortie { to { opacity: 0; transform: translateY(-6px) scale(.99); } }
+@keyframes vt-entree { from { opacity: 0; transform: translateY(14px) scale(.99); } }

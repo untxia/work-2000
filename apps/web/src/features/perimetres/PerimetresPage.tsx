@@ -1,5 +1,6 @@
 import { useState } from 'react'
-import { Link, useNavigate } from 'react-router-dom'
+import { useNavigate } from 'react-router-dom'
+import { Lien } from '../../components/Lien'
 import { creerPerimetre, listerPerimetres, supprimerPerimetre } from '../../api/perimetres'
 import type { Perimetre } from '../../api/types'
 import { ConfirmDialog } from '../../components/ConfirmDialog'
@@ -64,7 +65,7 @@ export function PerimetresPage() {
               return (
                 <tr key={p.id_perimetre}>
                   <td>
-                    <Link to={`/perimetres/${p.id_perimetre}`}>{p.metier ?? 'Sans métier'}</Link>
+                    <Lien to={`/perimetres/${p.id_perimetre}`}>{p.metier ?? 'Sans métier'}</Lien>
                   </td>
                   <td className="mono">{p.code_rome ?? '—'}</td>
                   <td>{p.localisation}</td>

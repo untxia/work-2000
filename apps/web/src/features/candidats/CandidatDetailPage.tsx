@@ -1,5 +1,6 @@
 import { useState, type FormEvent } from 'react'
-import { Link, useNavigate, useParams } from 'react-router-dom'
+import { useNavigate, useParams } from 'react-router-dom'
+import { Lien } from '../../components/Lien'
 import {
   ajouterCompetenceCandidat,
   ajouterInterdiction,
@@ -85,7 +86,7 @@ export function CandidatDetailPage() {
   return (
     <>
       <div className="fil">
-        <Link to="/candidats">Candidats</Link> › {c.prenom} {c.nom}
+        <Lien to="/candidats">Candidats</Lien> › {c.prenom} {c.nom}
       </div>
       <div className="entete">
         <h1>

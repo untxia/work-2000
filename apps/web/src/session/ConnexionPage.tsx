@@ -3,6 +3,7 @@ import { useNavigate } from 'react-router-dom'
 import { seConnecter } from '../api/auth'
 import { enregistrerJeton } from '../api/client'
 import { ErrorBanner } from '../components/ErrorBanner'
+import { Marque } from '../components/Marque'
 
 /** Page de connexion : email et mot de passe, puis retour à l'accueil. */
 export function ConnexionPage() {
@@ -29,8 +30,7 @@ export function ConnexionPage() {
   return (
     <main className="connexion">
       <div className="card">
-        <img className="w2k-logo w2k-logo--light" src="/logo.png" alt="Work 2000 — au cœur de l'emploi" />
-        <img className="w2k-logo w2k-logo--dark" src="/logo-sombre.png" alt="Work 2000 — au cœur de l'emploi" />
+        <Marque grande />
         <h1 style={{ margin: '16px 0' }}>Connexion</h1>
         <form onSubmit={soumettre}>
           {erreur && <ErrorBanner error={erreur} />}
