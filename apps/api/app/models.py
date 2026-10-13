@@ -236,6 +236,26 @@ class EnvoiProfil(Base):
     )
 
 
+class LotMessage(Base):
+    """Texte partagé par plusieurs messages envoyés d'un seul geste (envoi groupé).
+
+    `contenu` et `objet` sont un modèle où seuls `{prenom}` et `{nom}` restent à remplir : chaque message du
+    lot en est la version rendue pour son destinataire. Modifier le lot réécrit tous les messages pas encore
+    partis (voir app/services/messagerie.py, `modifier_lot`).
+    """
+
+    __tablename__ = "lot_message"
+
+    id_lot: Mapped[int] = mapped_column(primary_key=True)
+    objet: Mapped[Optional[str]] = mapped_column(String(200))
+    contenu: Mapped[str] = mapped_column(Text)
+    modele: Mapped[Optional[str]] = mapped_column(String(50))  # NULL = texte libre
+    id_mission: Mapped[Optional[int]] = mapped_column(ForeignKey("mission.id_mission", ondelete="SET NULL"))
+    cree_le: Mapped[datetime] = mapped_column(DateTime, server_default=func.now())
+
+    messages: Mapped[list["Message"]] = relationship(back_populates="lot")
+
+
 class Message(Base):
     """Message préparé, à valider d'un clic avant envoi (voir app/services/messagerie.py).
 
@@ -250,6 +270,7 @@ class Message(Base):
             en_liste("destinataire_type", TYPES_DESTINATAIRE), name="ck_message_destinataire_type"
         ),
         Index("ix_message_statut", "statut"),
+        Index("ix_message_lot", "id_lot"),
     )
 
     id_message: Mapped[int] = mapped_column(primary_key=True)
@@ -259,6 +280,9 @@ class Message(Base):
     id_mission: Mapped[Optional[int]] = mapped_column(
         ForeignKey("mission.id_mission", ondelete="SET NULL")
     )  # mission annoncée, pour les annonces
+    id_lot: Mapped[Optional[int]] = mapped_column(
+        ForeignKey("lot_message.id_lot", ondelete="SET NULL")
+    )  # envoi groupé : texte partagé
     destinataire_type: Mapped[str] = mapped_column(String(20))
     destinataire_id: Mapped[int] = mapped_column(Integer)
     template_id: Mapped[Optional[str]] = mapped_column(String(50))  # NULL = texte libre
@@ -272,6 +296,7 @@ class Message(Base):
     envoye_le: Mapped[Optional[datetime]] = mapped_column(DateTime)
 
     envoi: Mapped[Optional[EnvoiProfil]] = relationship(back_populates="messages")
+    lot: Mapped[Optional[LotMessage]] = relationship(back_populates="messages")
 
 
 class Interimaire(Base):

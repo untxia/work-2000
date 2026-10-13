@@ -1,0 +1,121 @@
+/*
+ * Palette de Vyra : plus vive que la charte Work 2000 (brand/tokens.css), qu'elle surcharge.
+ *
+ * tokens.css reste la source des noms, des espacements et des tailles, partagée avec les maquettes ; ce fichier
+ * ne change que les VALEURS de couleur, avec les mêmes sélecteurs de thème. Aucune couleur n'est écrite ailleurs
+ * dans l'application. Contrastes visés : texte 4,5:1 au moins (7:1 en mode « contraste renforcé »).
+ */
+
+:root {
+  --w2k-primary: #5b3fe6;
+  --w2k-primary-hover: #4a30cc;
+  --w2k-primary-tint: #efebff;
+  --w2k-secondary: #0a6fc2;
+  --w2k-secondary-logo: #19b8ff;
+  --w2k-accent: #c2185b;
+  --w2k-accent-logo: #ff4f9a;
+  --w2k-on-primary: #ffffff;
+  --w2k-bg: #f4f2ff;
+  --w2k-surface: #ffffff;
+  --w2k-border: #d9d3f5;
+  --w2k-text: #14102e;
+  --w2k-text-muted: #5a5680;
+  --w2k-success: #0f8a4b;
+  --w2k-warning: #b45309;
+  --w2k-danger: #c62828;
+  --w2k-info: #1d6fd6;
+  --w2k-focus: 0 0 0 3px rgb(91 63 230 / 0.5);
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --w2k-primary: #a99bff;
+    --w2k-primary-hover: #c4baff;
+    --w2k-primary-tint: #1f1a4f;
+    --w2k-secondary: #5ccbff;
+    --w2k-secondary-logo: #19b8ff;
+    --w2k-accent: #ff7ab6;
+    --w2k-on-primary: #0c0826;
+    --w2k-bg: #0b0820;
+    --w2k-surface: #151133;
+    --w2k-border: #2e2763;
+    --w2k-text: #ece9ff;
+    --w2k-text-muted: #a8a3d0;
+    --w2k-success: #4ade80;
+    --w2k-warning: #fbbf24;
+    --w2k-danger: #ff8080;
+    --w2k-info: #8ec5ff;
+    --w2k-focus: 0 0 0 3px rgb(169 155 255 / 0.65);
+  }
+}
+
+:root[data-theme="dark"] {
+  --w2k-primary: #a99bff;
+  --w2k-primary-hover: #c4baff;
+  --w2k-primary-tint: #1f1a4f;
+  --w2k-secondary: #5ccbff;
+  --w2k-secondary-logo: #19b8ff;
+  --w2k-accent: #ff7ab6;
+  --w2k-on-primary: #0c0826;
+  --w2k-bg: #0b0820;
+  --w2k-surface: #151133;
+  --w2k-border: #2e2763;
+  --w2k-text: #ece9ff;
+  --w2k-text-muted: #a8a3d0;
+  --w2k-success: #4ade80;
+  --w2k-warning: #fbbf24;
+  --w2k-danger: #ff8080;
+  --w2k-info: #8ec5ff;
+  --w2k-focus: 0 0 0 3px rgb(169 155 255 / 0.65);
+}
+
+/* ---- Habillage : un peu de couleur et de vie, sans jamais porter une information à lui seul ---- */
+
+/* Filet dégradé sous la barre du haut */
+.topbar { border-bottom: 0; box-shadow: 0 1px 0 var(--w2k-border); position: relative; }
+.topbar::after {
+  content: "";
+  position: absolute;
+  inset: auto 0 0 0;
+  height: 3px;
+  background: linear-gradient(90deg, var(--w2k-primary), var(--w2k-secondary-logo), var(--w2k-accent-logo));
+}
+
+/* Titres de page */
+h1 {
+  background: linear-gradient(90deg, var(--w2k-primary), var(--w2k-secondary));
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  width: fit-content;
+}
+
+/* Menu : icône, puces de compteur colorées, entrée active en dégradé */
+.menu a { gap: var(--w2k-space-3); }
+.menu a .icone { width: 20px; height: 20px; flex: none; stroke: currentColor; fill: none; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; opacity: .85; }
+.menu a:hover { background: color-mix(in srgb, var(--w2k-primary) 12%, transparent); }
+.menu a[aria-current="page"] {
+  background: linear-gradient(90deg, color-mix(in srgb, var(--w2k-primary) 22%, transparent), color-mix(in srgb, var(--w2k-secondary-logo) 10%, transparent));
+  color: var(--w2k-primary);
+  box-shadow: inset 3px 0 0 var(--w2k-primary);
+}
+.compteur { background: linear-gradient(135deg, var(--w2k-accent), var(--w2k-primary)); color: var(--w2k-on-primary); }
+
+/* Cartes : liseré de couleur en tête */
+.card { border-top: 3px solid var(--w2k-primary); }
+.candidat { border-left: 3px solid var(--w2k-primary); }
+.card:nth-of-type(3n + 2) { border-top-color: var(--w2k-secondary); }
+.card:nth-of-type(3n) { border-top-color: var(--w2k-accent); }
+
+/* Boutons */
+.btn:not(.secondaire):not(.danger) {
+  background: linear-gradient(135deg, var(--w2k-primary), color-mix(in srgb, var(--w2k-primary) 55%, var(--w2k-secondary-logo)));
+  border-color: transparent;
+}
+.btn:not(.secondaire):not(.danger):hover { filter: brightness(1.08); }
+.btn.secondaire { border-color: color-mix(in srgb, var(--w2k-primary) 55%, transparent); }
+
+/* En-têtes de tableau et pastilles */
+th { background: color-mix(in srgb, var(--w2k-primary) 14%, var(--w2k-surface)); color: var(--w2k-primary); }
+.badge { background: color-mix(in srgb, currentColor 10%, transparent); }
+.info { border-left: 4px solid var(--w2k-secondary); }

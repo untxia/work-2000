@@ -80,10 +80,21 @@ class LotIn(BaseModel):
     ids: list[int] = Field(min_length=1)
 
 
+class LotUpdate(BaseModel):
+    contenu: Optional[str] = None
+    objet: Optional[str] = None
+    canal: Optional[Canal] = None
+
+
 class MessageOut(BaseModel):
     model_config = ConfigDict(from_attributes=True)
     id_message: int
     id_envoi: Optional[int]
+    #: Envoi groupé : les messages d'un même lot partagent leur texte (voir `PATCH /messages/lots/{id}`).
+    id_lot: Optional[int] = None
+    #: Texte partagé du lot, avec `{prenom}` et `{nom}` à remplir pour chaque destinataire.
+    lot_contenu: Optional[str] = None
+    lot_objet: Optional[str] = None
     destinataire_type: str
     destinataire_id: int
     destinataire_nom: str = ""
@@ -100,6 +111,8 @@ class MessageOut(BaseModel):
 
 def _out(db: Session, message: m.Message) -> MessageOut:
     sortie = MessageOut.model_validate(message)
+    if message.lot is not None:
+        sortie.lot_contenu, sortie.lot_objet = message.lot.contenu, message.lot.objet
     try:
         sortie.destinataire_nom = messagerie.charger_destinataire(
             db, message.destinataire_type, message.destinataire_id
@@ -222,13 +235,29 @@ def preparer_messages(body: MessageCreate, db: Session = Depends(get_db)):
     """
     _verifier_demande(body)
     mission = _mission_annoncee(db, body.id_mission)
+    destinataires = _destinataires_uniques(db, body)
+
+    # Plusieurs destinataires : un lot (texte partagé, `{prenom}` et `{nom}` remplis pour chacun).
+    lot = None
+    if len(destinataires) > 1:
+        modele_lot = messagerie.Destinataire("lot", 0, "{prenom}", "{nom}", None, None, None, True)
+        contenu_lot, objet_lot = _rediger(body, modele_lot, mission)
+        lot = messagerie.creer_lot(
+            db, contenu=contenu_lot, objet=objet_lot, modele=body.modele, id_mission=body.id_mission
+        )
+
     messages = []
-    for destinataire in _destinataires_uniques(db, body):
-        contenu, objet = _rediger(body, destinataire, mission)
+    for destinataire in destinataires:
+        if lot is not None:
+            contenu = messagerie.rendre_pour(lot.contenu, destinataire) or ""
+            objet = messagerie.rendre_pour(lot.objet, destinataire)
+        else:
+            contenu, objet = _rediger(body, destinataire, mission)
         messages.append(
             messagerie.creer_message(
                 db, destinataire_type=destinataire.type, destinataire_id=destinataire.id, contenu=contenu,
                 objet=objet, canal=body.canal, modele=body.modele, id_mission=body.id_mission,
+                id_lot=lot.id_lot if lot else None,
             )
         )
     db.commit()
@@ -277,6 +306,32 @@ def suggerer(
         )
         for c in agent.suggerer_destinataires(db, mission, nombre)
     ]
+
+
+@router.patch("/lots/{id_lot}", response_model=list[MessageOut])
+def modifier_lot(id_lot: int, body: LotUpdate, db: Session = Depends(get_db)):
+    """Retouche le texte, l'objet ou le canal d'un envoi groupé : tous les messages pas encore partis suivent."""
+    lot = db.get(m.LotMessage, id_lot)
+    if not lot:
+        raise HTTPException(status_code=404, detail="Envoi groupé non trouvé")
+    messagerie.modifier_lot(db, lot, **body.model_dump(exclude_unset=True))
+    db.commit()
+    return [_out(db, x) for x in sorted(lot.messages, key=lambda x: x.id_message)]
+
+
+@router.post("/refuser-lot", response_model=list[MessageOut])
+def refuser_lot(body: LotIn, db: Session = Depends(get_db)):
+    """Refuse plusieurs messages d'un coup (ceux qui sont déjà traités sont renvoyés tels quels)."""
+    resultats = []
+    for id_message in body.ids:
+        message = db.get(m.Message, id_message)
+        if message is None:
+            continue
+        try:
+            resultats.append(_out(db, messagerie.refuser(db, message)))
+        except messagerie.MessageNonModifiable:
+            resultats.append(_out(db, message))
+    return resultats
 
 
 @router.get("/{id_message}", response_model=MessageOut)

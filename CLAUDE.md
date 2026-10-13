@@ -11,7 +11,7 @@ L'utilisateur veut un code **très propre, facile à comprendre et à modifier p
 - Noms et messages en français, noms clairs, docstring courte qui dit *pourquoi* et les limites ; pas de code mort ni de vérifications inutiles.
 - Données sensibles (RIB, numéro de sécu) : jamais en clair dans une réponse ou un journal.
 - Tout changement de comportement a son test. Avant de commiter : `ruff check .` et `pytest -q` dans `apps/api`, et `alembic check` si les modèles ont changé.
-- Interface (`apps/web`) : `npm run typecheck`, `npm run lint`, `npm test` et `npm run build` doivent passer. Les couleurs viennent de `brand/tokens.css`, jamais codées en dur ; un état n'est jamais indiqué par la couleur seule (icône et libellé).
+- Interface (`apps/web`) : `npm run typecheck`, `npm run lint`, `npm test` et `npm run build` doivent passer. Les couleurs viennent des variables de `brand/tokens.css`, dont les valeurs de Vyra sont dans `apps/web/src/styles/vyra.css` (jamais de couleur codée en dur ailleurs) ; un état n'est jamais indiqué par la couleur seule (icône et libellé).
 - Un changement de schéma = une migration + `docs/DICTIONNAIRE_DONNEES.md`, `docs/MLD.md`, `docs/schema.sql`.
 - Signaler honnêtement les limites connues (dans la docstring du module et dans « Pièges connus » d'ARCHITECTURE.md) plutôt que de les laisser implicites.
 

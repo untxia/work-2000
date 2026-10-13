@@ -1,11 +1,12 @@
 import { useEffect } from 'react'
+import { mouvementReduit } from '../session/accessibilite'
 
 /** Inclinaison maximale d'une carte, en degrés. */
 const ANGLE_MAX_X = 4
 const ANGLE_MAX_Y = 6
 
 /** Éléments qui réagissent au pointeur (voir styles/relief.css). */
-const CIBLES = '.card, .candidat, .creneau'
+const CIBLES = '.card, .candidat, .creneau, table:not(.defilante):not(.planning) tbody tr'
 
 export interface Inclinaison {
   /** Rotation autour de l'axe horizontal (la carte se penche vers le haut ou le bas), en degrés. */
@@ -53,8 +54,7 @@ export function useInclinaison(racine: () => HTMLElement | null): void {
   useEffect(() => {
     const zone = racine()
     const aSouris = window.matchMedia?.('(hover: hover) and (pointer: fine)').matches ?? false
-    const reduit = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false
-    if (!zone || !aSouris || reduit) return
+    if (!zone || !aSouris || mouvementReduit()) return
 
     let courant: HTMLElement | null = null
     let image = 0

@@ -232,6 +232,17 @@ CREATE TABLE indisponibilite (
 );
 CREATE INDEX ix_indisponibilite_interimaire_debut ON indisponibilite (id_interimaire, debut);
 
+CREATE TABLE lot_message (
+	id_lot SERIAL NOT NULL, 
+	objet VARCHAR(200), 
+	contenu TEXT NOT NULL, 
+	modele VARCHAR(50), 
+	id_mission INTEGER, 
+	cree_le TIMESTAMP WITHOUT TIME ZONE DEFAULT now() NOT NULL, 
+	PRIMARY KEY (id_lot), 
+	FOREIGN KEY(id_mission) REFERENCES mission (id_mission) ON DELETE SET NULL
+);
+
 CREATE TABLE matching_critere (
 	id_critere SERIAL NOT NULL, 
 	id_matching INTEGER NOT NULL, 
@@ -248,6 +259,7 @@ CREATE TABLE message (
 	id_message SERIAL NOT NULL, 
 	id_envoi INTEGER, 
 	id_mission INTEGER, 
+	id_lot INTEGER, 
 	destinataire_type VARCHAR(20) NOT NULL, 
 	destinataire_id INTEGER NOT NULL, 
 	template_id VARCHAR(50), 
@@ -264,8 +276,10 @@ CREATE TABLE message (
 	CONSTRAINT ck_message_statut CHECK (statut IN ('a_valider','envoye','echec','refuse')), 
 	CONSTRAINT ck_message_destinataire_type CHECK (destinataire_type IN ('candidat','interimaire','entreprise')), 
 	FOREIGN KEY(id_envoi) REFERENCES envoi_profil (id_envoi) ON DELETE CASCADE, 
-	FOREIGN KEY(id_mission) REFERENCES mission (id_mission) ON DELETE SET NULL
+	FOREIGN KEY(id_mission) REFERENCES mission (id_mission) ON DELETE SET NULL, 
+	FOREIGN KEY(id_lot) REFERENCES lot_message (id_lot) ON DELETE SET NULL
 );
+CREATE INDEX ix_message_lot ON message (id_lot);
 CREATE INDEX ix_message_statut ON message (statut);
 
 CREATE TABLE obligation_contrat (

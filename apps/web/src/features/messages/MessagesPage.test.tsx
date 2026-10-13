@@ -4,7 +4,7 @@ import type { ConfigurationMessagerie, Message } from '../../api/messages'
 import { MessagesPage } from './MessagesPage'
 
 const message = (surcharge: Partial<Message> = {}): Message => ({
-  id_message: 7, id_envoi: null, destinataire_type: 'interimaire', destinataire_id: 3,
+  id_message: 7, id_envoi: null, id_lot: null, lot_contenu: null, lot_objet: null, destinataire_type: 'interimaire', destinataire_id: 3,
   destinataire_nom: 'Marc Lacaze', template_id: null, canal: 'email', objet: 'Bonjour',
   contenu: 'Votre mission est confirmée.', statut: 'a_valider', erreur: null, fournisseur: null,
   cree_le: '2026-10-12T10:00:00', envoye_le: null, ...surcharge,
@@ -91,5 +91,69 @@ describe('MessagesPage', () => {
     render(<MessagesPage />)
     fireEvent.click(await screen.findByRole('button', { name: 'Valider et envoyer' }))
     expect(await screen.findByText(/simulation : rien n’est réellement parti/)).toBeTruthy()
+  })
+})
+
+describe('MessagesPage — envoi groupé', () => {
+  beforeEach(() => vi.stubGlobal('fetch', vi.fn()))
+  afterEach(() => {
+    cleanup()
+    vi.unstubAllGlobals()
+  })
+
+  const lot = [
+    message({ id_message: 1, id_lot: 5, lot_contenu: 'Bonjour {prenom}, réunion lundi.', lot_objet: 'Réunion', destinataire_nom: 'Ana Test', contenu: 'Bonjour Ana, réunion lundi.' }),
+    message({ id_message: 2, id_lot: 5, lot_contenu: 'Bonjour {prenom}, réunion lundi.', lot_objet: 'Réunion', destinataire_nom: 'Ben Test', contenu: 'Bonjour Ben, réunion lundi.' }),
+    message({ id_message: 3, id_lot: 5, lot_contenu: 'Bonjour {prenom}, réunion lundi.', lot_objet: 'Réunion', destinataire_nom: 'Chloé Test', contenu: 'Bonjour Chloé, réunion lundi.' }),
+    message({ id_message: 9, destinataire_nom: 'Marc Lacaze' }),
+  ]
+
+  const appels = () => vi.mocked(fetch).mock.calls.map(([u, i]) => `${i?.method ?? 'GET'} ${u}`)
+
+  function simuler() {
+    vi.mocked(fetch).mockImplementation((url, init) => {
+      const adresse = String(url)
+      if (adresse.includes('/messages/configuration')) return json({ fournisseur: 'smtp', canaux: ['email'] })
+      if (init?.method === 'POST' && adresse.endsWith('/valider-lot')) {
+        const ids = JSON.parse(String(init.body)).ids as number[]
+        return json(ids.map((id) => message({ id_message: id, statut: 'envoye' })))
+      }
+      if (init?.method === 'PATCH') return json([])
+      return json(lot)
+    })
+  }
+
+  it('regroupe en une seule carte les messages d’un même lot, et garde une carte pour un message seul', async () => {
+    simuler()
+    render(<MessagesPage />)
+    expect(await screen.findByText(/Message groupé · 3 personnes/)).toBeTruthy()
+    expect(screen.getByText('Ana Test', { exact: false })).toBeTruthy()
+    expect(screen.getByText('Marc Lacaze')).toBeTruthy() // message personnel : sa propre carte
+    // le texte partagé est montré une fois, avec {prenom}
+    expect(screen.getAllByDisplayValue('Bonjour {prenom}, réunion lundi.')).toHaveLength(1)
+  })
+
+  it('envoie d’un clic aux personnes cochées, après avoir retiré l’une d’elles', async () => {
+    simuler()
+    render(<MessagesPage />)
+    await screen.findByText(/Message groupé/)
+    fireEvent.click(screen.getByRole('checkbox', { name: /Chloé Test/ }))
+    fireEvent.click(screen.getByRole('button', { name: 'Valider et envoyer à 2 personnes' }))
+
+    await vi.waitFor(() => expect(appels()).toContain('POST /api/messages/valider-lot'))
+    const [, options] = vi.mocked(fetch).mock.calls.find(([u]) => String(u).endsWith('/valider-lot'))!
+    expect(JSON.parse(String(options?.body))).toEqual({ ids: [1, 2] })
+  })
+
+  it('réécrit le texte du lot avant l’envoi s’il a été modifié', async () => {
+    simuler()
+    render(<MessagesPage />)
+    const texte = await screen.findByDisplayValue('Bonjour {prenom}, réunion lundi.')
+    fireEvent.change(texte, { target: { value: 'Bonjour {prenom}, réunion mardi.' } })
+    fireEvent.click(screen.getByRole('button', { name: /Valider et envoyer à 3 personnes/ }))
+
+    await vi.waitFor(() => expect(appels()).toContain('PATCH /api/messages/lots/5'))
+    const [, options] = vi.mocked(fetch).mock.calls.find(([, i]) => i?.method === 'PATCH')!
+    expect(JSON.parse(String(options?.body))).toMatchObject({ contenu: 'Bonjour {prenom}, réunion mardi.' })
   })
 })

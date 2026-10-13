@@ -118,3 +118,58 @@
   :root[data-relief="on"] .contenu > *,
   :root[data-relief="on"] dialog.modal { animation: none; }
 }
+
+/* Listes en cartes : sous le relief, chaque ligne d'un tableau devient une carte qui se soulève et s'incline.
+   Le planning (grille de la semaine, mois) garde sa forme de grille. Sur téléphone, c'est déjà le cas (app.css). */
+@media (min-width: 768px) {
+  :root[data-relief="on"] .contenu table:not(.defilante):not(.planning) {
+    display: block;
+    background: transparent;
+    border: 0;
+    box-shadow: none;
+    overflow: visible;
+  }
+  :root[data-relief="on"] .contenu table:not(.defilante):not(.planning) thead {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+  :root[data-relief="on"] .contenu table:not(.defilante):not(.planning) tbody {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+    gap: var(--w2k-space-4);
+  }
+  :root[data-relief="on"] .contenu table:not(.defilante):not(.planning) tr {
+    display: flex;
+    flex-direction: column;
+    gap: var(--w2k-space-1);
+    padding: var(--w2k-space-3) var(--w2k-space-4);
+    background-color: var(--w2k-surface);
+    background-image: var(--relief-reflet);
+    border: 1px solid var(--w2k-border);
+    border-top: 3px solid var(--w2k-primary);
+    border-radius: var(--w2k-radius-md);
+    box-shadow: var(--relief-ombre-1);
+    transform: perspective(900px) rotateX(var(--rx, 0deg)) rotateY(var(--ry, 0deg)) translateY(var(--ly, 0px));
+    transition: transform .18s ease-out, box-shadow .18s ease-out;
+  }
+  :root[data-relief="on"] .contenu table:not(.defilante):not(.planning) tr:hover {
+    --ly: -3px;
+    box-shadow: var(--relief-ombre-2);
+  }
+  :root[data-relief="on"] .contenu table:not(.defilante):not(.planning) td {
+    display: block;
+    border: 0;
+    padding: var(--w2k-space-1) 0;
+    overflow-wrap: anywhere;
+  }
+  :root[data-relief="on"] .contenu table:not(.defilante):not(.planning) td[data-label]::before {
+    content: attr(data-label);
+    display: block;
+    color: var(--w2k-text-muted);
+    font-size: var(--w2k-text-xs);
+  }
+  :root[data-relief="on"] .contenu table:not(.defilante):not(.planning) td:empty { display: none; }
+}

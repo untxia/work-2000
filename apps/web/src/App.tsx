@@ -12,6 +12,7 @@ import { AValiderPage } from './features/missions/AValiderPage'
 import { MissionDetailPage } from './features/missions/MissionDetailPage'
 import { MissionsPage } from './features/missions/MissionsPage'
 import { ObligationsPage } from './features/obligations/ObligationsPage'
+import { ParametresPage } from './features/parametres/ParametresPage'
 import { PerimetreDetailPage } from './features/perimetres/PerimetreDetailPage'
 import { PerimetresPage } from './features/perimetres/PerimetresPage'
 import { PlanningPage } from './features/planning/PlanningPage'
@@ -51,6 +52,7 @@ export function App() {
         <Route path="/envois" element={<EnvoisPage />} />
         <Route path="/conformite" element={<ConformitePage />} />
         <Route path="/utilisateurs" element={<UtilisateursPage />} />
+        <Route path="/parametres" element={<ParametresPage />} />
         <Route path="*" element={<p>Page introuvable.</p>} />
       </Route>
     </Routes>

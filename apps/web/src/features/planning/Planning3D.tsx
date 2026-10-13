@@ -26,6 +26,7 @@ import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js'
 import { CSS2DObject, CSS2DRenderer } from 'three/examples/jsm/renderers/CSS2DRenderer.js'
 import type { Calendrier } from '../../api/types'
 import { disposerPlanning, type Bloc3D } from '../../lib/planning3d'
+import { mouvementReduit } from '../../session/accessibilite'
 
 interface Props {
   calendrier: Calendrier
@@ -106,7 +107,7 @@ export function Planning3D({ calendrier, debut, onOuvrirMission, onIndisponible 
       return
     }
 
-    const mouvementReduit = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false
+    const sansMouvement = mouvementReduit()
     const disposition = disposerPlanning(calendrier, debut)
     const { blocs } = disposition
     const centre = new Vector3(disposition.largeur / 2, 0, disposition.profondeur / 2)
@@ -207,7 +208,7 @@ export function Planning3D({ calendrier, debut, onOuvrirMission, onIndisponible 
       matrice.compose(position, rotationNulle, echelle)
       instances.setMatrixAt(i, matrice)
     }
-    blocs.forEach((_, i) => poserBloc(i, mouvementReduit ? 1 : 0))
+    blocs.forEach((_, i) => poserBloc(i, sansMouvement ? 1 : 0))
     instances.instanceMatrix.needsUpdate = true
 
     const couleurs = new Map<Role, Color>()
@@ -320,7 +321,7 @@ export function Planning3D({ calendrier, debut, onOuvrirMission, onIndisponible 
     // Boucle : ne dessine que si quelque chose a changé ; les blocs montent l'un après l'autre à l'ouverture
     const debutAnimation = performance.now()
     const dureeTotale = DUREE_MONTEE_MS + blocs.length * 12
-    let monte = mouvementReduit
+    let monte = sansMouvement
     rendu.setAnimationLoop((maintenant) => {
       if (!monte) {
         const ecoule = maintenant - debutAnimation

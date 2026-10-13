@@ -136,13 +136,25 @@ def preparer_annonce(
         )
     }
     valeurs = valeurs_mission(mission)
+    retenus = [
+        c.interimaire
+        for c in classer(_proposables(db, mission), mission, maintenant)
+        if c.interimaire.id_interimaire not in deja
+    ][:limite]
+
+    # Plusieurs personnes : un seul texte partagé (lot), relu et validé en une fois dans Messages.
+    lot = None
+    if len(retenus) > 1:
+        a_remplir = {**valeurs, "prenom": "{prenom}", "nom": "{nom}"}
+        lot = messagerie.creer_lot(
+            db,
+            contenu=templates.rendre(MODELE_ANNONCE, **a_remplir),
+            objet=templates.rendre_objet(MODELE_ANNONCE, **a_remplir),
+            modele=MODELE_ANNONCE,
+            id_mission=mission.id_mission,
+        )
     messages = []
-    for candidature in classer(_proposables(db, mission), mission, maintenant):
-        if len(messages) >= limite:
-            break
-        i = candidature.interimaire
-        if i.id_interimaire in deja:
-            continue
+    for i in retenus:
         pour_i = {**valeurs, "prenom": i.prenom, "nom": i.nom}
         messages.append(
             messagerie.creer_message(
@@ -153,6 +165,7 @@ def preparer_annonce(
                 objet=templates.rendre_objet(MODELE_ANNONCE, **pour_i),
                 modele=MODELE_ANNONCE,
                 id_mission=mission.id_mission,
+                id_lot=lot.id_lot if lot else None,
             )
         )
     return messages

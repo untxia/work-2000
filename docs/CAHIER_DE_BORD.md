@@ -32,6 +32,49 @@ Journal de ce qui est fait, décidé et reste à faire. **Règle de tenue :** à
 
 ---
 
+## 2026-10-13 — Envoi groupé en une seule carte, paramètres, look plus vif
+
+**Demande**
+- Messages : on choisissait les personnes une par une ; il faut **une liste de toutes les personnes** et **un
+  message regroupé** (ou personnel s'il n'y a qu'une personne).
+- Toutes les listes (planning, utilisateurs, conformité, envois, périmètres, entreprises, candidats, intérimaires,
+  missions, échéances, messages à valider) en « réalité active ».
+- Logiciel terne : plus de couleur, plus sympa.
+- Thème clair/sombre et relief dans les **paramètres**, qui accueilleront d'autres réglages (accessibilité).
+
+**Fait**
+- **Envoi groupé** (migration `0010`, table `lot_message`) : à partir de deux destinataires, les messages forment un
+  lot au texte partagé (`{prenom}` devient le prénom de chacun). Dans « À valider », une seule carte : texte écrit une
+  fois, canal pour tout le monde, liste des personnes à cocher, **« Valider et envoyer à N personnes »**. Modifier le
+  texte réécrit tous les messages pas encore partis ; ceux déjà envoyés restent tels quels. Une seule personne :
+  carte personnelle comme avant. L'annonce d'une mission à plusieurs est aussi un lot.
+- **Paramètres** (menu, dernière entrée) : thème (système, clair, sombre), relief, et **accessibilité** : taille du
+  texte (3 niveaux), contraste renforcé, animations réduites, texte aéré. Le thème et le relief quittent la barre du
+  haut. Les préférences sont dans `session/accessibilite.ts` : en ajouter une = une ligne, son style, son réglage.
+- **Listes en cartes** : avec le relief, chaque ligne de tous les tableaux (candidats, intérimaires, entreprises,
+  missions, envois, périmètres, échéances, conformité, utilisateurs, etc.) devient une carte qui se soulève et
+  s'incline sous le pointeur ; le planning garde sa forme de grille.
+- **Look** : palette Vyra plus vive (violet, bleu, cyan, rose), titres en dégradé, filet coloré sous la barre du haut,
+  icônes dans le menu, boutons en dégradé, liserés de couleur, compteurs colorés. Clair et sombre.
+- 121 tests web (9 nouveaux), 161 tests API (6 nouveaux).
+
+**Décisions**
+- Le motif des messages d'un lot est un modèle (`{prenom}`, `{nom}`) : un texte libre qui n'en contient pas part
+  identique pour tous.
+- La palette Vyra surcharge les valeurs de la charte dans un fichier à part (`vyra.css`), sans toucher à
+  `brand/tokens.css` (partagé avec les maquettes de Work 2000).
+
+**Limites**
+- Les préférences sont par navigateur, pas par compte : elles ne suivent pas l'utilisateur d'un appareil à l'autre.
+- L'accessibilité n'a pas été auditée par un lecteur d'écran réel ; les options couvrent la taille, le contraste, les
+  animations et l'espacement. D'autres (daltonisme, police pour dyslexie, navigation vocale) restent à faire.
+- Le contraste renforcé n'a pas été mesuré outil en main sur chaque écran.
+- Changer « Animations réduites » prend pleinement effet au prochain chargement pour l'inclinaison au pointeur.
+
+**Commits** : ce lot.
+
+---
+
 ## 2026-10-13 — Logo Vyra, planning au mois, 3D plus performante
 
 **Demande**

@@ -1,0 +1,99 @@
+/*
+ * Styles des préférences d'accessibilité (session/accessibilite.ts, écran Paramètres).
+ * Chaque préférence est un attribut data-* sur <html>.
+ */
+
+/* Taille du texte : les tailles sont en rem, tout suit */
+:root[data-taille="grande"] { font-size: 118.75%; }
+:root[data-taille="tres-grande"] { font-size: 137.5%; }
+
+/* Texte aéré */
+:root[data-espacement="large"] body { line-height: 1.85; letter-spacing: 0.02em; word-spacing: 0.08em; }
+:root[data-espacement="large"] .champ,
+:root[data-espacement="large"] p { margin-bottom: var(--w2k-space-4); }
+:root[data-espacement="large"] th,
+:root[data-espacement="large"] td { padding-top: var(--w2k-space-4); padding-bottom: var(--w2k-space-4); }
+
+/* Contraste renforcé : texte noir sur blanc (ou l'inverse), contours nets, pas de dégradé sur le texte */
+:root[data-contraste="eleve"] {
+  --w2k-bg: #ffffff;
+  --w2k-surface: #ffffff;
+  --w2k-text: #000000;
+  --w2k-text-muted: #2b2b2b;
+  --w2k-border: #1a1a1a;
+  --w2k-primary: #2a14a8;
+  --w2k-primary-hover: #1d0c85;
+  --w2k-primary-tint: #e6e0ff;
+  --w2k-secondary: #003f8a;
+  --w2k-accent: #8f0f45;
+  --w2k-success: #0b5d2c;
+  --w2k-warning: #7a3b00;
+  --w2k-danger: #8f0000;
+  --w2k-info: #0a3d91;
+  --w2k-focus: 0 0 0 4px rgb(0 0 0 / 0.85);
+}
+:root[data-contraste="eleve"][data-theme="dark"] {
+  --w2k-bg: #000000;
+  --w2k-surface: #0a0a0a;
+  --w2k-text: #ffffff;
+  --w2k-text-muted: #e0e0e0;
+  --w2k-border: #e8e8e8;
+  --w2k-primary: #cbc2ff;
+  --w2k-primary-hover: #e0daff;
+  --w2k-primary-tint: #1a1540;
+  --w2k-secondary: #9fe0ff;
+  --w2k-accent: #ffb3d4;
+  --w2k-success: #7dffa8;
+  --w2k-warning: #ffd24d;
+  --w2k-danger: #ff9a9a;
+  --w2k-info: #b3d4ff;
+  --w2k-focus: 0 0 0 4px rgb(255 255 255 / 0.9);
+}
+@media (prefers-color-scheme: dark) {
+  :root[data-contraste="eleve"]:not([data-theme="light"]) {
+    --w2k-bg: #000000;
+    --w2k-surface: #0a0a0a;
+    --w2k-text: #ffffff;
+    --w2k-text-muted: #e0e0e0;
+    --w2k-border: #e8e8e8;
+    --w2k-primary: #cbc2ff;
+    --w2k-primary-hover: #e0daff;
+    --w2k-primary-tint: #1a1540;
+    --w2k-secondary: #9fe0ff;
+    --w2k-accent: #ffb3d4;
+    --w2k-success: #7dffa8;
+    --w2k-warning: #ffd24d;
+    --w2k-danger: #ff9a9a;
+    --w2k-info: #b3d4ff;
+    --w2k-focus: 0 0 0 4px rgb(255 255 255 / 0.9);
+  }
+}
+:root[data-contraste="eleve"] h1 { background: none; color: var(--w2k-text); }
+:root[data-contraste="eleve"] .card,
+:root[data-contraste="eleve"] .candidat,
+:root[data-contraste="eleve"] table { border-width: 2px; }
+:root[data-contraste="eleve"] body,
+:root[data-contraste="eleve"][data-relief="on"] body { background: var(--w2k-bg); }
+:root[data-contraste="eleve"] a { text-decoration: underline; }
+
+/* Animations réduites sur choix explicite (le choix « selon l'appareil » suit prefers-reduced-motion) */
+:root[data-mouvement="reduit"] *,
+:root[data-mouvement="reduit"] *::before,
+:root[data-mouvement="reduit"] *::after {
+  animation: none !important;
+  transition: none !important;
+  scroll-behavior: auto !important;
+}
+:root[data-mouvement="reduit"] .card,
+:root[data-mouvement="reduit"] .candidat,
+:root[data-mouvement="reduit"] .creneau,
+:root[data-mouvement="reduit"] .info,
+:root[data-mouvement="reduit"] .menu a,
+:root[data-mouvement="reduit"] .btn,
+:root[data-mouvement="reduit"] tbody tr { transform: none !important; }
+:root[data-mouvement="reduit"]::view-transition-group(*),
+:root[data-mouvement="reduit"]::view-transition-old(*),
+:root[data-mouvement="reduit"]::view-transition-new(*) { animation: none !important; }
+
+/* Un focus bien visible partout */
+:focus-visible { outline: 3px solid var(--w2k-secondary); outline-offset: 2px; }

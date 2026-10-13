@@ -134,3 +134,66 @@ def test_suggestions_excluent_les_personnes_sans_consentement(client):
     _interimaire(client, "Ana", consentement=False)
     id_mission = _mission(client)
     assert client.get("/messages/suggestions", params={"id_mission": id_mission}).json() == []
+
+
+# ---- lots : un texte partagé, relu et validé en une fois ---------------------------------------------
+
+
+def test_plusieurs_destinataires_forment_un_lot_une_seule_personne_non(client):
+    a, b = _interimaire(client, "Ana"), _interimaire(client, "Ben")
+    seul = client.post("/messages/", json={"destinataires": _dest(a), "contenu": "Bonjour {prenom}"}).json()
+    assert seul[0]["id_lot"] is None
+
+    groupe = client.post("/messages/", json={"destinataires": _dest(a, b), "contenu": "Bonjour {prenom}"}).json()
+    assert groupe[0]["id_lot"] is not None
+    assert groupe[0]["id_lot"] == groupe[1]["id_lot"]
+    # chacun reçoit son prénom
+    assert [x["contenu"] for x in groupe] == ["Bonjour Ana", "Bonjour Ben"]
+    assert groupe[0]["lot_contenu"] == "Bonjour {prenom}"
+
+
+def test_un_modele_a_plusieurs_est_personnalise_pour_chacun(client):
+    a, b = _interimaire(client, "Ana"), _interimaire(client, "Ben")
+    id_mission = _mission(client)
+    r = client.post("/messages/", json={"destinataires": _dest(a, b), "modele": "annonce_mission", "id_mission": id_mission})
+    assert r.status_code == 201, r.text
+    assert r.json()[0]["contenu"].startswith("Bonjour Ana,")
+    assert r.json()[1]["contenu"].startswith("Bonjour Ben,")
+    assert "{prenom}" not in r.json()[0]["contenu"]
+
+
+def test_modifier_le_lot_reecrit_chaque_message_pas_encore_parti(client, journal):
+    a, b, c = (_interimaire(client, p) for p in ("Ana", "Ben", "Chloé"))
+    msgs = client.post("/messages/", json={"destinataires": _dest(a, b, c), "contenu": "Salut {prenom}"}).json()
+    id_lot = msgs[0]["id_lot"]
+    # Ana est déjà partie : elle ne doit plus changer
+    client.post(f"/messages/{msgs[0]['id_message']}/valider")
+
+    r = client.patch(f"/messages/lots/{id_lot}", json={"contenu": "Réunion lundi, {prenom} !", "canal": "sms"})
+    assert r.status_code == 200, r.text
+    par_nom = {x["destinataire_nom"]: x for x in r.json()}
+    assert par_nom["Ana Test"]["contenu"] == "Salut Ana"  # déjà envoyé : inchangé
+    assert par_nom["Ben Test"]["contenu"] == "Réunion lundi, Ben !"
+    assert par_nom["Chloé Test"]["contenu"] == "Réunion lundi, Chloé !"
+    assert par_nom["Ben Test"]["canal"] == "sms"
+
+
+def test_lot_introuvable(client):
+    assert client.patch("/messages/lots/999", json={"contenu": "x"}).status_code == 404
+
+
+def test_refuser_plusieurs_messages_d_un_coup(client):
+    a, b = _interimaire(client, "Ana"), _interimaire(client, "Ben")
+    msgs = client.post("/messages/", json={"destinataires": _dest(a, b), "contenu": "Bonjour"}).json()
+    r = client.post("/messages/refuser-lot", json={"ids": [x["id_message"] for x in msgs]})
+    assert [x["statut"] for x in r.json()] == ["refuse", "refuse"]
+
+
+def test_l_annonce_d_une_mission_a_plusieurs_est_un_lot(client):
+    _interimaire(client, "Ana")
+    _interimaire(client, "Ben")
+    id_mission = _mission(client)
+    r = client.post(f"/missions/{id_mission}/annonce", json={})
+    assert r.status_code == 201
+    messages = [client.get(f"/messages/{i}").json() for i in r.json()["ids_messages"]]
+    assert len({m["id_lot"] for m in messages}) == 1 and messages[0]["id_lot"] is not None

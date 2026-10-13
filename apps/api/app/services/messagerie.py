@@ -74,6 +74,50 @@ def variables_automatiques(d: Destinataire) -> dict[str, str]:
     return {"nom": d.nom, **({"prenom": d.prenom} if d.prenom else {})}
 
 
+def rendre_pour(texte: str | None, destinataire: Destinataire) -> str | None:
+    """Remplit `{prenom}` et `{nom}` d'un texte de lot avec le destinataire ; le reste du texte est inchangé."""
+    if texte is None:
+        return None
+    return texte.replace("{prenom}", destinataire.prenom or "").replace("{nom}", destinataire.nom)
+
+
+def creer_lot(
+    db: Session, *, contenu: str, objet: str | None, modele: str | None, id_mission: int | None
+) -> m.LotMessage:
+    """Crée le texte partagé d'un envoi groupé ; `{prenom}` et `{nom}` y restent à remplir par destinataire."""
+    lot = m.LotMessage(contenu=contenu, objet=objet, modele=modele, id_mission=id_mission)
+    db.add(lot)
+    db.flush()
+    return lot
+
+
+def modifier_lot(
+    db: Session, lot: m.LotMessage, *, contenu: str | None = None, objet: str | None = None, canal: str | None = None
+) -> list[m.Message]:
+    """Change le texte (et le canal) du lot : les messages pas encore partis sont réécrits pour chaque destinataire.
+
+    Un message déjà envoyé ou refusé n'est pas touché : il garde le texte tel qu'il est parti.
+    """
+    if contenu is not None:
+        lot.contenu = contenu
+    if objet is not None:
+        lot.objet = objet
+    modifies = []
+    for message in lot.messages:
+        if message.statut not in ("a_valider", "echec"):
+            continue
+        try:
+            destinataire = charger_destinataire(db, message.destinataire_type, message.destinataire_id)
+        except DestinataireIntrouvable:
+            continue
+        message.contenu = rendre_pour(lot.contenu, destinataire) or ""
+        message.objet = rendre_pour(lot.objet, destinataire)
+        if canal is not None:
+            message.canal = canal
+        modifies.append(message)
+    return modifies
+
+
 def creer_message(
     db: Session,
     *,
@@ -85,12 +129,14 @@ def creer_message(
     modele: str | None = None,
     id_envoi: int | None = None,
     id_mission: int | None = None,
+    id_lot: int | None = None,
 ) -> m.Message:
     """Prépare un message à valider. Le canal par défaut est le canal habituel du destinataire, sinon le mail."""
     destinataire = charger_destinataire(db, destinataire_type, destinataire_id)
     message = m.Message(
         id_envoi=id_envoi,
         id_mission=id_mission,
+        id_lot=id_lot,
         destinataire_type=destinataire_type,
         destinataire_id=destinataire_id,
         template_id=modele,

@@ -7,6 +7,11 @@ export type TypeDestinataire = 'candidat' | 'interimaire' | 'entreprise'
 export interface Message {
   id_message: number
   id_envoi: number | null
+  /** Envoi groupé : les messages d'un même lot partagent leur texte. */
+  id_lot: number | null
+  /** Texte partagé du lot, avec `{prenom}` et `{nom}` à remplir pour chaque destinataire. */
+  lot_contenu: string | null
+  lot_objet: string | null
   destinataire_type: TypeDestinataire
   destinataire_id: number
   destinataire_nom: string
@@ -93,3 +98,10 @@ export const apercuMessage = (message: NouveauMessage) =>
 
 export const suggestionsPourMission = (idMission: number, nombre = 20) =>
   requete<Suggestion[]>('/messages/suggestions', { params: { id_mission: idMission, nombre } })
+
+/** Retouche le texte partagé d'un envoi groupé : tous les messages pas encore partis sont réécrits. */
+export const modifierLot = (idLot: number, modification: { contenu?: string; objet?: string; canal?: Canal }) =>
+  requete<Message[]>(`/messages/lots/${idLot}`, { method: 'PATCH', body: modification })
+
+export const refuserLot = (ids: number[]) =>
+  requete<Message[]>('/messages/refuser-lot', { method: 'POST', body: { ids } })

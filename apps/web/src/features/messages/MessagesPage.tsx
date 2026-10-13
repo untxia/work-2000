@@ -14,6 +14,7 @@ import { ErrorBanner } from '../../components/ErrorBanner'
 import { useAsync } from '../../hooks/useAsync'
 import { formatDateHeure } from '../../lib/format'
 import { CANAUX, LIBELLES_CANAL } from '../../lib/libelles'
+import { CarteLot } from './CarteLot'
 import { NouveauMessageDialog, type Bilan } from './NouveauMessageDialog'
 
 const LIBELLES_TYPE = { candidat: 'Candidat', interimaire: 'Intérimaire', entreprise: 'Entreprise' } as const
@@ -151,6 +152,24 @@ function CarteMessage({ message, coche, onCocher, onTraite, onErreur }: CartePro
   )
 }
 
+/** Regroupe les messages d'un même envoi groupé ; un message seul reste une carte personnelle. */
+function grouper(messages: Message[]): (Message | Message[])[] {
+  const resultat: (Message | Message[])[] = []
+  const lots = new Map<number, Message[]>()
+  for (const message of messages) {
+    if (message.id_lot === null) {
+      resultat.push(message)
+    } else if (lots.has(message.id_lot)) {
+      lots.get(message.id_lot)!.push(message)
+    } else {
+      const lot = [message]
+      lots.set(message.id_lot, lot)
+      resultat.push(lot)
+    }
+  }
+  return resultat
+}
+
 /** Phrase de bilan après un envoi ou une préparation. */
 function resumer({ messages, envoye }: Bilan): string {
   const pluriel = (n: number) => (n > 1 ? 's' : '')
@@ -252,16 +271,26 @@ export function MessagesPage() {
       {loading && !messages && <p className="muted">Chargement…</p>}
       {messages?.length === 0 && <div className="card vide">Aucun message dans cette liste.</div>}
 
-      {messages?.map((message) => (
-        <CarteMessage
-          key={`${message.id_message}-${message.statut}`}
-          message={message}
-          coche={selection.has(message.id_message)}
-          onCocher={() => basculer(message.id_message)}
-          onTraite={traite}
-          onErreur={setErreurAction}
-        />
-      ))}
+      {messages &&
+        grouper(messages).map((element) =>
+          Array.isArray(element) ? (
+            <CarteLot
+              key={`lot-${element[0].id_lot}-${filtre}`}
+              messages={element}
+              onTraite={traite}
+              onErreur={setErreurAction}
+            />
+          ) : (
+            <CarteMessage
+              key={`${element.id_message}-${element.statut}`}
+              message={element}
+              coche={selection.has(element.id_message)}
+              onCocher={() => basculer(element.id_message)}
+              onTraite={traite}
+              onErreur={setErreurAction}
+            />
+          ),
+        )}
 
       {nouveau && (
         <NouveauMessageDialog

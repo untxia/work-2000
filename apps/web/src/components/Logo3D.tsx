@@ -15,6 +15,7 @@ import {
   WebGLRenderer,
 } from 'three'
 import { VRButton } from 'three/examples/jsm/webxr/VRButton.js'
+import { mouvementReduit } from '../session/accessibilite'
 import { LogoVyra } from './LogoVyra'
 
 /**
@@ -58,7 +59,7 @@ export function Logo3D({ hauteur = 220 }: { hauteur?: number }) {
     } catch {
       return // contexte refusé malgré le test : le conteneur reste vide plutôt que de planter
     }
-    const reduit = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false
+    const reduit = mouvementReduit()
 
     const scene = new Scene()
     const camera = new PerspectiveCamera(35, 1, 0.1, 50)

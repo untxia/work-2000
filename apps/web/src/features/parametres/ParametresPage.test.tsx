@@ -1,0 +1,58 @@
+import { cleanup, fireEvent, render, screen } from '@testing-library/react'
+import { afterEach, beforeEach, describe, expect, it } from 'vitest'
+import { ParametresPage } from './ParametresPage'
+
+describe('ParametresPage', () => {
+  beforeEach(() => {
+    localStorage.clear()
+    for (const a of ['data-theme', 'data-relief', 'data-taille', 'data-contraste', 'data-mouvement', 'data-espacement']) {
+      document.documentElement.removeAttribute(a)
+    }
+  })
+  afterEach(cleanup)
+
+  const racine = document.documentElement
+
+  it('change le thème et le mémorise', () => {
+    render(<ParametresPage />)
+    fireEvent.click(screen.getByLabelText('Sombre'))
+    expect(racine.getAttribute('data-theme')).toBe('dark')
+    expect(localStorage.getItem('work2000.theme')).toBe('sombre')
+    fireEvent.click(screen.getByLabelText('Comme mon appareil'))
+    expect(racine.hasAttribute('data-theme')).toBe(false)
+  })
+
+  it('active et coupe le relief', () => {
+    render(<ParametresPage />)
+    fireEvent.click(screen.getByLabelText('Désactivé'))
+    expect(racine.hasAttribute('data-relief')).toBe(false)
+    fireEvent.click(screen.getByLabelText('Activé'))
+    expect(racine.getAttribute('data-relief')).toBe('on')
+  })
+
+  it('applique les préférences d\'accessibilité', () => {
+    render(<ParametresPage />)
+    fireEvent.click(screen.getByLabelText('Très grande'))
+    expect(racine.getAttribute('data-taille')).toBe('tres-grande')
+
+    fireEvent.click(screen.getByLabelText(/Renforcé/))
+    expect(racine.getAttribute('data-contraste')).toBe('eleve')
+
+    fireEvent.click(screen.getByLabelText('Réduites'))
+    expect(racine.getAttribute('data-mouvement')).toBe('reduit')
+
+    fireEvent.click(screen.getByLabelText('Aéré'))
+    expect(racine.getAttribute('data-espacement')).toBe('large')
+  })
+
+  it('reprend les choix déjà faits', () => {
+    localStorage.setItem('work2000.taille', 'grande')
+    render(<ParametresPage />)
+    expect((screen.getByLabelText('Grande') as HTMLInputElement).checked).toBe(true)
+  })
+
+  it('indique le produit et le client', () => {
+    render(<ParametresPage />)
+    expect(screen.getByText('Vyra')).toBeTruthy()
+  })
+})

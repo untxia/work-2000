@@ -151,6 +151,7 @@ Message préparé, à valider avant envoi. L'adresse n'est pas copiée : elle es
 | id_message | SERIAL | ✓ | PK | Identifiant |
 | id_envoi | INTEGER | | FK → envoi_profil, cascade ; NULL pour un message sans envoi (prévenance, message libre) | Envoi de profil concerné |
 | id_mission | INTEGER | | FK → mission, `SET NULL` ; renseigné pour une annonce de mission | Mission annoncée |
+| id_lot | INTEGER | | FK → lot_message, `SET NULL` ; renseigné pour un envoi groupé (deux destinataires ou plus) | Envoi groupé |
 | destinataire_type | VARCHAR(20) | ✓ | `candidat`, `interimaire`, `entreprise` | Type du destinataire |
 | destinataire_id | INTEGER | ✓ | identifiant dans la table correspondante (pas de clé étrangère : le type varie) | Destinataire |
 | template_id | VARCHAR(50) | | NULL = texte libre ; `confirmation_candidat`, `notification_entreprise`, `aucun_candidat`, `mission_validee`, `annonce_mission`, `prevenance_suppression` | Modèle utilisé |
@@ -201,6 +202,20 @@ Pièce reçue. Seules les **métadonnées** sont stockées ; le fichier lui-mêm
 | date_reception | TIMESTAMP | ✓ | défaut maintenant | Date de réception |
 | date_expiration | TIMESTAMP | | NULL = sans échéance ; pièce expirée = considérée comme à renouveler | Échéance |
 | commentaire | TEXT | | | Note libre |
+
+## lot_message
+
+Texte partagé d'un envoi groupé. Les messages du lot (`message.id_lot`) en sont la version rendue pour chaque
+destinataire ; modifier le lot réécrit les messages pas encore partis.
+
+| Champ | Type | Obl. | Règle / valeurs | Description |
+|---|---|---|---|---|
+| id_lot | SERIAL | ✓ | PK | Identifiant |
+| objet | VARCHAR(200) | | peut contenir `{prenom}` et `{nom}` | Objet partagé |
+| contenu | TEXT | ✓ | seuls `{prenom}` et `{nom}` restent à remplir | Texte partagé |
+| modele | VARCHAR(50) | | NULL = texte libre | Modèle d'origine |
+| id_mission | INTEGER | | FK → mission, `SET NULL` | Mission annoncée |
+| cree_le | TIMESTAMP | ✓ | défaut `now()` | Date de création |
 
 ## indisponibilite
 

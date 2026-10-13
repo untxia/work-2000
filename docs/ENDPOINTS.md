@@ -227,7 +227,9 @@ Un message est **préparé**, relu, puis **validé d'un clic** pour partir. Cycl
 | GET | `/messages/configuration` | Fournisseur actif et canaux qu'il sait envoyer (indique si valider enverra, simulera ou échouera) | 200 | 401 |
 | GET | `/messages/modeles` | Modèles disponibles et variables à fournir (hors nom et prénom, remplis automatiquement) | 200 | 401 |
 | GET | `/messages/?statut&skip&limit` | Liste, plus récents d'abord (`limit` 1–100, défaut 50) | 200 | 422 |
-| POST | `/messages/` | Prépare un message par destinataire (200 au plus, sans doublon). `id_mission` remplit le modèle avec la mission et y rattache le message ; `valider: true` les envoie aussitôt (chaque envoi est indépendant : un échec est enregistré avec sa raison) | 201 | 404, 422 |
+| POST | `/messages/` | Prépare un message par destinataire (200 au plus, sans doublon) ; **à partir de deux destinataires, ils forment un lot** : un texte partagé, `id_lot` renseigné et `lot_contenu` renvoyé. `id_mission` remplit le modèle avec la mission et y rattache le message ; `valider: true` les envoie aussitôt (chaque envoi est indépendant : un échec est enregistré avec sa raison) | 201 | 404, 422 |
+| PATCH | `/messages/lots/{id_lot}` | Retouche le texte (`contenu`, avec `{prenom}` et `{nom}`), l'objet ou le canal d'un **envoi groupé** : tous les messages pas encore partis sont réécrits pour chaque destinataire ; ceux déjà envoyés ou refusés ne changent pas | 200 | 404 |
+| POST | `/messages/refuser-lot` | `{ids}` : refuse plusieurs messages d'un coup | 200 | 422 |
 | POST | `/messages/apercu` | Même corps que la préparation : renvoie le message du premier destinataire et la liste des **non joignables** (consentement absent). N'écrit rien | 200 | 404, 422 |
 | GET | `/messages/suggestions?id_mission&nombre` | **L'agent suggère à qui annoncer la mission** : intérimaires proposables classés, avec points et raisons ; à relire | 200 | 404 |
 | GET | `/messages/{id}` | Détail | 200 | 404 |
