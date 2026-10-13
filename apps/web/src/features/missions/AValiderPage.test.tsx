@@ -9,7 +9,7 @@ const proposition: Affectation = {
   mission_debut: '2026-11-02T08:00:00', mission_fin: '2026-11-06T17:00:00', entreprise_nom: 'Boucherie Lafont',
   debut: '2026-11-02T08:00:00', fin: '2026-11-06T17:00:00', statut: 'propose', origine: 'agent', valide_le: null,
   alertes: ['Donnée manquante : RIB', "Pièce expirée : pièce d'identité"],
-  motif: "Proposé par l'agent (70 points) : habite Pau (+40) ; dossier complet (+30)",
+  motif: "Proposé par l'agent : habite Pau ; dossier complet",
   motif_absence: null,
 }
 
@@ -82,6 +82,6 @@ describe('AValiderPage — explicabilité', () => {
     vi.mocked(fetch).mockReturnValue(json([proposition]))
     afficher()
     expect(await screen.findByText('Pourquoi cette proposition')).toBeTruthy()
-    expect(screen.getByText(/habite Pau \(\+40\)/)).toBeTruthy()
+    expect(screen.getByText(/habite Pau ; dossier complet/)).toBeTruthy()
   })
 })

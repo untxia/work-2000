@@ -2,7 +2,6 @@ import { useState } from 'react'
 import { changerStatut, listerEnvois } from '../../api/envois'
 import type { Envoi, StatutEnvoi } from '../../api/types'
 import { ErrorBanner } from '../../components/ErrorBanner'
-import { ScoreBadge } from '../../components/ScoreBadge'
 import { StatutBadge } from '../../components/StatutBadge'
 import { useAsync } from '../../hooks/useAsync'
 import { formatDateHeure } from '../../lib/format'
@@ -94,7 +93,6 @@ export function EnvoisPage() {
                 <th>Candidat</th>
                 <th>Entreprise</th>
                 <th>Canal</th>
-                <th>Score</th>
                 <th>Statut</th>
               </tr>
             </thead>
@@ -109,7 +107,6 @@ export function EnvoisPage() {
                   </td>
                   <td>{e.entreprise_nom}</td>
                   <td>{LIBELLES_CANAL[e.canal]}</td>
-                  <td>{e.score !== null ? <ScoreBadge score={e.score} /> : '—'}</td>
                   <td>
                     <StatutBadge statut={e.statut} />
                   </td>

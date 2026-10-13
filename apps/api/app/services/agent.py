@@ -13,7 +13,7 @@ Classement (points, cumulés) — à ajuster ici :
 - dossier complet (données et pièces) : 30 ;
 - contact récent, moins de 90 jours : 20 ;
 - canal habituel renseigné (joignable sans question) : 10.
-Le motif de chaque proposition liste les points obtenus, pour pouvoir l'expliquer à la personne concernée
+Le motif de chaque proposition liste les raisons en mots (sans chiffres), pour pouvoir l'expliquer à la personne concernée
 (exigence d'explicabilité de l'AI Act).
 
 Pour brancher un modèle de langage plus tard : remplacer `classer` par un appel au modèle en gardant la même
@@ -45,7 +45,7 @@ class Candidature:
 
     @property
     def motif(self) -> str:
-        return f"Proposé par l'agent ({self.points} points) : " + " ; ".join(self.raisons)
+        return "Proposé par l'agent : " + " ; ".join(self.raisons)
 
 
 def _proposables(db: Session, mission: m.Mission) -> list[m.Interimaire]:
@@ -79,16 +79,16 @@ def classer(interimaires: list[m.Interimaire], mission: m.Mission, maintenant: d
         points, raisons = 0, []
         if i.localisation and i.localisation.strip().lower() == mission.localisation.strip().lower():
             points += POINTS_VILLE
-            raisons.append(f"habite {i.localisation} comme la mission (+{POINTS_VILLE})")
+            raisons.append(f"habite {i.localisation} comme la mission")
         if dossier.diagnostic(i, maintenant)["complet"]:
             points += POINTS_DOSSIER
-            raisons.append(f"dossier complet (+{POINTS_DOSSIER})")
+            raisons.append("dossier complet")
         if maintenant - i.date_dernier_contact <= CONTACT_RECENT:
             points += POINTS_CONTACT_RECENT
-            raisons.append(f"contact récent (+{POINTS_CONTACT_RECENT})")
+            raisons.append("contact récent")
         if i.canal_prefere:
             points += POINTS_CANAL
-            raisons.append(f"canal habituel connu (+{POINTS_CANAL})")
+            raisons.append("canal habituel connu")
         candidatures.append(Candidature(i, points, raisons or ["disponible, sans autre critère favorable"]))
     return sorted(candidatures, key=lambda c: (-c.points, c.interimaire.nom, c.interimaire.id_interimaire))
 

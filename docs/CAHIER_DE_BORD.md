@@ -32,6 +32,40 @@ Journal de ce qui est fait, décidé et reste à faire. **Règle de tenue :** à
 
 ---
 
+## 2026-10-13 — Les scores ne sont plus affichés
+
+**Demande** : supprimer les scores. **Précision obtenue** : ne plus les afficher (le classement et le seuil
+d'envoi continuent de fonctionner en coulisses).
+
+**Fait**
+- **Plus aucun chiffre de score ni de points** dans l'interface : fiche candidat et liste des envois (colonne
+  retirée), fenêtre d'envoi d'un profil, candidats classés d'un périmètre, propositions de l'agent, suggestions
+  d'envoi groupé.
+- **Candidats classés** : ordre du mieux au moins adapté, bouton « Pourquoi ce classement ? » qui explique chaque
+  critère **en mots et en symboles** (✔ correspond, ○ en partie, ✖ ne correspond pas), sans poids ni note. Le seuil
+  chiffré est remplacé par « Les candidats adaptés / Tous les candidats ».
+- **Agent** : le motif d'une proposition n'a plus de « (100 points) » ni de « (+40) » : « Proposé par l'agent :
+  habite Pau comme la mission ; dossier complet ; contact récent ; canal habituel connu ». Les suggestions de
+  l'API ne renvoient plus les points.
+- Composants et fonctions devenus inutiles supprimés (`ScoreBadge`, `lib/score`, `formatScore`).
+- 131 tests web, 161 tests API.
+
+**Décisions**
+- Le calcul reste en coulisses : il sert à ordonner les candidats, à appliquer le seuil d'envoi et à classer les
+  propositions de l'agent. L'explication en mots reste disponible, ce qui préserve l'exigence d'explicabilité.
+- Les API de matching (`/perimetres/{id}/candidats-match`, envois) renvoient toujours le score : l'interface ne
+  l'affiche plus, et un outil tiers (assistant MCP) peut encore le lire.
+
+**Limites**
+- Si le score doit **disparaître du produit** (calcul, seuil, base de données), c'est un chantier à part, à
+  valider avec le service juridique (explicabilité AI Act) : ordre des candidats, blocage sous un seuil, tests et
+  migration à reprendre.
+- La documentation de conception (cahier des charges, user stories, maquettes) parle encore de « score ».
+
+**Commits** : ce lot.
+
+---
+
 ## 2026-10-13 — Aperçu agrandi au survol des cartes, fiche entreprise
 
 **Demande** : sur les cartes des intérimaires, candidats et entreprises, passer dessus (sans cliquer) affiche le

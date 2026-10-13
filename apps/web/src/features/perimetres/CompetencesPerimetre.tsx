@@ -11,7 +11,7 @@ interface Props {
   onChange: () => void
 }
 
-/** Compétences d'un périmètre : obligatoires (✱, bloquantes pour le score) ou souhaitées. */
+/** Compétences d'un périmètre : obligatoires (✱, très pénalisantes pour le classement) ou souhaitées. */
 export function CompetencesPerimetre({ perimetre, onChange }: Props) {
   const { data: referentiel, error, reload } = useAsync(listerCompetences, [])
   const [choix, setChoix] = useState('')
@@ -80,7 +80,7 @@ export function CompetencesPerimetre({ perimetre, onChange }: Props) {
           ))}
         </div>
       )}
-      <p className="small muted">✱ = obligatoire : si elle manque, le critère « Compétences » du score tombe à 0.</p>
+      <p className="small muted">✱ = obligatoire : un candidat à qui elle manque est signalé et très mal classé.</p>
 
       <form onSubmit={ajouter} className="filtres">
         <div className="champ">

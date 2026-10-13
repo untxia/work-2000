@@ -3,11 +3,6 @@
 const dateHeure = new Intl.DateTimeFormat('fr-FR', { dateStyle: 'short', timeStyle: 'short' })
 const dateSeule = new Intl.DateTimeFormat('fr-FR', { dateStyle: 'short' })
 
-/** « 86,0 » : une décimale, virgule française. */
-export function formatScore(score: number): string {
-  return score.toFixed(1).replace('.', ',')
-}
-
 export function formatDateHeure(iso: string): string {
   return dateHeure.format(new Date(iso))
 }

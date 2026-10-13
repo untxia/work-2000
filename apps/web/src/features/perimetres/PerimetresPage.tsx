@@ -100,7 +100,7 @@ export function PerimetresPage() {
       {asupprimer && (
         <ConfirmDialog
           titre="Supprimer le périmètre"
-          message={`Supprimer « ${asupprimer.metier ?? 'Sans métier'} — ${asupprimer.localisation} » ? Ses compétences et ses scores seront supprimés ; les envois déjà faits sont conservés.`}
+          message={`Supprimer « ${asupprimer.metier ?? 'Sans métier'} — ${asupprimer.localisation} » ? Ses compétences et son classement seront supprimés ; les envois déjà faits sont conservés.`}
           libelleConfirmer="Supprimer"
           onConfirmer={() => supprimer(asupprimer)}
           onAnnuler={() => setAsupprimer(undefined)}

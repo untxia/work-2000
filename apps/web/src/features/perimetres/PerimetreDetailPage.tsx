@@ -85,7 +85,7 @@ export function PerimetreDetailPage() {
       {suppression && (
         <ConfirmDialog
           titre="Supprimer le périmètre"
-          message="Ses compétences et ses scores seront supprimés ; les envois déjà faits sont conservés. Cette action est définitive."
+          message="Ses compétences et son classement seront supprimés ; les envois déjà faits sont conservés. Cette action est définitive."
           libelleConfirmer="Supprimer"
           onConfirmer={supprimer}
           onAnnuler={() => setSuppression(false)}

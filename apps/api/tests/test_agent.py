@@ -52,7 +52,7 @@ def test_propose_les_meilleurs_pour_les_postes_a_pourvoir(client, mission):
     assert all(p["statut"] == "propose" and p["origine"] == "agent" for p in propositions)
 
     motif = propositions[0]["motif"]
-    assert "100 points" in motif and "habite Pau" in motif and "dossier complet" in motif
+    assert "points" not in motif and "habite Pau" in motif and "dossier complet" in motif
     assert "canal habituel connu" in motif
 
 

@@ -231,7 +231,7 @@ Un message est **préparé**, relu, puis **validé d'un clic** pour partir. Cycl
 | PATCH | `/messages/lots/{id_lot}` | Retouche le texte (`contenu`, avec `{prenom}` et `{nom}`), l'objet ou le canal d'un **envoi groupé** : tous les messages pas encore partis sont réécrits pour chaque destinataire ; ceux déjà envoyés ou refusés ne changent pas | 200 | 404 |
 | POST | `/messages/refuser-lot` | `{ids}` : refuse plusieurs messages d'un coup | 200 | 422 |
 | POST | `/messages/apercu` | Même corps que la préparation : renvoie le message du premier destinataire et la liste des **non joignables** (consentement absent). N'écrit rien | 200 | 404, 422 |
-| GET | `/messages/suggestions?id_mission&nombre` | **L'agent suggère à qui annoncer la mission** : intérimaires proposables classés, avec points et raisons ; à relire | 200 | 404 |
+| GET | `/messages/suggestions?id_mission&nombre` | **L'agent suggère à qui annoncer la mission** : intérimaires proposables classés du mieux au moins adapté, avec leurs raisons en mots (aucun chiffre) ; à relire | 200 | 404 |
 | GET | `/messages/{id}` | Détail | 200 | 404 |
 | PATCH | `/messages/{id}` | Retouche `contenu`, `objet`, `canal` tant que le message n'est pas envoyé | 200 | 404, 409 |
 | POST | `/messages/{id}/valider` | **Clic de validation** : envoie. Le résultat est enregistré, succès ou échec (avec sa raison) | 200 | 404, 409 |

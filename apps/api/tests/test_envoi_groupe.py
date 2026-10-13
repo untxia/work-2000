@@ -125,7 +125,7 @@ def test_suggestions_de_l_agent_classees_et_expliquees(client):
     assert r.status_code == 200
     corps = r.json()
     assert [s["id"] for s in corps] == [pau, tarbes]
-    assert corps[0]["points"] > corps[1]["points"]
+    assert "points" not in corps[0]  # le classement reste interne : seules les raisons en mots sont montrées
     assert any("habite Pau" in raison for raison in corps[0]["raisons"])
     assert all(s["type"] == "interimaire" for s in corps)
 

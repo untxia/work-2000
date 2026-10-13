@@ -16,7 +16,6 @@ import { listerEntreprises } from '../../api/entreprises'
 import { listerEnvois } from '../../api/envois'
 import { ConfirmDialog } from '../../components/ConfirmDialog'
 import { ErrorBanner } from '../../components/ErrorBanner'
-import { ScoreBadge } from '../../components/ScoreBadge'
 import { StatutBadge } from '../../components/StatutBadge'
 import { useAsync } from '../../hooks/useAsync'
 import { formatDate } from '../../lib/format'
@@ -238,7 +237,6 @@ export function CandidatDetailPage() {
                 <th>Date</th>
                 <th>Entreprise</th>
                 <th>Canal</th>
-                <th>Score</th>
                 <th>Statut</th>
               </tr>
             </thead>
@@ -248,7 +246,6 @@ export function CandidatDetailPage() {
                   <td>{formatDate(e.date_envoi)}</td>
                   <td>{e.entreprise_nom}</td>
                   <td>{LIBELLES_CANAL[e.canal]}</td>
-                  <td>{e.score !== null ? <ScoreBadge score={e.score} /> : '—'}</td>
                   <td>
                     <StatutBadge statut={e.statut} />
                   </td>

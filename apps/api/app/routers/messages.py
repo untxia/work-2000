@@ -71,7 +71,6 @@ class SuggestionOut(BaseModel):
     type: TypeDestinataire
     id: int
     nom: str
-    points: int
     raisons: list[str]
     contactable: bool
 
@@ -300,7 +299,6 @@ def suggerer(
             type="interimaire",
             id=c.interimaire.id_interimaire,
             nom=f"{c.interimaire.prenom} {c.interimaire.nom}",
-            points=c.points,
             raisons=c.raisons,
             contactable=c.interimaire.consentement_contact,
         )

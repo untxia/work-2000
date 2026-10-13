@@ -88,7 +88,6 @@ export interface Suggestion {
   type: TypeDestinataire
   id: number
   nom: string
-  points: number
   raisons: string[]
   contactable: boolean
 }

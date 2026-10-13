@@ -9,7 +9,7 @@ const mission = {
 }
 
 const suggestion = (id: number, nom: string, surcharge: Partial<Suggestion> = {}): Suggestion => ({
-  type: 'interimaire', id, nom, points: 80, raisons: ['habite Pau comme la mission (+40)'], contactable: true,
+  type: 'interimaire', id, nom, raisons: ['habite Pau comme la mission'], contactable: true,
   ...surcharge,
 })
 

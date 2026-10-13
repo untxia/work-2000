@@ -5,7 +5,6 @@ import { creerEnvoi } from '../../api/envois'
 import type { Canal, CandidatClasse, Perimetre } from '../../api/types'
 import { ErrorBanner } from '../../components/ErrorBanner'
 import { Modal } from '../../components/Modal'
-import { ScoreBadge } from '../../components/ScoreBadge'
 import { useAsync } from '../../hooks/useAsync'
 import { CANAUX, LIBELLES_CANAL } from '../../lib/libelles'
 
@@ -24,7 +23,7 @@ interface Verification {
 
 /**
  * Envoi d'un profil à une entreprise. Les vérifications affichées sont celles que l'on peut faire
- * à l'avance ; le doublon et le seuil de score sont contrôlés par l'API à l'envoi, et sa réponse
+ * à l'avance ; le doublon et le seuil de correspondance sont contrôlés par l'API à l'envoi, et sa réponse
  * est affichée telle quelle.
  */
 export function EnvoyerProfilDialog({ candidat, perimetre, onFermer, onEnvoye }: Props) {
@@ -88,8 +87,7 @@ export function EnvoyerProfilDialog({ candidat, perimetre, onFermer, onEnvoye }:
       <p>
         <b>
           {candidat.prenom} {candidat.nom}
-        </b>{' '}
-        · <ScoreBadge score={candidat.score} />
+        </b>
         <br />
         <span className="small muted">
           Périmètre : {perimetre.metier ?? 'Sans métier'} — {perimetre.localisation}
@@ -132,7 +130,7 @@ export function EnvoyerProfilDialog({ candidat, perimetre, onFermer, onEnvoye }:
             <span className={v.ok ? undefined : 'ko'}>{v.libelle}</span>
           </li>
         ))}
-        <li className="muted">Profil déjà envoyé, score au-dessus du seuil : contrôlés à l'envoi.</li>
+        <li className="muted">Profil déjà envoyé, correspondance suffisante : contrôlés à l'envoi.</li>
       </ul>
       {bloque && (
         <div className="alerte" role="alert">
