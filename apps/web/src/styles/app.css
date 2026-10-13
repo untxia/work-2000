@@ -307,3 +307,7 @@ table.planning-mois { width: auto; min-width: 100%; font-size: var(--w2k-text-sm
 .reglages { padding: var(--w2k-space-1); }
 @media (max-width: 1250px) { .horloge { display: none; } }
 @media (max-width: 767px) { .indicateur-texte .indicateur-libelle { display: none; } .indicateur { padding: var(--w2k-space-1) var(--w2k-space-3) var(--w2k-space-1) var(--w2k-space-1); } }
+
+/* Logo en volume dans l'en-tête : carré, sans marge, sans fond */
+.logo-3d.compact { width: auto; margin: 0; flex: none; }
+.logo-3d.compact .toile-logo { display: block; }

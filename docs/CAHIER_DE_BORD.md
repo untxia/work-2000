@@ -32,6 +32,29 @@ Journal de ce qui est fait, décidé et reste à faire. **Règle de tenue :** à
 
 ---
 
+## 2026-10-13 — Logo de l'en-tête en volume, qui tourne à 360°
+
+**Demande** : le logo à côté du nom dans l'en-tête doit être le logo **en volume**, et tourner à 360° sur lui-même
+en continu quand le logiciel est ouvert, comme la version 3D des paramètres.
+
+**Fait**
+- Le logo de l'en-tête est maintenant le **logo 3D** (pièces extrudées, étincelle et anneau) : il **tourne sur lui-même
+  en continu, un tour complet en 7 secondes**, à vitesse constante. Il est éclairé aussi de dos pour rester lisible
+  pendant la rotation.
+- Le logo plat s'affiche le temps que la 3D se charge, ou si l'appareil n'a pas de WebGL ; avec les animations
+  réduites, le logo reste fixe, légèrement tourné.
+- La version des paramètres (oscillation et suivi du pointeur, bouton VR) est inchangée.
+- 165 tests web (2 nouveaux).
+
+**Limites**
+- Un petit rendu 3D tourne en permanence : légère consommation de batterie sur téléphone ; couper les animations
+  dans Paramètres le fige.
+- Vérifié par captures à plusieurs instants (le logo change d'orientation) ; pas mesuré sur un vrai téléphone.
+
+**Commits** : ce lot.
+
+---
+
 ## 2026-10-13 — En-tête plus grand avec heure, icônes 3D colorées, image de fond
 
 **Demande**

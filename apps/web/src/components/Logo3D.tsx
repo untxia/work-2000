@@ -45,7 +45,20 @@ function webglDisponible(): boolean {
  * Sur un casque compatible WebXR, un bouton « Entrer en VR » pose le logo devant soi.
  * Sans WebGL, ou si l'utilisateur demande moins d'animations, on retombe sur le logo plat ou une pose fixe.
  */
-export function Logo3D({ hauteur = 220 }: { hauteur?: number }) {
+interface Props {
+  hauteur?: number
+  /** Largeur fixe en pixels ; absente, le logo prend la largeur de son conteneur. */
+  largeur?: number
+  /** `tour` : rotation continue à 360° sur lui-même (en-tête) ; sinon il oscille et suit le pointeur. */
+  rotation?: 'oscillation' | 'tour'
+  /** Bouton « Entrer en VR » quand un casque est détecté (désactivé dans l'en-tête). */
+  vr?: boolean
+}
+
+/** Un tour complet en 7 secondes. */
+const SECONDES_PAR_TOUR = 7
+
+export function Logo3D({ hauteur = 220, largeur: largeurFixe, rotation = 'oscillation', vr = true }: Props) {
   const zone = useRef<HTMLDivElement>(null)
   const [sansWebGL] = useState(() => !webglDisponible())
 
@@ -63,7 +76,8 @@ export function Logo3D({ hauteur = 220 }: { hauteur?: number }) {
 
     const scene = new Scene()
     const camera = new PerspectiveCamera(35, 1, 0.1, 50)
-    camera.position.set(0, 0, 7.2)
+    // plus près quand le logo occupe un petit carré (en-tête) : il remplit sa case
+    camera.position.set(0, 0, largeurFixe ? 5.3 : 7.2)
 
     rendu.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2))
     rendu.domElement.className = 'toile-logo'
@@ -73,6 +87,9 @@ export function Logo3D({ hauteur = 220 }: { hauteur?: number }) {
     const lumiere = new DirectionalLight(0xffffff, 2)
     lumiere.position.set(-3, 4, 6)
     scene.add(lumiere)
+    const contreJour = new DirectionalLight(0xffffff, 1.4)
+    contreJour.position.set(3, 2, -6)
+    scene.add(contreJour)
     const lueur = new PointLight(0x19e0ff, 25, 12)
     lueur.position.set(3, -2, 3)
     scene.add(lueur)
@@ -128,7 +145,7 @@ export function Logo3D({ hauteur = 220 }: { hauteur?: number }) {
 
     // Taille et pointeur
     function dimensionner() {
-      const largeur = conteneur!.clientWidth || 320
+      const largeur = largeurFixe ?? (conteneur!.clientWidth || 320)
       rendu.setSize(largeur, hauteur)
       camera.aspect = largeur / hauteur
       camera.updateProjectionMatrix()
@@ -142,10 +159,11 @@ export function Logo3D({ hauteur = 220 }: { hauteur?: number }) {
       pointeur.x = (e.clientX / window.innerWidth) * 2 - 1
       pointeur.y = (e.clientY / window.innerHeight) * 2 - 1
     }
-    if (!reduit) window.addEventListener('pointermove', surPointeur)
+    const tour = rotation === 'tour'
+    if (!reduit && !tour) window.addEventListener('pointermove', surPointeur)
 
     // Réalité virtuelle : le logo se pose à 1,5 m devant, à hauteur d'yeux
-    rendu.xr.enabled = true
+    rendu.xr.enabled = vr
     const surDebutVR = () => {
       logo.position.set(0, 1.4, -1.5)
       logo.scale.setScalar(0.45)
@@ -160,7 +178,7 @@ export function Logo3D({ hauteur = 220 }: { hauteur?: number }) {
     let boutonVR: HTMLElement | null = null
     const xr = (navigator as Navigator & { xr?: { isSessionSupported(mode: string): Promise<boolean> } }).xr
     let actif = true
-    xr?.isSessionSupported('immersive-vr').then(
+    if (vr) xr?.isSessionSupported('immersive-vr').then(
       (ok) => {
         if (!ok || !actif) return
         boutonVR = VRButton.createButton(rendu)
@@ -177,9 +195,15 @@ export function Logo3D({ hauteur = 220 }: { hauteur?: number }) {
     rendu.setAnimationLoop((maintenant) => {
       if (!reduit) {
         const t = (maintenant - debut) / 1000
-        const cible = Math.sin(t * 0.55) * 0.6 + pointeur.x * 0.5
-        logo.rotation.y += (cible - logo.rotation.y) * 0.06
-        logo.rotation.x += (pointeur.y * 0.25 - logo.rotation.x) * 0.06
+        if (tour) {
+          // rotation continue, à vitesse constante, sur lui-même
+          logo.rotation.y = (t / SECONDES_PAR_TOUR) * Math.PI * 2
+          logo.rotation.x = 0.12
+        } else {
+          const cible = Math.sin(t * 0.55) * 0.6 + pointeur.x * 0.5
+          logo.rotation.y += (cible - logo.rotation.y) * 0.06
+          logo.rotation.x += (pointeur.y * 0.25 - logo.rotation.x) * 0.06
+        }
         if (!rendu.xr.isPresenting) logo.position.y = Math.sin(t * 1.1) * 0.08
         orbite.rotation.z = t * 1.8
         pieces.children.forEach((enfant, i) => {
@@ -206,20 +230,20 @@ export function Logo3D({ hauteur = 220 }: { hauteur?: number }) {
       rendu.dispose()
       rendu.domElement.remove()
     }
-  }, [hauteur, sansWebGL])
+  }, [hauteur, largeurFixe, rotation, vr, sansWebGL])
 
   if (sansWebGL) {
     return (
-      <div className="logo-3d logo-plat" style={{ height: hauteur }}>
-        <LogoVyra taille={Math.round(hauteur * 0.6)} titre="Vyra" />
+      <div className={largeurFixe ? 'logo-3d logo-plat compact' : 'logo-3d logo-plat'} style={{ height: hauteur, width: largeurFixe }}>
+        <LogoVyra taille={largeurFixe ? Math.min(hauteur, largeurFixe) : Math.round(hauteur * 0.6)} titre="Vyra" />
       </div>
     )
   }
   return (
     <div
       ref={zone}
-      className="logo-3d"
-      style={{ height: hauteur }}
+      className={largeurFixe ? 'logo-3d compact' : 'logo-3d'}
+      style={{ height: hauteur, width: largeurFixe }}
       role="img"
       aria-label="Logo Vyra en trois dimensions, animé"
     />
