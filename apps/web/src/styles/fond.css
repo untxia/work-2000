@@ -4,9 +4,18 @@
  * Chargé en dernier : il surcharge l'habillage de l'en-tête (vyra.css, relief.css).
  */
 
-:root { --flou-fond: 14px; --fond-opacite: 0.34; }
-:root[data-theme="dark"] { --fond-opacite: 0.55; }
-@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) { --fond-opacite: 0.55; } }
+/* Visibilité de l'image derrière le contenu : discrète par défaut, réglable dans Paramètres */
+:root { --flou-fond: 14px; --fond-opacite: 0.15; }
+:root[data-fond-intensite="moyenne"] { --fond-opacite: 0.34; }
+:root[data-fond-intensite="marquee"] { --fond-opacite: 0.52; }
+:root[data-theme="dark"] { --fond-opacite: 0.24; }
+:root[data-theme="dark"][data-fond-intensite="moyenne"] { --fond-opacite: 0.55; }
+:root[data-theme="dark"][data-fond-intensite="marquee"] { --fond-opacite: 0.75; }
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) { --fond-opacite: 0.24; }
+  :root:not([data-theme="light"])[data-fond-intensite="moyenne"] { --fond-opacite: 0.55; }
+  :root:not([data-theme="light"])[data-fond-intensite="marquee"] { --fond-opacite: 0.75; }
+}
 :root[data-flou="leger"] { --flou-fond: 6px; }
 :root[data-flou="fort"] { --flou-fond: 26px; }
 

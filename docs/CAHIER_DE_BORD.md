@@ -32,6 +32,20 @@ Journal de ce qui est fait, décidé et reste à faire. **Règle de tenue :** à
 
 ---
 
+## 2026-10-13 — Image de fond plus discrète
+
+**Demande** : montrer un peu moins la photo sur le fond.
+
+**Fait**
+- L'image derrière le contenu est **beaucoup plus discrète par défaut** (environ deux fois moins visible).
+- Nouveau réglage **Paramètres › Image de fond › Visibilité** : discrète (défaut), moyenne (l'ancien rendu) ou
+  marquée. L'en-tête garde toujours l'image nette.
+- 166 tests web.
+
+**Commits** : ce lot.
+
+---
+
 ## 2026-10-13 — Logo de l'en-tête en volume, qui tourne à 360°
 
 **Demande** : le logo à côté du nom dans l'en-tête doit être le logo **en volume**, et tourner à 360° sur lui-même

@@ -13,6 +13,8 @@ export const PREFERENCES = {
   contraste: { cle: 'work2000.contraste', valeurs: ['normal', 'eleve'], defaut: 'normal', attribut: 'data-contraste' },
   /** Mouvement : « reduit » coupe animations, transitions et inclinaison, quel que soit le système. */
   mouvement: { cle: 'work2000.mouvement', valeurs: ['systeme', 'reduit'], defaut: 'systeme', attribut: 'data-mouvement' },
+  /** Visibilité de l'image de fond derrière le contenu : discrète par défaut (l'en-tête garde l'image nette). */
+  intensiteFond: { cle: 'work2000.fond.intensite', valeurs: ['discrete', 'moyenne', 'marquee'], defaut: 'discrete', attribut: 'data-fond-intensite' },
   /** Flou de l'image de fond derrière le contenu (l'en-tête reste net). */
   flou: { cle: 'work2000.flou', valeurs: ['leger', 'moyen', 'fort'], defaut: 'moyen', attribut: 'data-flou' },
   /** Aperçu agrandi d'une fiche quand on passe dessus (intérimaires, candidats, entreprises). */

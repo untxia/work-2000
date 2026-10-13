@@ -74,6 +74,7 @@ export function ParametresPage() {
   const [apercu, setApercu] = useState(() => lirePreference('apercu'))
   const [fond, setFond] = useState<ModeFond>(lireModeFond)
   const [flou, setFlou] = useState(() => lirePreference('flou'))
+  const [intensite, setIntensite] = useState(() => lirePreference('intensiteFond'))
   const [erreurPhoto, setErreurPhoto] = useState<string>()
   const champPhoto = useRef<HTMLInputElement>(null)
 
@@ -189,6 +190,18 @@ export function ParametresPage() {
             Supprimer ma photo
           </button>
         )}
+        <Groupe<ValeurPreference<'intensiteFond'>>
+          nom="intensite-fond"
+          titre="Visibilité de l'image derrière le contenu"
+          aide="L'en-tête garde toujours l'image nette."
+          valeur={intensite}
+          onChange={preference('intensiteFond', setIntensite)}
+          choix={[
+            { valeur: 'discrete', libelle: 'Discrète' },
+            { valeur: 'moyenne', libelle: 'Moyenne' },
+            { valeur: 'marquee', libelle: 'Marquée' },
+          ]}
+        />
         <Groupe<ValeurPreference<'flou'>>
           nom="flou"
           titre="Flou derrière le contenu"

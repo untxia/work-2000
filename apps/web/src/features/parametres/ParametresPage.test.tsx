@@ -6,7 +6,7 @@ import { ParametresPage } from './ParametresPage'
 describe('ParametresPage', () => {
   beforeEach(() => {
     localStorage.clear()
-    for (const a of ['data-theme', 'data-relief', 'data-taille', 'data-contraste', 'data-mouvement', 'data-espacement', 'data-apercu', 'data-fond', 'data-flou']) {
+    for (const a of ['data-theme', 'data-relief', 'data-taille', 'data-contraste', 'data-mouvement', 'data-espacement', 'data-apercu', 'data-fond', 'data-flou', 'data-fond-intensite']) {
       document.documentElement.removeAttribute(a)
     }
   })
@@ -99,5 +99,13 @@ describe('ParametresPage', () => {
     fireEvent.change(champ, { target: { files: [fichier] } })
     expect(await screen.findByRole('alert')).toBeTruthy()
     expect(screen.getByRole('alert').textContent).toMatch(/n'est pas une image/)
+  })
+
+  it('règle la visibilité de l’image derrière le contenu', () => {
+    afficher()
+    fireEvent.click(screen.getByLabelText('Marquée'))
+    expect(racine.getAttribute('data-fond-intensite')).toBe('marquee')
+    fireEvent.click(screen.getByLabelText('Discrète'))
+    expect(racine.hasAttribute('data-fond-intensite')).toBe(false) // discrète = valeur par défaut
   })
 })
