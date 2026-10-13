@@ -32,6 +32,27 @@ Journal de ce qui est fait, décidé et reste à faire. **Règle de tenue :** à
 
 ---
 
+## 2026-10-13 — Suppression : double validation
+
+**Demande** : pour supprimer un intérimaire (par exemple sans travail depuis deux ans), une fenêtre de confirmation
+doit demander si l'on veut vraiment supprimer.
+
+**Fait**
+- **Double validation** : « Supprimer… » ouvre une fenêtre qui rappelle les conséquences (et le dernier contact),
+  puis le bouton rouge reste bloqué tant que la case « Je confirme la suppression définitive… » n'est pas cochée.
+  Appliqué aux intérimaires, aux candidats et à la suppression groupée de l'écran Conformité.
+- **Garde-fou serveur** : un intérimaire qui a une mission validée en cours ou à venir ne peut pas être supprimé
+  (409 avec la raison) ; il faut d'abord annuler sa mission (Absence). Le planning passé ne bloque pas.
+- 155 tests API (2 nouveaux) et 87 tests web (2 nouveaux).
+
+**Limites**
+- La suppression reste une anonymisation (le planning passé et l'historique d'envois sont conservés sans identité).
+- Pas de suppression depuis la liste : elle se fait sur la fiche, ou par lot dans Conformité.
+
+**Commits** : ce lot.
+
+---
+
 ## 2026-10-13 — Envoi simplifié à plusieurs personnes ; planning en page d'accueil
 
 **Demande**

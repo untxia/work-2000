@@ -201,8 +201,21 @@ def modifier_interimaire(id_interimaire: int, body: InterimaireUpdate, db: Sessi
 
 @router.delete("/{id_interimaire}", status_code=204)
 def supprimer_interimaire(id_interimaire: int, db: Session = Depends(get_db)):
-    """Suppression logique + anonymisation ; le planning passé reste, sans identité."""
-    anonymiser_interimaire(trouver(db, id_interimaire))
+    """Suppression logique + anonymisation ; le planning passé reste, sans identité.
+
+    Refusée tant que la personne a une mission validée en cours ou à venir : l'annuler d'abord
+    (Absence sur la mission), sinon le planning perdrait son intérimaire en cours de route.
+    """
+    i = trouver(db, id_interimaire)
+    maintenant = datetime.now()
+    a_venir = [a for a in i.affectations if a.statut == "valide" and a.fin >= maintenant]
+    if a_venir:
+        raise HTTPException(
+            status_code=409,
+            detail=f"{i.prenom} {i.nom} a {len(a_venir)} mission(s) validée(s) en cours ou à venir : "
+            "annulez-les d'abord (Absence sur la mission)",
+        )
+    anonymiser_interimaire(i)
     db.commit()
 
 

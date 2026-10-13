@@ -274,7 +274,8 @@ export function CandidatDetailPage() {
         <ConfirmDialog
           titre="Supprimer le candidat"
           message="Son nom, son email et son téléphone seront anonymisés. L'historique des envois est conservé, sans identité. Cette action est définitive."
-          libelleConfirmer="Supprimer"
+          confirmation="Je confirme la suppression définitive de ce candidat"
+          libelleConfirmer="Supprimer définitivement"
           onConfirmer={() =>
             agir(
               () => supprimerCandidat(id),

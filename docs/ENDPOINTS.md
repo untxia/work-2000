@@ -161,7 +161,7 @@ RIB et numéro de sécurité sociale sont **chiffrés en base** et **jamais renv
 | POST | `/interimaires/` | Crée un intérimaire | 201 | 404 (candidat), 409 (email ou candidat déjà lié), 422 (RIB ou numéro invalide), 503 |
 | GET | `/interimaires/{id}` | Fiche (valeurs sensibles masquées) | 200 | 404 |
 | PATCH | `/interimaires/{id}` | Modifie les champs fournis | 200 | 404, 422, 503 |
-| DELETE | `/interimaires/{id}` | **Suppression logique** : anonymise identité, contact, RIB, numéro de sécu et efface les pièces | 204 | 404 |
+| DELETE | `/interimaires/{id}` | **Suppression logique** : anonymise identité, contact, RIB, numéro de sécu et efface les pièces ; refusée si une mission validée est en cours ou à venir | 204 | 404, 409 |
 | GET | `/interimaires/{id}/documents` | Pièces reçues | 200 | 404 |
 | POST | `/interimaires/{id}/documents` | Enregistre une pièce reçue (métadonnées, pas le fichier) | 201 | 404, 422 |
 | DELETE | `/interimaires/{id}/documents/{id_document}` | Retire une pièce | 204 | 404 |

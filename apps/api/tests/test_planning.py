@@ -257,3 +257,28 @@ def test_modifier_le_metier_sans_toucher_au_planning(client, entreprise):
     r = client.patch(f"/missions/{id_mission}", json={"metier": "Chef boucher", "localisation": "Tarbes"})
     assert r.status_code == 200
     assert (r.json()["metier"], r.json()["localisation"]) == ("Chef boucher", "Tarbes")
+
+
+# ---- suppression d'un intérimaire ---------------------------------------------------------------------
+
+
+def test_suppression_refusee_avec_une_mission_validee_a_venir(client, entreprise):
+    i = _interimaire(client, "Nadia")
+    debut = datetime.now() + timedelta(days=10)
+    id_mission = _mission(client, entreprise, debut, debut + timedelta(days=3))
+    id_aff = _valider(client, id_mission, i)
+
+    refus = client.delete(f"/interimaires/{i}")
+    assert refus.status_code == 409
+    assert "mission(s) validée(s)" in refus.json()["detail"]
+
+    # une fois la mission annulée par l'absence, la suppression est possible
+    client.post(f"/affectations/{id_aff}/signaler-absence", json={"remplacer": False})
+    assert client.delete(f"/interimaires/{i}").status_code == 204
+
+
+def test_suppression_possible_avec_seulement_des_missions_passees(client, entreprise):
+    i = _interimaire(client, "Nadia")
+    id_mission = _mission(client, entreprise, datetime(2024, 1, 8, 8), datetime(2024, 1, 12, 17))
+    _valider(client, id_mission, i)
+    assert client.delete(f"/interimaires/{i}").status_code == 204

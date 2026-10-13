@@ -168,7 +168,8 @@ export function ConformitePage() {
         <ConfirmDialog
           titre="Supprimer définitivement"
           message={`${data.a_supprimer.length} personne(s) seront anonymisées : identité, coordonnées, RIB, numéro de sécurité sociale et pièces effacés. Cette action est irréversible.`}
-          libelleConfirmer="Supprimer"
+          confirmation={`Je confirme la suppression définitive de ${data.a_supprimer.length} personne(s)`}
+          libelleConfirmer="Supprimer définitivement"
           onConfirmer={supprimer}
           onAnnuler={() => setConfirmation(false)}
         />

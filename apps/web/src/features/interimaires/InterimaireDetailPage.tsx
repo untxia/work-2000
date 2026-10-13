@@ -132,8 +132,9 @@ export function InterimaireDetailPage() {
       {suppression && (
         <ConfirmDialog
           titre="Supprimer l'intérimaire"
-          message="Son identité, ses coordonnées, son RIB, son numéro de sécurité sociale et ses pièces seront effacés. Le planning passé est conservé, sans identité. Cette action est définitive."
-          libelleConfirmer="Supprimer"
+          message={`Dernier contact : ${formatDate(i.date_dernier_contact)}. Son identité, ses coordonnées, son RIB, son numéro de sécurité sociale et ses pièces seront effacés. Le planning passé est conservé, sans identité. Cette action est définitive.`}
+          confirmation={`Je confirme la suppression définitive de ${i.prenom} ${i.nom}`}
+          libelleConfirmer="Supprimer définitivement"
           onConfirmer={supprimer}
           onAnnuler={() => setSuppression(false)}
         />

@@ -81,7 +81,12 @@ describe('ConformitePage', () => {
     // rien n'est supprimé tant que la confirmation n'est pas donnée
     expect(vi.mocked(fetch).mock.calls.some(([, i]) => i?.method === 'POST')).toBe(false)
 
-    fireEvent.click(await screen.findByRole('button', { name: 'Supprimer' }))
+    // double validation : le bouton reste bloqué tant que la case n'est pas cochée
+    const confirmer = await screen.findByRole('button', { name: 'Supprimer définitivement' })
+    expect(confirmer).toHaveProperty('disabled', true)
+    expect(vi.mocked(fetch).mock.calls.some(([, i]) => i?.method === 'POST')).toBe(false)
+    fireEvent.click(screen.getByLabelText(/Je confirme la suppression définitive de 1 personne/))
+    fireEvent.click(confirmer)
     expect(await screen.findByText(/1 personne supprimée/)).toBeTruthy()
     const appels = vi.mocked(fetch).mock.calls.map(([u, i]) => `${i?.method ?? 'GET'} ${u}`)
     expect(appels).toContain('POST /api/rgpd/purge?simuler=false')
