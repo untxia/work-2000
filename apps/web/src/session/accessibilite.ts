@@ -13,6 +13,8 @@ export const PREFERENCES = {
   contraste: { cle: 'work2000.contraste', valeurs: ['normal', 'eleve'], defaut: 'normal', attribut: 'data-contraste' },
   /** Mouvement : « reduit » coupe animations, transitions et inclinaison, quel que soit le système. */
   mouvement: { cle: 'work2000.mouvement', valeurs: ['systeme', 'reduit'], defaut: 'systeme', attribut: 'data-mouvement' },
+  /** Aperçu agrandi d'une fiche quand on passe dessus (intérimaires, candidats, entreprises). */
+  apercu: { cle: 'work2000.apercu', valeurs: ['oui', 'non'], defaut: 'oui', attribut: 'data-apercu' },
   /** Texte aéré : interligne et espacement des lignes plus généreux, pour faciliter la lecture. */
   espacement: { cle: 'work2000.espacement', valeurs: ['normal', 'large'], defaut: 'normal', attribut: 'data-espacement' },
 } as const
@@ -55,6 +57,11 @@ export function initialiserAccessibilite(): void {
   for (const nom of Object.keys(PREFERENCES) as NomPreference[]) {
     appliquerPreference(nom, lirePreference(nom))
   }
+}
+
+/** Vrai si l'aperçu au survol est autorisé (réglage « Aperçu au survol » des paramètres). */
+export function apercuAutorise(): boolean {
+  return document.documentElement.getAttribute('data-apercu') !== 'non'
 }
 
 /** Vrai si les animations doivent être coupées : demande du système ou choix dans les paramètres. */

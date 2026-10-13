@@ -3,6 +3,7 @@ import { Layout } from './components/Layout'
 import { CandidatDetailPage } from './features/candidats/CandidatDetailPage'
 import { CandidatsPage } from './features/candidats/CandidatsPage'
 import { ConformitePage } from './features/conformite/ConformitePage'
+import { EntrepriseDetailPage } from './features/entreprises/EntrepriseDetailPage'
 import { EntreprisesPage } from './features/entreprises/EntreprisesPage'
 import { EnvoisPage } from './features/envois/EnvoisPage'
 import { InterimaireDetailPage } from './features/interimaires/InterimaireDetailPage'
@@ -47,6 +48,7 @@ export function App() {
         <Route path="/candidats" element={<CandidatsPage />} />
         <Route path="/candidats/:id" element={<CandidatDetailPage />} />
         <Route path="/entreprises" element={<EntreprisesPage />} />
+        <Route path="/entreprises/:id" element={<EntrepriseDetailPage />} />
         <Route path="/perimetres" element={<PerimetresPage />} />
         <Route path="/perimetres/:id" element={<PerimetreDetailPage />} />
         <Route path="/envois" element={<EnvoisPage />} />

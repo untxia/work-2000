@@ -4,6 +4,8 @@ import type { Entreprise, EntrepriseSaisie } from './types'
 export const listerEntreprises = (liste: ParametresListe = {}) =>
   requete<Entreprise[]>('/entreprises-utilisatrices/', { params: parametresListe(liste) })
 
+export const obtenirEntreprise = (id: number) => requete<Entreprise>(`/entreprises-utilisatrices/${id}`)
+
 export const creerEntreprise = (saisie: EntrepriseSaisie) =>
   requete<Entreprise>('/entreprises-utilisatrices/', { method: 'POST', body: saisie })
 

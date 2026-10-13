@@ -32,6 +32,38 @@ Journal de ce qui est fait, décidé et reste à faire. **Règle de tenue :** à
 
 ---
 
+## 2026-10-13 — Aperçu agrandi au survol des cartes, fiche entreprise
+
+**Demande** : sur les cartes des intérimaires, candidats et entreprises, passer dessus (sans cliquer) affiche le
+détail complet de la carte en grand à l'écran ; cliquer ouvre la fiche avec tous les détails, depuis la carte
+cliquée.
+
+**Fait**
+- **Aperçu au survol** : après un court délai (0,4 s, pour ne pas clignoter en traversant une liste), le détail
+  complet s'agrandit au centre de l'écran, depuis la carte survolée, sur un fond flouté. Intérimaire : coordonnées,
+  consentement, données sensibles **masquées**, dossier (manques), missions à venir, indisponibilités. Candidat :
+  coordonnées, profil, compétences. Entreprise : coordonnées, réception des profils, missions. Se referme quand le
+  pointeur quitte la carte.
+- **Clic sur la carte** (hors lien ou bouton) : ouvre la fiche, avec la transition « la carte devient le titre ».
+- **Clavier** : mettre le focus sur le lien d'une carte montre aussi l'aperçu ; Échap le ferme.
+- **Fiche entreprise** (nouvelle) : coordonnées, missions, profils reçus, modifier, refuser ou réactiver.
+- **Réglage** « Aperçu au survol » (Paramètres, section Listes) pour le couper.
+- 132 tests web (6 nouveaux).
+
+**Décisions**
+- Pas d'aperçu au toucher : sur téléphone, toucher une carte ouvre directement la fiche.
+- L'aperçu n'affiche jamais RIB ni numéro de sécurité en clair (versions masquées de l'API).
+- Les données de l'aperçu sont gardées 30 s pour ne pas recharger à chaque survol.
+
+**Limites**
+- L'aperçu ne capte pas le pointeur (il reste sur la carte) : on ne peut donc pas cliquer dans le panneau agrandi.
+- Chaque survol déclenche 2 à 4 appels à l'API (une seule fois par fiche et par 30 s).
+- Vérifié par tests ; l'effet visuel au survol n'a pas pu être capturé en image automatiquement.
+
+**Commits** : ce lot.
+
+---
+
 ## 2026-10-13 — Envoi groupé en une seule carte, paramètres, look plus vif
 
 **Demande**

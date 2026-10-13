@@ -8,6 +8,7 @@ import { useAsync } from '../hooks/useAsync'
 import { useEtiquettesTableaux } from '../hooks/useEtiquettesTableaux'
 import { useInclinaison } from '../hooks/useInclinaison'
 import { useProfil } from '../session/Session'
+import { ApercuSurvol } from './ApercuSurvol'
 import { Marque } from './Marque'
 
 type Compteur = 'propositions' | 'messages' | 'echeances'
@@ -106,6 +107,7 @@ export function Layout() {
       <main className="contenu" ref={contenu}>
         <Outlet />
       </main>
+      <ApercuSurvol zone={() => contenu.current} />
     </div>
   )
 }

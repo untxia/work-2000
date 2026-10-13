@@ -1,50 +1,14 @@
-import { useState, type FormEvent } from 'react'
-import { creerEntreprise, listerEntreprises, modifierEntreprise, refuserProfils } from '../../api/entreprises'
+import { useState } from 'react'
+import { creerEntreprise, listerEntreprises, modifierEntreprise } from '../../api/entreprises'
 import type { Entreprise } from '../../api/types'
+import { attributsCarte } from '../apercu/carte'
 import { ChampRecherche } from '../../components/ChampRecherche'
 import { ChargerPlus } from '../../components/ChargerPlus'
 import { ErrorBanner } from '../../components/ErrorBanner'
-import { Modal } from '../../components/Modal'
 import { useListePaginee } from '../../hooks/useListePaginee'
 import { LIBELLES_CANAL } from '../../lib/libelles'
 import { EntrepriseForm } from './EntrepriseForm'
-
-function RefusDialog({ entreprise, onFermer, onRefuse }: { entreprise: Entreprise; onFermer: () => void; onRefuse: () => void }) {
-  const [motif, setMotif] = useState('')
-  const [erreur, setErreur] = useState<Error>()
-
-  async function soumettre(e: FormEvent) {
-    e.preventDefault()
-    setErreur(undefined)
-    try {
-      await refuserProfils(entreprise.id_entreprise, motif.trim() || null)
-      onRefuse()
-    } catch (e) {
-      setErreur(e as Error)
-    }
-  }
-
-  return (
-    <Modal titre={`Refuser les profils — ${entreprise.nom}`} onFermer={onFermer}>
-      <form onSubmit={soumettre}>
-        {erreur && <ErrorBanner error={erreur} />}
-        <p>Tout envoi de profil vers cette entreprise sera bloqué tant que vous ne la réactivez pas.</p>
-        <div className="champ">
-          <label htmlFor="motif-refus">Motif (facultatif)</label>
-          <input id="motif-refus" type="text" value={motif} onChange={(e) => setMotif(e.target.value)} />
-        </div>
-        <div className="modal-actions">
-          <button type="button" className="btn secondaire" onClick={onFermer}>
-            Annuler
-          </button>
-          <button type="submit" className="btn danger">
-            Refuser les profils
-          </button>
-        </div>
-      </form>
-    </Modal>
-  )
-}
+import { RefusDialog } from './RefusDialog'
 
 /** Entreprises utilisatrices : créer, modifier, refuser ou réactiver la réception de profils. */
 export function EntreprisesPage() {
@@ -106,7 +70,7 @@ export function EntreprisesPage() {
           </thead>
           <tbody>
             {entreprises.map((e) => (
-              <tr key={e.id_entreprise}>
+              <tr key={e.id_entreprise} {...attributsCarte('entreprise', e.id_entreprise)}>
                 <td>
                   <b>{e.nom}</b>
                   {e.localisation && <div className="small muted">{e.localisation}</div>}

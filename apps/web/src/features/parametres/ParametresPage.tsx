@@ -58,6 +58,7 @@ export function ParametresPage() {
   const [contraste, setContraste] = useState(() => lirePreference('contraste'))
   const [mouvement, setMouvement] = useState(() => lirePreference('mouvement'))
   const [espacement, setEspacement] = useState(() => lirePreference('espacement'))
+  const [apercu, setApercu] = useState(() => lirePreference('apercu'))
 
   function preference<N extends NomPreference>(
     nom: N,
@@ -104,6 +105,21 @@ export function ParametresPage() {
             choisirRelief(v === 'oui')
             setRelief(v === 'oui')
           }}
+          choix={[
+            { valeur: 'oui', libelle: 'Activé' },
+            { valeur: 'non', libelle: 'Désactivé' },
+          ]}
+        />
+      </section>
+
+      <section className="card" aria-labelledby="titre-listes">
+        <h2 id="titre-listes">Listes</h2>
+        <Groupe<ValeurPreference<'apercu'>>
+          nom="apercu"
+          titre="Aperçu au survol"
+          aide="Passer sur la carte d'un intérimaire, d'un candidat ou d'une entreprise en montre le détail en grand. Cliquer ouvre la fiche complète."
+          valeur={apercu}
+          onChange={preference('apercu', setApercu)}
           choix={[
             { valeur: 'oui', libelle: 'Activé' },
             { valeur: 'non', libelle: 'Désactivé' },

@@ -3,6 +3,7 @@ import { useNavigate } from 'react-router-dom'
 import { Lien } from '../../components/Lien'
 import { creerCandidat, listerCandidats } from '../../api/candidats'
 import type { CandidatSaisie } from '../../api/types'
+import { attributsCarte } from '../apercu/carte'
 import { ChampRecherche } from '../../components/ChampRecherche'
 import { ChargerPlus } from '../../components/ChargerPlus'
 import { ErrorBanner } from '../../components/ErrorBanner'
@@ -55,7 +56,7 @@ export function CandidatsPage() {
           </thead>
           <tbody>
             {candidats.map((c) => (
-              <tr key={c.id_candidat}>
+              <tr key={c.id_candidat} {...attributsCarte('candidat', c.id_candidat)}>
                 <td>
                   <Lien to={`/candidats/${c.id_candidat}`}>
                     {c.prenom} {c.nom}

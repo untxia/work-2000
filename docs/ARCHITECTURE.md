@@ -98,6 +98,7 @@ src/
 | Calendrier et indisponibilités | `routers/planning.py` |
 | Envoi groupé (lot : texte partagé, validation en une fois) | `services/messagerie.py` (`creer_lot`, `modifier_lot`, `rendre_pour`), `routers/messages.py` ; interface : `features/messages/CarteLot.tsx` |
 | Paramètres : thème, relief, accessibilité (taille, contraste, animations, espacement) | `features/parametres/ParametresPage.tsx`, `session/accessibilite.ts` (liste des préférences), `styles/accessibilite.css` |
+| Aperçu agrandi au survol d'une carte, clic pour ouvrir la fiche | `components/ApercuSurvol.tsx` (écouteur), `features/apercu/` (chargeurs par type, panneau, attributs `data-apercu` à poser sur la ligne) |
 | Palette Vyra (couleurs plus vives, surcharge de la charte) | `styles/vyra.css` |
 | Envoi à plusieurs (aperçu, suggestions de l'agent, envoi immédiat) | `routers/messages.py` (`preparer_messages`, `apercu`, `suggerer`), `services/agent.py` (`suggerer_destinataires`, `valeurs_mission`) ; interface : `features/messages/NouveauMessageDialog.tsx` |
 | Échéances de la DPAE et des contrats, délais, validation | `services/obligations.py` (délais regroupés en tête de fichier) |

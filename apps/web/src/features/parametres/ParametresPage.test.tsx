@@ -5,7 +5,7 @@ import { ParametresPage } from './ParametresPage'
 describe('ParametresPage', () => {
   beforeEach(() => {
     localStorage.clear()
-    for (const a of ['data-theme', 'data-relief', 'data-taille', 'data-contraste', 'data-mouvement', 'data-espacement']) {
+    for (const a of ['data-theme', 'data-relief', 'data-taille', 'data-contraste', 'data-mouvement', 'data-espacement', 'data-apercu']) {
       document.documentElement.removeAttribute(a)
     }
   })
@@ -24,10 +24,17 @@ describe('ParametresPage', () => {
 
   it('active et coupe le relief', () => {
     render(<ParametresPage />)
-    fireEvent.click(screen.getByLabelText('Désactivé'))
+    // « Activé » / « Désactivé » existent aussi pour l'aperçu au survol : le relief est le premier groupe
+    fireEvent.click(screen.getAllByLabelText('Désactivé')[0])
     expect(racine.hasAttribute('data-relief')).toBe(false)
-    fireEvent.click(screen.getByLabelText('Activé'))
+    fireEvent.click(screen.getAllByLabelText('Activé')[0])
     expect(racine.getAttribute('data-relief')).toBe('on')
+  })
+
+  it('coupe l’aperçu au survol', () => {
+    render(<ParametresPage />)
+    fireEvent.click(screen.getAllByLabelText('Désactivé')[1])
+    expect(racine.getAttribute('data-apercu')).toBe('non')
   })
 
   it('applique les préférences d\'accessibilité', () => {
