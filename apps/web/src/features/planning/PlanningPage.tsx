@@ -7,6 +7,7 @@ import { ajouterJours, ajouterMois, debutDuMois, lundiDe, versIsoLocal } from '.
 import { CalendrierMois } from './CalendrierMois'
 import { GrilleMois } from './GrilleMois'
 import { GrilleSemaine } from './GrilleSemaine'
+import { LegendePlanning } from './LegendePlanning'
 import { personnesDuCalendrier } from './personnes'
 
 // La 3D (Three.js) n'est chargée que si on l'affiche : la grille s'ouvre sans ce poids.
@@ -164,6 +165,8 @@ export function PlanningPage() {
           </>
         )}
       </p>
+
+      {data && personnes.length > 0 && <LegendePlanning calendrier={data} />}
 
       {error && <ErrorBanner error={error} />}
       {loading && !data && <p className="muted">Chargement…</p>}

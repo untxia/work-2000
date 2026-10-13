@@ -1,7 +1,8 @@
 import type { Calendrier } from '../../api/types'
-import { Avatar } from '../../components/Avatar'
+import { Avatar, couleurPersonne } from '../../components/Avatar'
 import { Lien } from '../../components/Lien'
 import { ajouterJours, couvreJour, joursDuMois, lundiDe, memeJour } from '../../lib/calendrier'
+import { styleCouleur } from '../../lib/couleurs'
 import { LIBELLES_STATUT_AFFECTATION } from '../../lib/libelles'
 
 /** Nombre de personnes ou de créneaux écrits dans une case ; les suivants sont résumés (« + 2 autres »). */
@@ -88,7 +89,11 @@ export function CalendrierMois({ calendrier, debut }: { calendrier: Calendrier; 
                         </span>
                       </li>
                     ) : (
-                      <li key={l.cle} className={`ligne-cal ${l.type}`}>
+                      <li
+                        key={l.cle}
+                        className={`ligne-cal ${l.type}`}
+                        style={{ ...styleCouleur(l.c.id_entreprise), ['--personne' as string]: couleurPersonne(l.c.interimaire_nom) }}
+                      >
                         <Avatar nom={l.c.interimaire_nom} taille={20} />
                         <Lien
                           to={`/missions/${l.c.id_mission}`}
@@ -96,7 +101,9 @@ export function CalendrierMois({ calendrier, debut }: { calendrier: Calendrier; 
                         >
                           <span className="texte">
                             <b>{prenom(l.c.interimaire_nom)}</b>
-                            <span className="muted">{l.c.metier}</span>
+                            <span className="muted">
+                              {l.c.metier} · {l.c.entreprise}
+                            </span>
                           </span>
                         </Lien>
                         <span className="etat" aria-hidden="true">

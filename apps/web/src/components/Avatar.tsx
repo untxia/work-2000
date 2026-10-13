@@ -23,6 +23,11 @@ function indice(nom: string): number {
   return somme % DEGRADES.length
 }
 
+/** Couleur principale d'une personne (la même que sa pastille), pour un liseré ou un fond. */
+export function couleurPersonne(nom: string): string {
+  return DEGRADES[indice(nom)][0]
+}
+
 /** Pastille ronde d'une personne : initiales sur un dégradé. Décorative (le nom est écrit à côté). */
 export function Avatar({ nom, taille = 32 }: { nom: string; taille?: number }) {
   const [de, a] = DEGRADES[indice(nom)]

@@ -32,6 +32,34 @@ Journal de ce qui est fait, décidé et reste à faire. **Règle de tenue :** à
 
 ---
 
+## 2026-10-13 — Couleurs du planning : une par entreprise, une par personne
+
+**Demande** : une couleur pour chaque case du planning, par rapport aux personnes et aux sociétés, différente à
+chaque fois.
+
+**Fait**
+- **Une couleur par entreprise**, stable (calculée sur son identifiant, l'« angle d'or » sépare bien les teintes de
+  deux entreprises voisines) : elle teinte les créneaux de la semaine, les cases du calendrier du mois, les cases de la
+  vue par personne et les blocs de la 3D.
+- **Une couleur par personne** : la pastille d'initiales et le liseré gauche de chaque ligne du calendrier.
+- **Légende** sous les boutons du planning : une pastille par entreprise présente et la signification des états.
+- **L'état reste lisible sans la couleur** : validé = trait plein et ✔, proposé = pointillé et ○ (plus clair en 3D),
+  indisponible = hachuré et ⛔.
+- L'API du calendrier renvoie `id_entreprise` pour chaque créneau. 175 tests web, 170 tests API.
+
+**Décisions**
+- La première couleur d'entreprise n'est pas verte : le vert reste celui de « validé » (coche).
+- Le métier et l'entreprise sont écrits sous le prénom dans les cases du mois.
+
+**Limites**
+- Au-delà d'une douzaine d'entreprises sur une même période, deux couleurs peuvent se ressembler : la légende et
+  l'infobulle donnent le nom.
+- La couleur d'une entreprise ne se choisit pas encore à la main.
+
+**Commits** : ce lot.
+
+---
+
 ## 2026-10-13 — Planning du mois : calendrier en grand, pleine largeur
 
 **Demande** : le tableau du mois pourrait être plus sympa, montrer plus de choses, avec de plus grandes cases,

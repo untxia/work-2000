@@ -212,11 +212,19 @@ export function Planning3D({ calendrier, debut, onOuvrirMission, onIndisponible 
     instances.instanceMatrix.needsUpdate = true
 
     const couleurs = new Map<Role, Color>()
+    /** Couleur d'un bloc : celle de son entreprise (éclaircie s'il est seulement proposé), grise pour une indisponibilité. */
+    function couleurBloc(b: Bloc3D): Color {
+      if (b.couleur) {
+        const c = new Color(b.couleur)
+        return b.statut === 'propose' ? c.offsetHSL(0, -0.2, 0.18) : c
+      }
+      return couleurs.get(role(b))!
+    }
     function colorier() {
       for (const nom of Object.keys(COULEURS) as Role[]) couleurs.set(nom, couleur(nom))
       ;(sol.material as MeshStandardMaterial).color = couleurs.get('sol')!
       matTrait.color = couleurs.get('trait')!
-      blocs.forEach((b, i) => instances.setColorAt(i, couleurs.get(role(b))!))
+      blocs.forEach((b, i) => instances.setColorAt(i, couleurBloc(b)))
       if (instances.instanceColor) instances.instanceColor.needsUpdate = true
       demander()
     }
@@ -237,8 +245,8 @@ export function Planning3D({ calendrier, debut, onOuvrirMission, onIndisponible 
     }
     function surligner(i: number, e?: PointerEvent) {
       if (i !== survole) {
-        if (survole >= 0) instances.setColorAt(survole, couleurs.get(role(blocs[survole]))!)
-        if (i >= 0) instances.setColorAt(i, eclairci.copy(couleurs.get(role(blocs[i]))!).offsetHSL(0, 0, 0.12))
+        if (survole >= 0) instances.setColorAt(survole, couleurBloc(blocs[survole]))
+        if (i >= 0) instances.setColorAt(i, eclairci.copy(couleurBloc(blocs[i])).offsetHSL(0, 0, 0.12))
         if (instances.instanceColor) instances.instanceColor.needsUpdate = true
         survole = i
         demander()
@@ -385,10 +393,7 @@ export function Planning3D({ calendrier, debut, onOuvrirMission, onIndisponible 
         <div ref={info} className="bulle-3d" role="status" hidden />
       </div>
       <p className="small muted">
-        Glissez pour tourner, molette ou pincement pour zoomer, cliquez un bloc pour ouvrir la mission.{' '}
-        <span className="legende-3d">
-          <i className="valide" /> Validée <i className="propose" /> Proposée <i className="indisponible" /> Indisponible
-        </span>
+        Glissez pour tourner, molette ou pincement pour zoomer, cliquez un bloc pour ouvrir la mission. Une couleur par entreprise ; plus clair = proposé ; gris = indisponible.
       </p>
     </div>
   )

@@ -9,12 +9,12 @@ const calendrier: Calendrier = {
   au: '2026-11-09T00:00:00',
   creneaux: [
     {
-      id_affectation: 1, id_mission: 7, id_interimaire: 10, interimaire_nom: 'Nadia Benali', entreprise: 'Boucherie Lafont',
+      id_affectation: 1, id_mission: 7, id_interimaire: 10, interimaire_nom: 'Nadia Benali', id_entreprise: 1, entreprise: 'Boucherie Lafont',
       metier: 'Boucher', localisation: 'Pau', debut: '2026-11-03T08:00:00', fin: '2026-11-04T17:00:00',
       statut: 'valide', origine: 'agent',
     },
     {
-      id_affectation: 2, id_mission: 8, id_interimaire: 11, interimaire_nom: 'Hugo Perret', entreprise: 'Garage Moulin',
+      id_affectation: 2, id_mission: 8, id_interimaire: 11, interimaire_nom: 'Hugo Perret', id_entreprise: 2, entreprise: 'Garage Moulin',
       metier: 'Mécanicien', localisation: 'Tarbes', debut: '2026-11-05T08:00:00', fin: '2026-11-05T17:00:00',
       statut: 'propose', origine: 'manuel',
     },
@@ -107,7 +107,7 @@ describe('PlanningPage', () => {
     // le 3 novembre : Nadia est validée sur « Boucher » ; la case annonce ses totaux dans son nom accessible
     const case3 = await screen.findByRole('region', { name: /mardi 3 novembre : 1 validé\(s\), 0 proposé\(s\), 0 indisponible\(s\)/ })
     expect(within(case3).getByRole('link', { name: /Nadia/ }).getAttribute('href')).toBe('/missions/7')
-    expect(within(case3).getByText('Boucher')).toBeTruthy()
+    expect(within(case3).getByText(/Boucher · Boucherie Lafont/)).toBeTruthy()
     // les jours du mois suivant, affichés pour compléter la dernière semaine, restent vides
     for (const jour of screen.getAllByRole('region', { name: /décembre/ })) {
       expect(jour.textContent).not.toMatch(/Nadia|Boucher/)
@@ -153,5 +153,23 @@ describe('PlanningPage', () => {
     )
     afficher()
     expect(await screen.findByText(/Aucun créneau ni indisponibilité sur cette période/)).toBeTruthy()
+  })
+
+  it('donne une couleur par entreprise et la rappelle dans une légende', async () => {
+    localStorage.clear()
+    afficher()
+    await screen.findByRole('link', { name: 'Nadia Benali' })
+    const legende = screen.getByLabelText('Légende des couleurs')
+    expect(within(legende).getByText('Boucherie Lafont')).toBeTruthy()
+    expect(within(legende).getByText('Garage Moulin')).toBeTruthy()
+
+    // « Boucher » apparaît sur deux jours : on lit la couleur du premier bloc
+    const couleur = (nom: string) =>
+      (screen.getAllByRole('link', { name: nom })[0].closest('li') as HTMLElement).style.getPropertyValue('--couleur')
+    const lafont = couleur('Boucher')
+    const moulin = couleur('Mécanicien')
+    expect(lafont).toMatch(/^hsl\(/)
+    expect(moulin).toMatch(/^hsl\(/)
+    expect(lafont).not.toBe(moulin)
   })
 })

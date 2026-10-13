@@ -262,6 +262,7 @@ export interface CreneauCalendrier {
   id_mission: number
   id_interimaire: number
   interimaire_nom: string
+  id_entreprise: number
   entreprise: string
   metier: string
   localisation: string

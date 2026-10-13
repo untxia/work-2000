@@ -206,7 +206,7 @@ Une affectation est **proposée** (par un humain ou par l'agent IA, champ `origi
 
 | Méthode | Route | Description | Succès | Erreurs |
 |---|---|---|---|---|
-| GET | `/planning/?du&au&id_interimaire` | **Calendrier** : créneaux (proposés ou validés, hors annulés) et indisponibilités des intérimaires actifs qui chevauchent [du, au[ ; 93 jours au plus ; `id_interimaire` limite à une personne | 200 | 401, 422 |
+| GET | `/planning/?du&au&id_interimaire` | **Calendrier** : créneaux (proposés ou validés, hors annulés, avec `id_entreprise` pour la couleur) et indisponibilités des intérimaires actifs qui chevauchent [du, au[ ; 93 jours au plus ; `id_interimaire` limite à une personne | 200 | 401, 422 |
 
 **Modification d'une mission** (`PATCH /missions/{id}`) : les dates et le nombre de postes sont contrôlés contre le
 planning. La modification est refusée **en entier** (409, avec la liste de ce qui bloque) si un créneau partiel

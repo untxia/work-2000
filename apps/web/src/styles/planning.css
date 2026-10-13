@@ -58,39 +58,30 @@ table.planning tbody td.aujourdhui { background: color-mix(in srgb, var(--w2k-se
 :root .creneau {
   position: relative;
   border: 0;
-  border-left: 5px solid var(--w2k-primary);
+  border-left: 5px solid var(--couleur, var(--w2k-primary));
   border-radius: var(--w2k-radius-sm) var(--w2k-radius-md) var(--w2k-radius-md) var(--w2k-radius-sm);
   padding: var(--w2k-space-2) var(--w2k-space-3);
-  background: linear-gradient(145deg, color-mix(in srgb, var(--w2k-primary) 22%, var(--w2k-surface)), color-mix(in srgb, var(--w2k-primary) 8%, var(--w2k-surface)));
-  box-shadow: 0 10px 14px -8px color-mix(in srgb, var(--w2k-primary) 60%, transparent), inset 0 1px 0 rgb(255 255 255 / 0.45),
-    inset 0 -3px 0 color-mix(in srgb, var(--w2k-primary) 25%, transparent);
+  background: linear-gradient(145deg, color-mix(in srgb, var(--couleur, var(--w2k-primary)) 34%, var(--w2k-surface)), color-mix(in srgb, var(--couleur, var(--w2k-primary)) 12%, var(--w2k-surface)));
+  box-shadow: 0 10px 14px -8px color-mix(in srgb, var(--couleur, var(--w2k-primary)) 70%, transparent), inset 0 1px 0 rgb(255 255 255 / 0.45),
+    inset 0 -3px 0 color-mix(in srgb, var(--couleur, var(--w2k-primary)) 30%, transparent);
   transition: transform 0.18s cubic-bezier(0.2, 0.8, 0.2, 1), box-shadow 0.18s ease;
   animation: creneau-entree 0.5s cubic-bezier(0.2, 0.8, 0.2, 1) both;
   animation-delay: calc(var(--i, 0) * 70ms + var(--c, 0) * 45ms);
 }
-:root .creneau.valide {
-  border-left-color: var(--w2k-success);
-  background: linear-gradient(145deg, color-mix(in srgb, var(--w2k-success) 38%, var(--w2k-surface)), color-mix(in srgb, var(--w2k-success) 15%, var(--w2k-surface)));
-  box-shadow: 0 10px 14px -8px color-mix(in srgb, var(--w2k-success) 65%, transparent), inset 0 1px 0 rgb(255 255 255 / 0.45),
-    inset 0 -3px 0 color-mix(in srgb, var(--w2k-success) 28%, transparent);
-}
+/* Validé : trait plein (par défaut). Proposé : trait pointillé et fond plus léger. */
 :root .creneau.propose {
-  border-left-color: var(--w2k-warning);
-  background: linear-gradient(145deg, color-mix(in srgb, var(--w2k-warning) 38%, var(--w2k-surface)), color-mix(in srgb, var(--w2k-warning) 15%, var(--w2k-surface)));
-  box-shadow: 0 10px 14px -8px color-mix(in srgb, var(--w2k-warning) 65%, transparent), inset 0 1px 0 rgb(255 255 255 / 0.45),
-    inset 0 -3px 0 color-mix(in srgb, var(--w2k-warning) 28%, transparent);
+  border-left-style: dashed;
+  background: linear-gradient(145deg, color-mix(in srgb, var(--couleur, var(--w2k-primary)) 20%, var(--w2k-surface)), color-mix(in srgb, var(--couleur, var(--w2k-primary)) 6%, var(--w2k-surface)));
 }
 :root .creneau.indisponible {
   border-left-color: var(--w2k-text-muted);
   background: repeating-linear-gradient(135deg, color-mix(in srgb, var(--w2k-text-muted) 16%, var(--w2k-surface)) 0 8px, var(--w2k-surface) 8px 16px);
   box-shadow: inset 0 0 0 1px var(--w2k-border);
 }
-:root .creneau:hover {
+:root .creneau:hover { box-shadow: 0 18px 20px -10px color-mix(in srgb, var(--couleur, var(--w2k-primary)) 80%, transparent), inset 0 1px 0 rgb(255 255 255 / 0.5);
   transform: perspective(700px) translateY(-4px) scale(1.04) rotateX(calc(6deg + var(--rx, 0deg))) rotateY(var(--ry, 0deg));
   z-index: 3;
 }
-:root .creneau.valide:hover { box-shadow: 0 18px 20px -10px color-mix(in srgb, var(--w2k-success) 75%, transparent), inset 0 1px 0 rgb(255 255 255 / 0.5); }
-:root .creneau.propose:hover { box-shadow: 0 18px 20px -10px color-mix(in srgb, var(--w2k-warning) 75%, transparent), inset 0 1px 0 rgb(255 255 255 / 0.5); }
 @keyframes creneau-entree {
   from { opacity: 0; transform: translateY(14px) scale(0.9) rotateX(28deg); }
   to { opacity: 1; transform: none; }
@@ -129,14 +120,12 @@ table.planning-mois {
 }
 tr:hover > .case-mois { background-color: color-mix(in srgb, var(--w2k-primary) 8%, var(--w2k-surface)); }
 .case-mois.weekend { background: color-mix(in srgb, var(--w2k-text) 9%, var(--w2k-surface)); }
-.case-mois.valide {
-  background: linear-gradient(160deg, color-mix(in srgb, var(--w2k-success) 40%, var(--w2k-surface)), color-mix(in srgb, var(--w2k-success) 18%, var(--w2k-surface)));
-  box-shadow: 0 6px 8px -5px color-mix(in srgb, var(--w2k-success) 80%, transparent), inset 0 -3px 0 color-mix(in srgb, var(--w2k-success) 40%, transparent), inset 0 1px 0 rgb(255 255 255 / 0.4);
+.case-mois.valide, .case-mois.propose {
+  background: linear-gradient(160deg, color-mix(in srgb, var(--couleur, var(--w2k-primary)) 48%, var(--w2k-surface)), color-mix(in srgb, var(--couleur, var(--w2k-primary)) 24%, var(--w2k-surface)));
+  box-shadow: 0 6px 8px -5px color-mix(in srgb, var(--couleur, var(--w2k-primary)) 80%, transparent), inset 0 -3px 0 color-mix(in srgb, var(--couleur, var(--w2k-primary)) 45%, transparent), inset 0 1px 0 rgb(255 255 255 / 0.4);
 }
-.case-mois.propose {
-  background: linear-gradient(160deg, color-mix(in srgb, var(--w2k-warning) 40%, var(--w2k-surface)), color-mix(in srgb, var(--w2k-warning) 18%, var(--w2k-surface)));
-  box-shadow: 0 6px 8px -5px color-mix(in srgb, var(--w2k-warning) 80%, transparent), inset 0 -3px 0 color-mix(in srgb, var(--w2k-warning) 40%, transparent), inset 0 1px 0 rgb(255 255 255 / 0.4);
-}
+.case-mois.propose { outline: 2px dashed color-mix(in srgb, var(--couleur, var(--w2k-primary)) 80%, transparent); outline-offset: -3px; background: linear-gradient(160deg, color-mix(in srgb, var(--couleur, var(--w2k-primary)) 22%, var(--w2k-surface)), color-mix(in srgb, var(--couleur, var(--w2k-primary)) 8%, var(--w2k-surface))); }
+.case-mois.valide a, .case-mois.propose a { color: var(--w2k-text); }
 .case-mois.indisponible { background: repeating-linear-gradient(135deg, color-mix(in srgb, var(--w2k-text-muted) 22%, var(--w2k-surface)) 0 5px, var(--w2k-surface) 5px 10px); }
 .case-mois.aujourdhui { outline: 2px solid var(--w2k-secondary-logo); outline-offset: 0; }
 .case-mois.valide:hover, .case-mois.propose:hover { transform: translateY(-3px) scale(1.18); z-index: 4; }
@@ -220,8 +209,9 @@ tr:hover > .case-mois { background-color: color-mix(in srgb, var(--w2k-primary) 
   border-radius: 8px;
   font-size: var(--w2k-text-sm);
   line-height: 1.2;
-  border-left: 4px solid var(--w2k-primary);
-  background: color-mix(in srgb, var(--w2k-primary) 10%, var(--w2k-surface));
+  border: 1px solid color-mix(in srgb, var(--couleur, var(--w2k-primary)) 50%, transparent);
+  border-left: 5px solid var(--personne, var(--couleur, var(--w2k-primary)));
+  background: linear-gradient(120deg, color-mix(in srgb, var(--couleur, var(--w2k-primary)) 30%, var(--w2k-surface)), color-mix(in srgb, var(--couleur, var(--w2k-primary)) 12%, var(--w2k-surface)));
   min-width: 0;
 }
 .ligne-cal > a, .ligne-cal > .texte { min-width: 0; flex: 1; }
@@ -231,9 +221,8 @@ tr:hover > .case-mois { background-color: color-mix(in srgb, var(--w2k-primary) 
 .ligne-cal .texte .muted { font-size: var(--w2k-text-xs); }
 .ligne-cal .avatar { flex: none; }
 .ligne-cal .etat { flex: none; font-weight: 700; }
-.ligne-cal.valide { border-left-color: var(--w2k-success); background: color-mix(in srgb, var(--w2k-success) 18%, var(--w2k-surface)); }
 .ligne-cal.valide .etat { color: var(--w2k-success); }
-.ligne-cal.propose { border-left-color: var(--w2k-warning); background: color-mix(in srgb, var(--w2k-warning) 18%, var(--w2k-surface)); }
+.ligne-cal.propose { border-style: dashed; }
 .ligne-cal.propose .etat { color: var(--w2k-warning); }
 .ligne-cal.indisponible { border-left-color: var(--w2k-text-muted); background: repeating-linear-gradient(135deg, color-mix(in srgb, var(--w2k-text-muted) 18%, var(--w2k-surface)) 0 6px, var(--w2k-surface) 6px 12px); }
 .jour-cal .reste { font-size: var(--w2k-text-xs); color: var(--w2k-text-muted); padding-left: 4px; }
@@ -257,3 +246,22 @@ tr:hover > .case-mois { background-color: color-mix(in srgb, var(--w2k-primary) 
   .jour-cal { animation: none; }
   .jour-cal:hover { transform: none; }
 }
+
+/* ---- Légende des couleurs ----------------------------------------------------------------------------- */
+
+.legende-planning {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--w2k-space-2) var(--w2k-space-4);
+  margin-bottom: var(--w2k-space-4);
+  padding: var(--w2k-space-2) var(--w2k-space-4);
+  border: 1px solid var(--w2k-border);
+  border-radius: var(--w2k-radius-md);
+  background: color-mix(in srgb, var(--w2k-surface) 85%, transparent);
+  font-size: var(--w2k-text-sm);
+}
+.legende-titre { font-weight: 700; color: var(--w2k-text-muted); }
+.legende-entreprise { display: inline-flex; align-items: center; gap: 6px; font-weight: 600; }
+.legende-entreprise i { width: 14px; height: 14px; border-radius: 4px; box-shadow: inset 0 -2px 0 rgb(0 0 0 / 0.2), 0 2px 4px -1px rgb(0 0 0 / 0.3); }
+.legende-etats { margin-left: auto; color: var(--w2k-text-muted); }

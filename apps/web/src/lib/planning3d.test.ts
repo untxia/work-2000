@@ -5,7 +5,7 @@ import { disposerPlanning, joursDeLaPeriode } from './planning3d'
 const LUNDI = new Date(2026, 10, 2) // lundi 2 novembre 2026, minuit
 
 const creneau = (surcharge: Partial<CreneauCalendrier>): CreneauCalendrier => ({
-  id_affectation: 1, id_mission: 7, id_interimaire: 10, interimaire_nom: 'Nadia Benali', entreprise: 'Boucherie Lafont',
+  id_affectation: 1, id_mission: 7, id_interimaire: 10, interimaire_nom: 'Nadia Benali', id_entreprise: 1, entreprise: 'Boucherie Lafont',
   metier: 'Boucher', localisation: 'Pau', debut: '2026-11-03T00:00:00', fin: '2026-11-05T00:00:00',
   statut: 'valide', origine: 'agent', ...surcharge,
 })
@@ -101,5 +101,19 @@ describe('période', () => {
     const scene = disposerPlanning(mois, new Date(2026, 10, 1))
     expect(scene.largeur).toBe(30)
     expect(scene.blocs[0].x).toBeCloseTo(20) // du 20 au 22 : centre à 20 jours du 1er
+  })
+
+  it('donne à chaque bloc la couleur de son entreprise, sauf une indisponibilité', () => {
+    const scene = disposerPlanning(
+      calendrier(
+        [creneau({ id_affectation: 1, id_entreprise: 1 }), creneau({ id_affectation: 2, id_entreprise: 2, id_interimaire: 11, interimaire_nom: 'Zoé' })],
+        [{ id_indisponibilite: 3, id_interimaire: 12, interimaire_nom: 'Yann', debut: '2026-11-02T00:00:00', fin: '2026-11-04T00:00:00', motif: null }],
+      ),
+      LUNDI,
+    )
+    const couleur = (cle: string) => scene.blocs.find((b) => b.cle === cle)!.couleur
+    expect(couleur('a1')).toMatch(/^hsl\(/)
+    expect(couleur('a1')).not.toBe(couleur('a2'))
+    expect(couleur('i3')).toBeUndefined()
   })
 })

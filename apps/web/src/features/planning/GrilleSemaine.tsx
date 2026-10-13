@@ -3,6 +3,7 @@ import { AffectationBadge } from '../../components/AffectationBadge'
 import { Avatar } from '../../components/Avatar'
 import { Lien } from '../../components/Lien'
 import { couvreJour, joursDeLaSemaine, memeJour } from '../../lib/calendrier'
+import { styleCouleur } from '../../lib/couleurs'
 import { attributsPersonne } from '../apercu/carte'
 import { personnesDuCalendrier } from './personnes'
 
@@ -58,7 +59,7 @@ export function GrilleSemaine({ calendrier, lundi }: { calendrier: Calendrier; l
                   {creneaux.length + indispos.length > 0 ? (
                     <ul className="cellule-planning" style={{ ['--c' as string]: colonne }}>
                       {creneaux.map((c) => (
-                        <li key={c.id_affectation} className={`creneau ${c.statut}`}>
+                        <li key={c.id_affectation} className={`creneau ${c.statut}`} style={styleCouleur(c.id_entreprise)}>
                           <Lien to={`/missions/${c.id_mission}`}>{c.metier}</Lien>
                           <span className="small muted"> · {c.entreprise}</span>
                           <AffectationBadge statut={c.statut} />

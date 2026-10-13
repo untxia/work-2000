@@ -139,6 +139,7 @@ def test_calendrier_reunit_creneaux_et_indisponibilites(client, entreprise):
     assert statuts == {a: "valide", b: "propose"}
     assert corps["creneaux"][0]["interimaire_nom"] == "Ana Test"
     assert corps["creneaux"][0]["entreprise"] == "Boucherie Lafont"
+    assert corps["creneaux"][0]["id_entreprise"] == entreprise
     assert [x["id_interimaire"] for x in corps["indisponibilites"]] == [b]
     assert id_valide in {c["id_affectation"] for c in corps["creneaux"]}
 

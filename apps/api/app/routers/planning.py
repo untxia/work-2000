@@ -50,6 +50,7 @@ class CreneauCalendrier(BaseModel):
     id_mission: int
     id_interimaire: int
     interimaire_nom: str
+    id_entreprise: int
     entreprise: str
     metier: str
     localisation: str
@@ -106,6 +107,7 @@ def calendrier(
                 id_mission=a.id_mission,
                 id_interimaire=a.id_interimaire,
                 interimaire_nom=f"{a.interimaire.prenom} {a.interimaire.nom}",
+                id_entreprise=a.mission.id_entreprise,
                 entreprise=a.mission.entreprise.nom,
                 metier=a.mission.metier,
                 localisation=a.mission.localisation,

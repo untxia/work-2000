@@ -2,6 +2,7 @@ import type { Calendrier, CreneauCalendrier } from '../../api/types'
 import { Avatar } from '../../components/Avatar'
 import { Lien } from '../../components/Lien'
 import { couvreJour, joursDuMois, memeJour } from '../../lib/calendrier'
+import { styleCouleur } from '../../lib/couleurs'
 import { attributsPersonne } from '../apercu/carte'
 import { LIBELLES_STATUT_AFFECTATION } from '../../lib/libelles'
 import { personnesDuCalendrier } from './personnes'
@@ -81,7 +82,11 @@ export function GrilleMois({ calendrier, debut }: { calendrier: Calendrier; debu
                   .filter(Boolean)
                   .join(' ')
                 return (
-                  <td key={jour.toISOString()} className={classe}>
+                  <td
+                    key={jour.toISOString()}
+                    className={classe}
+                    style={creneaux.length > 0 ? styleCouleur((creneaux.find((c) => c.statut === 'valide') ?? creneaux[0]).id_entreprise) : undefined}
+                  >
                     {creneaux.map((c) => (
                       <Lien
                         key={c.id_affectation}

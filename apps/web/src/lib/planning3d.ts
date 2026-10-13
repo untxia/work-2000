@@ -7,6 +7,7 @@
  */
 
 import type { Calendrier, StatutAffectation } from '../api/types'
+import { couleurEntreprise } from './couleurs'
 import { formatPeriode } from './format'
 import { LIBELLES_STATUT_AFFECTATION } from './libelles'
 
@@ -35,6 +36,8 @@ export interface Bloc3D {
   titre: string
   detail: string
   idMission?: number
+  /** Couleur de l'entreprise (CSS) ; absente pour une indisponibilité. */
+  couleur?: string
 }
 
 export interface Ligne3D {
@@ -82,6 +85,7 @@ function segments(calendrier: Calendrier, debut: Date, jours: number): Segment[]
         titre: `${c.metier} · ${c.entreprise}`,
         detail: `${c.interimaire_nom} — ${LIBELLES_STATUT_AFFECTATION[c.statut]} — ${formatPeriode(c.debut, c.fin)}`,
         idMission: c.id_mission,
+        couleur: couleurEntreprise(c.id_entreprise),
       },
     })
   }
