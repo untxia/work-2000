@@ -27,3 +27,24 @@ export function versIsoLocal(date: Date): string {
 export function couvreJour(debut: string, fin: string, jour: Date): boolean {
   return new Date(debut) < ajouterJours(jour, 1) && new Date(fin) > jour
 }
+
+/** Minuit du premier jour du mois qui contient `date`. */
+export function debutDuMois(date: Date): Date {
+  return new Date(date.getFullYear(), date.getMonth(), 1)
+}
+
+/** Premier jour du mois situé `nombre` mois après celui de `date` (négatif : avant). */
+export function ajouterMois(date: Date, nombre: number): Date {
+  return new Date(date.getFullYear(), date.getMonth() + nombre, 1)
+}
+
+/** Tous les jours du mois dont `debut` est le premier jour. */
+export function joursDuMois(debut: Date): Date[] {
+  const nombre = ajouterMois(debut, 1).getTime() - debut.getTime()
+  const jours = Math.round(nombre / (24 * 60 * 60 * 1000))
+  return Array.from({ length: jours }, (_, i) => ajouterJours(debut, i))
+}
+
+export function memeJour(a: Date, b: Date): boolean {
+  return a.getFullYear() === b.getFullYear() && a.getMonth() === b.getMonth() && a.getDate() === b.getDate()
+}

@@ -19,7 +19,7 @@ h3 { font-size: var(--w2k-text-base); margin: 0 0 var(--w2k-space-2); }
 .menu a { display: flex; align-items: center; min-height: 40px; padding: 0 var(--w2k-space-3); border-radius: var(--w2k-radius-sm); color: var(--w2k-text); text-decoration: none; }
 .menu a:hover { background: var(--w2k-primary-tint); }
 .menu a[aria-current="page"] { background: var(--w2k-primary-tint); color: var(--w2k-primary); font-weight: 600; }
-.contenu { padding: var(--w2k-space-6); max-width: 1100px; width: 100%; }
+.contenu { padding: var(--w2k-space-6); max-width: 1100px; width: 100%; min-width: 0; }
 .entete { display: flex; align-items: center; justify-content: space-between; gap: var(--w2k-space-4); flex-wrap: wrap; margin-bottom: var(--w2k-space-4); }
 .entete .actions { display: flex; gap: var(--w2k-space-2); flex-wrap: wrap; }
 .fil { font-size: var(--w2k-text-sm); color: var(--w2k-text-muted); margin-bottom: var(--w2k-space-2); }
@@ -101,12 +101,12 @@ dialog.modal::backdrop { background: rgb(10 18 38 / .55); }
   .btn { min-height: 44px; }
   .barre { width: 80px; }
   /* Tableaux : une carte par ligne ; l'intitulé de chaque colonne vient de `data-label` (hooks/useEtiquettesTableaux). */
-  table, tbody { display: block; background: transparent; border: 0; }
-  thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
-  tr { display: block; background: var(--w2k-surface); border: 1px solid var(--w2k-border); border-radius: var(--w2k-radius-md); margin-bottom: var(--w2k-space-3); padding: var(--w2k-space-2) var(--w2k-space-3); }
-  td { display: block; padding: var(--w2k-space-2) 0; border: 0; text-align: left; overflow-wrap: anywhere; }
-  td[data-label]::before { content: attr(data-label); display: block; color: var(--w2k-text-muted); font-size: var(--w2k-text-xs, .75rem); }
-  td:empty { display: none; }
+  table:not(.defilante), table:not(.defilante) tbody { display: block; background: transparent; border: 0; }
+  table:not(.defilante) thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  table:not(.defilante) tr { display: block; background: var(--w2k-surface); border: 1px solid var(--w2k-border); border-radius: var(--w2k-radius-md); margin-bottom: var(--w2k-space-3); padding: var(--w2k-space-2) var(--w2k-space-3); }
+  table:not(.defilante) td { display: block; padding: var(--w2k-space-2) 0; border: 0; text-align: left; overflow-wrap: anywhere; }
+  table:not(.defilante) td[data-label]::before { content: attr(data-label); display: block; color: var(--w2k-text-muted); font-size: var(--w2k-text-xs, .75rem); }
+  table:not(.defilante) td:empty { display: none; }
 }
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
 
@@ -128,7 +128,8 @@ table.planning td { vertical-align: top; min-width: 120px; }
 
 /* Marque : nom du produit, puis le client pour lequel il est déployé */
 .marque { display: flex; align-items: center; gap: var(--w2k-space-3); }
-.marque-nom { font-weight: 700; font-size: 1.5rem; letter-spacing: .06em; color: var(--w2k-primary); line-height: 1; }
+.marque-nom { font-weight: 700; font-size: 1.5rem; letter-spacing: .14em; text-transform: uppercase; color: var(--w2k-primary); line-height: 1; }
+.logo-vyra { flex: none; filter: drop-shadow(0 2px 6px color-mix(in srgb, #7a5cff 45%, transparent)); }
 .marque-client { display: flex; align-items: center; padding-left: var(--w2k-space-3); border-left: 1px solid var(--w2k-border); font-size: var(--w2k-text-sm); color: var(--w2k-text-muted); }
 .marque-client .w2k-logo { height: 28px; }
 .marque.grande .marque-nom { font-size: 2.5rem; }
@@ -163,3 +164,23 @@ table.planning td { vertical-align: top; min-width: 120px; }
 }
 @keyframes vt-sortie { to { opacity: 0; transform: translateY(-6px) scale(.99); } }
 @keyframes vt-entree { from { opacity: 0; transform: translateY(14px) scale(.99); } }
+
+/* Logo 3D (page de connexion) */
+.logo-3d { position: relative; width: 100%; display: flex; align-items: center; justify-content: center; margin-bottom: var(--w2k-space-2); }
+.logo-3d .toile-logo { display: block; }
+.logo-plat { background: none; }
+.bouton-vr { position: absolute; right: 0; bottom: 0; height: 36px; padding: 0 var(--w2k-space-3); border: 1px solid var(--w2k-primary); border-radius: var(--w2k-radius-sm); background: var(--w2k-surface); color: var(--w2k-primary); font: 600 var(--w2k-text-sm) var(--w2k-font-sans); cursor: pointer; }
+
+/* Mois : une ligne par personne, un jour par colonne ; défile horizontalement sur petit écran */
+.defilement-x { overflow-x: auto; margin-bottom: var(--w2k-space-4); }
+table.planning-mois { width: auto; min-width: 100%; font-size: var(--w2k-text-sm); }
+.planning-mois th, .planning-mois td { padding: var(--w2k-space-1); text-align: center; border-right: 1px solid var(--w2k-border); min-width: 30px; }
+.planning-mois .colonne-nom { position: sticky; left: 0; z-index: 2; background: var(--w2k-surface); text-align: left; min-width: 150px; padding: var(--w2k-space-2) var(--w2k-space-3); }
+.planning-mois thead .colonne-nom { background: var(--w2k-primary-tint); }
+.planning-mois .weekend { background: color-mix(in srgb, var(--w2k-text) 5%, transparent); }
+.planning-mois th.aujourdhui, .planning-mois td.aujourdhui { box-shadow: inset 0 0 0 2px var(--w2k-secondary); }
+.case-mois a { display: block; text-decoration: none; font-weight: 700; }
+.case-mois.valide { background: color-mix(in srgb, var(--w2k-success) 22%, transparent); color: var(--w2k-success); }
+.case-mois.propose { background: color-mix(in srgb, var(--w2k-warning) 22%, transparent); color: var(--w2k-warning); }
+.case-mois.indisponible { background: color-mix(in srgb, var(--w2k-text-muted) 18%, transparent); }
+.planning-mois tfoot th, .planning-mois tfoot td { border-top: 2px solid var(--w2k-border); font-weight: 600; background: var(--w2k-primary-tint); }

@@ -2,8 +2,8 @@
  * Disposition du planning en trois dimensions : calcul pur des blocs (positions et tailles), sans
  * Three.js, pour pouvoir le tester. Le dessin est dans features/planning/Planning3D.tsx.
  *
- * Repère : x = jours depuis le lundi (0 à 7), z = une ligne par intérimaire, y = hauteur du bloc.
- * Une unité = un jour. La hauteur dit l'état : validé haut, proposé plus bas, indisponibilité à plat.
+ * Repère : x = jours depuis le début de la période (semaine ou mois), z = une ligne par intérimaire,
+ * y = hauteur du bloc. Une unité = un jour. La hauteur dit l'état : validé haut, proposé plus bas, indisponibilité à plat.
  */
 
 import type { Calendrier, StatutAffectation } from '../api/types'
@@ -11,7 +11,6 @@ import { formatPeriode } from './format'
 import { LIBELLES_STATUT_AFFECTATION } from './libelles'
 
 const JOUR_MS = 24 * 60 * 60 * 1000
-export const JOURS_AFFICHES = 7
 /** Profondeur d'une piste de créneau (z) et marge entre deux intérimaires. */
 const PROFONDEUR_PISTE = 1.05
 const MARGE_LIGNE = 0.7
@@ -26,7 +25,7 @@ export interface Bloc3D {
   cle: string
   type: 'creneau' | 'indisponibilite'
   statut?: StatutAffectation
-  /** Centre du bloc : jours depuis le lundi 0 h. */
+  /** Centre du bloc : jours depuis le début de la période, à 0 h. */
   x: number
   /** Centre du bloc sur la profondeur. */
   z: number
@@ -48,7 +47,7 @@ export interface Ligne3D {
 export interface Scene3D {
   blocs: Bloc3D[]
   lignes: Ligne3D[]
-  /** Étendue totale de la scène : jours et profondeur. */
+  /** Étendue totale de la scène : nombre de jours de la période, et profondeur. */
   largeur: number
   profondeur: number
 }
@@ -62,20 +61,20 @@ interface Segment {
   bloc: Omit<Bloc3D, 'x' | 'z' | 'largeur' | 'profondeur' | 'cle'>
 }
 
-/** Jours depuis le lundi, bornés à la semaine affichée. */
-function enJours(iso: string, lundi: Date): number {
-  return Math.min(JOURS_AFFICHES, Math.max(0, (new Date(iso).getTime() - lundi.getTime()) / JOUR_MS))
+/** Jours depuis le début de la période, bornés à la période affichée. */
+function enJours(iso: string, debut: Date, jours: number): number {
+  return Math.min(jours, Math.max(0, (new Date(iso).getTime() - debut.getTime()) / JOUR_MS))
 }
 
-function segments(calendrier: Calendrier, lundi: Date): Segment[] {
+function segments(calendrier: Calendrier, debut: Date, jours: number): Segment[] {
   const liste: Segment[] = []
   for (const c of calendrier.creneaux) {
     liste.push({
       cle: `a${c.id_affectation}`,
       idInterimaire: c.id_interimaire,
       nom: c.interimaire_nom,
-      debut: enJours(c.debut, lundi),
-      fin: enJours(c.fin, lundi),
+      debut: enJours(c.debut, debut, jours),
+      fin: enJours(c.fin, debut, jours),
       bloc: {
         type: 'creneau',
         statut: c.statut,
@@ -91,8 +90,8 @@ function segments(calendrier: Calendrier, lundi: Date): Segment[] {
       cle: `i${x.id_indisponibilite}`,
       idInterimaire: x.id_interimaire,
       nom: x.interimaire_nom,
-      debut: enJours(x.debut, lundi),
-      fin: enJours(x.fin, lundi),
+      debut: enJours(x.debut, debut, jours),
+      fin: enJours(x.fin, debut, jours),
       bloc: {
         type: 'indisponibilite',
         hauteur: HAUTEUR.indisponibilite,
@@ -120,8 +119,14 @@ function pistes(segs: Segment[]): Map<string, number> {
   return piste
 }
 
-export function disposerPlanning(calendrier: Calendrier, lundi: Date): Scene3D {
-  const tous = segments(calendrier, lundi)
+/** Nombre de jours de la période du calendrier (7 pour une semaine, 28 à 31 pour un mois). */
+export function joursDeLaPeriode(calendrier: Calendrier): number {
+  return Math.max(1, Math.round((new Date(calendrier.au).getTime() - new Date(calendrier.du).getTime()) / JOUR_MS))
+}
+
+export function disposerPlanning(calendrier: Calendrier, debut: Date): Scene3D {
+  const jours = joursDeLaPeriode(calendrier)
+  const tous = segments(calendrier, debut, jours)
   const parPersonne = new Map<number, Segment[]>()
   for (const s of tous) parPersonne.set(s.idInterimaire, [...(parPersonne.get(s.idInterimaire) ?? []), s])
 
@@ -149,5 +154,5 @@ export function disposerPlanning(calendrier: Calendrier, lundi: Date): Scene3D {
     }
     z += profondeurLigne + MARGE_LIGNE
   }
-  return { blocs, lignes, largeur: JOURS_AFFICHES, profondeur: Math.max(z - MARGE_LIGNE, 0) }
+  return { blocs, lignes, largeur: jours, profondeur: Math.max(z - MARGE_LIGNE, 0) }
 }

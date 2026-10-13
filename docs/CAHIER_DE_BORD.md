@@ -32,6 +32,48 @@ Journal de ce qui est fait, décidé et reste à faire. **Règle de tenue :** à
 
 ---
 
+## 2026-10-13 — Logo Vyra, planning au mois, 3D plus performante
+
+**Demande**
+- Un logo pour Vyra : joli, futuriste, avant-gardiste, lié à ce que fait le logiciel, avec un mouvement en 3D et la
+  réalité virtuelle.
+- Planning à la semaine **et au mois**, avec les mois précédents pour caler les gens.
+- Vue 3D plus performante (Three.js ou autre).
+
+**Fait**
+- **Logo** : un V dont la branche droite est faite de créneaux qui montent (le planning) et une étincelle en orbite
+  dans l'ouverture (le rapprochement entre une personne et une mission). Dégradé violet → bleu → cyan, sur une base
+  marine. Fichiers : `public/vyra-mark.svg`, `favicon.svg`, icônes 192 et 512 px, `apple-touch-icon.png`,
+  `favicon.ico` ; composant `LogoVyra` ; l'ancienne icône 256 px (Work 2000) est retirée.
+- **Logo 3D animé** (page de connexion, `Logo3D.tsx`) : le logo en volume tourne doucement, flotte, suit le pointeur,
+  l'étincelle orbite. **WebXR** : si un casque compatible est détecté, un bouton « Entrer en VR » pose le logo à
+  1,5 m devant soi. Sans WebGL : logo plat ; si les animations sont réduites : pose fixe.
+- **Planning au mois** : bouton Semaine / Mois ; grille du mois (une ligne par intérimaire, un jour par colonne,
+  ✔ validé, ○ proposé, ⛔ indisponible, week-ends grisés, aujourd'hui entouré) avec une ligne « Personnes validées »
+  par jour pour voir où il manque du monde ; navigation mois précédent / suivant / ce mois-ci et sélecteur
+  « Aller au mois » ; adresse `?periode=mois`. La 3D couvre aussi le mois.
+- **3D plus performante** : on reste sur Three.js (le choix le plus solide aujourd'hui ; WebGPU n'est pas encore
+  disponible partout), mais on l'utilise mieux : tous les blocs en **une seule instance** (un appel de dessin), rendu
+  **à la demande** (plus de dessin continu), ombre recalculée seulement pendant la montée des blocs, définition
+  plafonnée, caméra cadrée sur la zone réelle.
+- 112 tests web (7 nouveaux).
+
+**Décisions**
+- Pas de bibliothèque 3D alternative : Babylon.js est plus lourd, WebGL brut ne vaut pas l'effort, WebGPU est trop
+  récent. Le gain vient de la manière de dessiner.
+- Les tableaux larges (mois) défilent horizontalement dans leur bloc, sans les transformer en cartes sur téléphone.
+
+**Limites**
+- **La réalité virtuelle n'a pas pu être testée** : aucun casque ici. Le code suit l'API standard WebXR (bouton
+  affiché seulement si le navigateur annonce un casque), mais son rendu en casque reste à vérifier.
+- Le gain de performance n'a pas été mesuré sur un vrai téléphone (pas de banc d'essai) ; il vient de la conception.
+- Le mois n'a pas de vue « jour par jour détaillée » : le détail d'un créneau est dans l'infobulle et sur la mission.
+- Le logo est un premier jet à valider visuellement ; pas de version imprimable (CMJN) ni de charte d'usage.
+
+**Commits** : ce lot.
+
+---
+
 ## 2026-10-13 — Nom Vyra, vue 3D du planning, transitions de page
 
 **Demande**

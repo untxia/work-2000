@@ -95,6 +95,38 @@ describe('PlanningPage', () => {
     expect(screen.queryByText(/La vue 3D n'est pas disponible/)).toBeNull()
   })
 
+  it('passe au mois : demande le mois entier et affiche les jours et les totaux', async () => {
+    localStorage.clear()
+    afficher()
+    await screen.findByRole('link', { name: 'Nadia Benali' })
+    fireEvent.click(screen.getByRole('button', { name: 'Mois' }))
+
+    await vi.waitFor(() => expect(urls().some((u) => u.includes('du=2026-11-01T00:00:00'))).toBe(true))
+    expect(urls().some((u) => u.includes('au=2026-12-01T00:00:00'))).toBe(true)
+    expect(await screen.findByText('Personnes validées')).toBeTruthy()
+    // 30 jours en novembre : la colonne du 30 existe, pas celle du 31
+    expect(screen.getAllByRole('columnheader').some((th) => th.textContent?.endsWith('30'))).toBe(true)
+    expect(screen.getAllByRole('columnheader').some((th) => th.textContent?.endsWith('31'))).toBe(false)
+    // le créneau validé de Nadia (3 et 4 novembre) donne un symbole cliquable vers sa mission
+    const ligne = screen.getByRole('link', { name: 'Nadia Benali' }).closest('tr')!
+    expect(within(ligne).getAllByRole('link', { name: /Boucher, Boucherie Lafont : Validée/ })).toHaveLength(2)
+  })
+
+  it('navigue entre les mois, précédents compris', async () => {
+    localStorage.clear()
+    afficher()
+    await screen.findByRole('link', { name: 'Nadia Benali' })
+    fireEvent.click(screen.getByRole('button', { name: 'Mois' }))
+    await vi.waitFor(() => expect(urls().some((u) => u.includes('du=2026-11-01T00:00:00'))).toBe(true))
+
+    fireEvent.click(screen.getByRole('button', { name: /Mois précédent/ }))
+    await vi.waitFor(() => expect(urls().some((u) => u.includes('du=2026-10-01T00:00:00'))).toBe(true))
+
+    fireEvent.change(screen.getByLabelText('Aller au mois'), { target: { value: '2026-02' } })
+    await vi.waitFor(() => expect(urls().some((u) => u.includes('du=2026-02-01T00:00:00'))).toBe(true))
+    expect(urls().some((u) => u.includes('au=2026-03-01T00:00:00'))).toBe(true)
+  })
+
   it('dit quand la semaine est vide', async () => {
     vi.mocked(fetch).mockImplementation(() =>
       Promise.resolve(
@@ -102,6 +134,6 @@ describe('PlanningPage', () => {
       ),
     )
     afficher()
-    expect(await screen.findByText(/Aucun créneau ni indisponibilité cette semaine/)).toBeTruthy()
+    expect(await screen.findByText(/Aucun créneau ni indisponibilité sur cette période/)).toBeTruthy()
   })
 })

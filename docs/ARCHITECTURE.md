@@ -86,7 +86,9 @@ src/
 | Recherche texte des listes (règle des mots, jokers) | `recherche.py` (`filtrer_par_texte`) |
 | Pagination et recherche côté interface | `hooks/useListePaginee.ts` (pages de 20, « Charger plus »), `components/ChampRecherche.tsx`, `components/ChargerPlus.tsx` |
 | Calendrier de la semaine, indisponibilités, modification d'une mission (interface) | `features/planning/PlanningPage.tsx`, `features/interimaires/IndisponibilitesInterimaire.tsx`, `features/missions/MissionForm.tsx` (mode modification), dates dans `lib/calendrier.ts` |
-| Vue 3D du planning (blocs, pistes, caméra) | `lib/planning3d.ts` (disposition, testée), `features/planning/Planning3D.tsx` (Three.js, chargé à la demande) |
+| Logo (SVG, icônes, composant, version 3D et VR) | `public/vyra-mark.svg`, `components/LogoVyra.tsx`, `components/Logo3D.tsx` ; icônes générées depuis la même marque |
+| Planning au mois (grille, navigation) | `features/planning/GrilleMois.tsx`, `PlanningPage.tsx`, dates dans `lib/calendrier.ts` |
+| Vue 3D du planning (blocs, pistes, caméra) | `lib/planning3d.ts` (disposition, testée), `features/planning/Planning3D.tsx` (Three.js, instances, rendu à la demande, chargé à la demande) |
 | Transitions de page et carte qui s'ouvre | `components/Lien.tsx`, `styles/app.css` (View Transitions), routeur dans `main.tsx` |
 | Effet relief (ombres, verre dépoli, cartes inclinées), interrupteur | `styles/relief.css`, `hooks/useInclinaison.ts`, `session/relief.ts` |
 | Affichage sur téléphone (tableaux en cartes, ajout à l'écran d'accueil) | `styles/app.css` (`@media (max-width: 767px)`), `hooks/useEtiquettesTableaux.ts`, `public/manifest.webmanifest` |

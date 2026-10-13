@@ -1,75 +1,99 @@
 import { lazy, Suspense, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { Lien } from '../../components/Lien'
 import { lireCalendrier } from '../../api/planning'
-import type { Calendrier } from '../../api/types'
-import { AffectationBadge } from '../../components/AffectationBadge'
 import { ErrorBanner } from '../../components/ErrorBanner'
 import { useAsync } from '../../hooks/useAsync'
-import { ajouterJours, couvreJour, joursDeLaSemaine, lundiDe, versIsoLocal } from '../../lib/calendrier'
+import { ajouterJours, ajouterMois, debutDuMois, lundiDe, versIsoLocal } from '../../lib/calendrier'
+import { GrilleMois } from './GrilleMois'
+import { GrilleSemaine } from './GrilleSemaine'
+import { personnesDuCalendrier } from './personnes'
 
 // La 3D (Three.js) n'est chargée que si on l'affiche : la grille s'ouvre sans ce poids.
 const Planning3D = lazy(() => import('./Planning3D').then((m) => ({ default: m.Planning3D })))
 
 type Vue = 'grille' | '3d'
+type Periode = 'semaine' | 'mois'
 const CLE_VUE = 'work2000.planning.vue'
+const CLE_PERIODE = 'work2000.planning.periode'
 
-/** `?vue=3d` ou `?vue=grille` dans l'adresse impose la vue ; sinon le dernier choix est repris. */
-function lireVue(): Vue {
-  const demande = new URLSearchParams(window.location.search).get('vue')
-  if (demande === '3d' || demande === 'grille') return demande
+/** Valeur demandée dans l'adresse (`?vue=3d`, `?periode=mois`), sinon le dernier choix mémorisé. */
+function lire<T extends string>(nom: string, cle: string, valides: readonly T[], defaut: T): T {
+  const demande = new URLSearchParams(window.location.search).get(nom)
+  if (demande !== null && (valides as readonly string[]).includes(demande)) return demande as T
   try {
-    return localStorage.getItem(CLE_VUE) === '3d' ? '3d' : 'grille'
+    const memorise = localStorage.getItem(cle)
+    if (memorise !== null && (valides as readonly string[]).includes(memorise)) return memorise as T
   } catch {
-    return 'grille'
+    // stockage indisponible : valeur par défaut
+  }
+  return defaut
+}
+
+function memoriser(cle: string, valeur: string): void {
+  try {
+    localStorage.setItem(cle, valeur)
+  } catch {
+    // le choix vaut pour cette page seulement
   }
 }
 
-const jourCourt = new Intl.DateTimeFormat('fr-FR', { weekday: 'short', day: 'numeric', month: 'numeric' })
 const jourLong = new Intl.DateTimeFormat('fr-FR', { day: 'numeric', month: 'long', year: 'numeric' })
+const moisLong = new Intl.DateTimeFormat('fr-FR', { month: 'long', year: 'numeric' })
 
-interface Personne {
-  id: number
-  nom: string
-}
-
-/** Personnes qui ont au moins un créneau ou une indisponibilité sur la semaine, par ordre alphabétique. */
-function personnesDeLaSemaine(calendrier: Calendrier): Personne[] {
-  const parId = new Map<number, string>()
-  for (const c of calendrier.creneaux) parId.set(c.id_interimaire, c.interimaire_nom)
-  for (const x of calendrier.indisponibilites) parId.set(x.id_interimaire, x.interimaire_nom)
-  return [...parId].map(([id, nom]) => ({ id, nom })).sort((a, b) => a.nom.localeCompare(b.nom, 'fr'))
-}
-
-/** Calendrier de la semaine : qui est où, jour par jour, et qui n'est pas disponible. */
+/** Planning : la semaine ou le mois, en grille ou en 3D, pour voir qui est où et caler les gens. */
 export function PlanningPage() {
-  const [lundi, setLundi] = useState(() => lundiDe(new Date()))
-  const [vue, setVue] = useState<Vue>(lireVue)
+  const [periode, setPeriode] = useState<Periode>(() => lire('periode', CLE_PERIODE, ['semaine', 'mois'], 'semaine'))
+  const [debut, setDebut] = useState(() =>
+    lire('periode', CLE_PERIODE, ['semaine', 'mois'], 'semaine') === 'mois' ? debutDuMois(new Date()) : lundiDe(new Date()),
+  )
+  const [vue, setVue] = useState<Vue>(() => lire('vue', CLE_VUE, ['grille', '3d'], 'grille'))
   const [sans3d, setSans3d] = useState(false)
   const navigate = useNavigate()
+
+  const fin = periode === 'mois' ? ajouterMois(debut, 1) : ajouterJours(debut, 7)
+  const cle = versIsoLocal(debut)
+  const { data, error, loading } = useAsync(() => lireCalendrier(cle, versIsoLocal(fin)), [cle, periode])
+  const personnes = data ? personnesDuCalendrier(data) : []
 
   function choisirVue(suivante: Vue) {
     setVue(suivante)
     setSans3d(false)
-    try {
-      localStorage.setItem(CLE_VUE, suivante)
-    } catch {
-      // stockage indisponible : le choix vaut pour cette page seulement
-    }
+    memoriser(CLE_VUE, suivante)
   }
-  const debut = versIsoLocal(lundi)
-  const { data, error, loading } = useAsync(
-    () => lireCalendrier(debut, versIsoLocal(ajouterJours(lundi, 7))),
-    [debut],
-  )
-  const jours = joursDeLaSemaine(lundi)
-  const personnes = data ? personnesDeLaSemaine(data) : []
+
+  function choisirPeriode(suivante: Periode) {
+    if (suivante === periode) return
+    setPeriode(suivante)
+    // On garde le repère : la semaine courante donne son mois, le mois donne son premier lundi.
+    setDebut(suivante === 'mois' ? debutDuMois(debut) : lundiDe(debut))
+    memoriser(CLE_PERIODE, suivante)
+  }
+
+  const pas = (sens: 1 | -1) => (periode === 'mois' ? ajouterMois(debut, sens) : ajouterJours(debut, 7 * sens))
+  const aujourdhui = () => (periode === 'mois' ? debutDuMois(new Date()) : lundiDe(new Date()))
+  const nomPeriode = periode === 'mois' ? 'mois' : 'semaine'
+  const vide = data !== undefined && personnes.length === 0
+  const en3d = vue === '3d' && !sans3d
+
+  // Aller directement à un mois précédent ou futur : « 2026-09 » → 1er septembre 2026.
+  function allerAuMois(valeur: string) {
+    const [annee, mois] = valeur.split('-').map(Number)
+    if (annee && mois) setDebut(new Date(annee, mois - 1, 1))
+  }
 
   return (
     <>
       <div className="entete">
         <h1>Planning</h1>
         <div className="actions">
+          <div className="bascule" role="group" aria-label="Période affichée">
+            <button type="button" className="btn secondaire" aria-pressed={periode === 'semaine'} onClick={() => choisirPeriode('semaine')}>
+              Semaine
+            </button>
+            <button type="button" className="btn secondaire" aria-pressed={periode === 'mois'} onClick={() => choisirPeriode('mois')}>
+              Mois
+            </button>
+          </div>
           <div className="bascule" role="group" aria-label="Type d'affichage">
             <button type="button" className="btn secondaire" aria-pressed={vue === 'grille'} onClick={() => choisirVue('grille')}>
               Grille
@@ -79,26 +103,47 @@ export function PlanningPage() {
             </button>
           </div>
         </div>
-        <div className="actions" role="group" aria-label="Changer de semaine">
-          <button type="button" className="btn secondaire" onClick={() => setLundi(ajouterJours(lundi, -7))}>
-            ‹ Semaine précédente
+      </div>
+
+      <div className="filtres">
+        <div className="actions" role="group" aria-label={`Changer de ${nomPeriode}`}>
+          <button type="button" className="btn secondaire" onClick={() => setDebut(pas(-1))}>
+            ‹ {periode === 'mois' ? 'Mois précédent' : 'Semaine précédente'}
           </button>
-          <button type="button" className="btn secondaire" onClick={() => setLundi(lundiDe(new Date()))}>
-            Cette semaine
+          <button type="button" className="btn secondaire" onClick={() => setDebut(aujourdhui())}>
+            {periode === 'mois' ? 'Ce mois-ci' : 'Cette semaine'}
           </button>
-          <button type="button" className="btn secondaire" onClick={() => setLundi(ajouterJours(lundi, 7))}>
-            Semaine suivante ›
+          <button type="button" className="btn secondaire" onClick={() => setDebut(pas(1))}>
+            {periode === 'mois' ? 'Mois suivant' : 'Semaine suivante'} ›
           </button>
         </div>
+        {periode === 'mois' && (
+          <div className="champ">
+            <label htmlFor="aller-au-mois">Aller au mois</label>
+            <input
+              id="aller-au-mois"
+              type="month"
+              value={`${debut.getFullYear()}-${String(debut.getMonth() + 1).padStart(2, '0')}`}
+              onChange={(e) => allerAuMois(e.target.value)}
+            />
+          </div>
+        )}
       </div>
+
       <p className="muted">
-        Semaine du {jourLong.format(lundi)}. Les créneaux « proposés » n'occupent pas le planning tant qu'ils ne sont
-        pas validés.
+        {periode === 'mois' ? `Mois de ${moisLong.format(debut)}` : `Semaine du ${jourLong.format(debut)}`}. Les créneaux
+        « proposés » n'occupent pas le planning tant qu'ils ne sont pas validés.
+        {data && personnes.length > 0 && (
+          <>
+            {' '}
+            {personnes.length} personne{personnes.length > 1 ? 's' : ''} sur la période.
+          </>
+        )}
       </p>
 
       {error && <ErrorBanner error={error} />}
       {loading && !data && <p className="muted">Chargement…</p>}
-      {data && personnes.length === 0 && <div className="card vide">Aucun créneau ni indisponibilité cette semaine.</div>}
+      {vide && <div className="card vide">Aucun créneau ni indisponibilité sur cette période.</div>}
 
       {vue === '3d' && sans3d && (
         <div className="alerte" role="alert">
@@ -106,67 +151,18 @@ export function PlanningPage() {
           La vue 3D n'est pas disponible sur cet appareil ou ce navigateur : la grille est affichée à la place.
         </div>
       )}
-      {vue === '3d' && !sans3d && data && personnes.length > 0 && (
+      {en3d && data && personnes.length > 0 && (
         <Suspense fallback={<p className="muted">Chargement de la vue 3D…</p>}>
           <Planning3D
             calendrier={data}
-            lundi={lundi}
+            debut={debut}
             onOuvrirMission={(id) => navigate(`/missions/${id}`)}
             onIndisponible={() => setSans3d(true)}
           />
         </Suspense>
       )}
-
-      {data && personnes.length > 0 && (vue === 'grille' || sans3d) && (
-        <table className="planning">
-          <thead>
-            <tr>
-              <th>Intérimaire</th>
-              {jours.map((j) => (
-                <th key={j.toISOString()}>{jourCourt.format(j)}</th>
-              ))}
-            </tr>
-          </thead>
-          <tbody>
-            {personnes.map((p) => (
-              <tr key={p.id}>
-                <td>
-                  <Lien to={`/interimaires/${p.id}`}>{p.nom}</Lien>
-                </td>
-                {jours.map((jour) => {
-                  const creneaux = data.creneaux.filter(
-                    (c) => c.id_interimaire === p.id && couvreJour(c.debut, c.fin, jour),
-                  )
-                  const indispos = data.indisponibilites.filter(
-                    (x) => x.id_interimaire === p.id && couvreJour(x.debut, x.fin, jour),
-                  )
-                  return (
-                    <td key={jour.toISOString()}>
-                      {creneaux.length + indispos.length > 0 ? (
-                        <ul className="cellule-planning">
-                          {creneaux.map((c) => (
-                            <li key={c.id_affectation} className="creneau">
-                              <Lien to={`/missions/${c.id_mission}`}>{c.metier}</Lien>
-                              <span className="small muted"> · {c.entreprise}</span>
-                              <AffectationBadge statut={c.statut} />
-                            </li>
-                          ))}
-                          {indispos.map((x) => (
-                            <li key={`i${x.id_indisponibilite}`} className="creneau indisponible">
-                              <span aria-hidden="true">⛔ </span>Indisponible
-                              {x.motif && <span className="small muted"> · {x.motif}</span>}
-                            </li>
-                          ))}
-                        </ul>
-                      ) : null}
-                    </td>
-                  )
-                })}
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      )}
+      {!en3d && data && personnes.length > 0 &&
+        (periode === 'mois' ? <GrilleMois calendrier={data} debut={debut} /> : <GrilleSemaine calendrier={data} lundi={debut} />)}
     </>
   )
 }

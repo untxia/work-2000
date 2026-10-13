@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { Calendrier, CreneauCalendrier } from '../api/types'
-import { disposerPlanning } from './planning3d'
+import { disposerPlanning, joursDeLaPeriode } from './planning3d'
 
 const LUNDI = new Date(2026, 10, 2) // lundi 2 novembre 2026, minuit
 
@@ -87,5 +87,19 @@ describe('disposerPlanning', () => {
     expect(scene.blocs).toEqual([])
     expect(scene.lignes).toEqual([])
     expect(scene.profondeur).toBe(0)
+  })
+})
+
+describe('période', () => {
+  it('compte 7 jours pour une semaine et 30 pour novembre', () => {
+    expect(joursDeLaPeriode(calendrier([]))).toBe(7)
+    expect(joursDeLaPeriode({ ...calendrier([]), du: '2026-11-01T00:00:00', au: '2026-12-01T00:00:00' })).toBe(30)
+  })
+
+  it('étend la scène à la durée du mois', () => {
+    const mois = { ...calendrier([creneau({ debut: '2026-11-20T00:00:00', fin: '2026-11-22T00:00:00' })]), du: '2026-11-01T00:00:00', au: '2026-12-01T00:00:00' }
+    const scene = disposerPlanning(mois, new Date(2026, 10, 1))
+    expect(scene.largeur).toBe(30)
+    expect(scene.blocs[0].x).toBeCloseTo(20) // du 20 au 22 : centre à 20 jours du 1er
   })
 })

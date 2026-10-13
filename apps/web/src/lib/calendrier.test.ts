@@ -1,5 +1,15 @@
 import { describe, expect, it } from 'vitest'
-import { ajouterJours, couvreJour, joursDeLaSemaine, lundiDe, versIsoLocal } from './calendrier'
+import {
+  ajouterJours,
+  ajouterMois,
+  couvreJour,
+  debutDuMois,
+  joursDeLaSemaine,
+  joursDuMois,
+  lundiDe,
+  memeJour,
+  versIsoLocal,
+} from './calendrier'
 
 describe('lundiDe', () => {
   it('ramène un mercredi au lundi précédent', () => {
@@ -36,5 +46,24 @@ describe('couvreJour', () => {
   it('exclut un créneau qui finit à minuit pile ou commence le lendemain', () => {
     expect(couvreJour('2026-11-02T08:00:00', '2026-11-03T00:00:00', jour)).toBe(false)
     expect(couvreJour('2026-11-04T00:00:00', '2026-11-05T00:00:00', jour)).toBe(false)
+  })
+})
+
+describe('mois', () => {
+  it('ramène au premier du mois et change de mois, y compris d\'année', () => {
+    expect(versIsoLocal(debutDuMois(new Date(2026, 10, 17, 14)))).toBe('2026-11-01T00:00:00')
+    expect(versIsoLocal(ajouterMois(new Date(2026, 10, 17), 1))).toBe('2026-12-01T00:00:00')
+    expect(versIsoLocal(ajouterMois(new Date(2026, 0, 31), -1))).toBe('2025-12-01T00:00:00')
+  })
+
+  it('compte les jours du mois (novembre 30, février 2028 29)', () => {
+    expect(joursDuMois(new Date(2026, 10, 1))).toHaveLength(30)
+    expect(joursDuMois(new Date(2028, 1, 1))).toHaveLength(29)
+    expect(joursDuMois(new Date(2026, 9, 1))).toHaveLength(31) // octobre, changement d\'heure compris
+  })
+
+  it('compare deux dates par jour', () => {
+    expect(memeJour(new Date(2026, 10, 3, 8), new Date(2026, 10, 3, 23))).toBe(true)
+    expect(memeJour(new Date(2026, 10, 3), new Date(2026, 10, 4))).toBe(false)
   })
 })

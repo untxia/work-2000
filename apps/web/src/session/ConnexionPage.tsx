@@ -3,7 +3,12 @@ import { useNavigate } from 'react-router-dom'
 import { seConnecter } from '../api/auth'
 import { enregistrerJeton } from '../api/client'
 import { ErrorBanner } from '../components/ErrorBanner'
+import { lazy, Suspense } from 'react'
+import { LogoVyra } from '../components/LogoVyra'
 import { Marque } from '../components/Marque'
+
+// Le logo en volume (Three.js) se charge après la page : le formulaire apparaît tout de suite.
+const Logo3D = lazy(() => import('../components/Logo3D').then((m) => ({ default: m.Logo3D })))
 
 /** Page de connexion : email et mot de passe, puis retour à l'accueil. */
 export function ConnexionPage() {
@@ -30,7 +35,10 @@ export function ConnexionPage() {
   return (
     <main className="connexion">
       <div className="card">
-        <Marque grande />
+        <Suspense fallback={<div className="logo-3d logo-plat" style={{ height: 200 }}><LogoVyra taille={110} titre="Vyra" /></div>}>
+          <Logo3D hauteur={200} />
+        </Suspense>
+        <Marque grande sansLogo />
         <h1 style={{ margin: '16px 0' }}>Connexion</h1>
         <form onSubmit={soumettre}>
           {erreur && <ErrorBanner error={erreur} />}
