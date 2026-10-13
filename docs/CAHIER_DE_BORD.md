@@ -2,7 +2,7 @@
 
 Journal de ce qui est fait, décidé et reste à faire. **Règle de tenue :** à chaque lot de travail, ajouter une entrée en haut (la plus récente d'abord) avec la date, ce qui a été fait, les décisions prises, ce qui reste ouvert, et les commits concernés. L'entrée se rédige avant le commit.
 
-## État actuel (12 octobre 2026)
+## État actuel (13 octobre 2026)
 
 | Domaine | État |
 |---|---|
@@ -31,6 +31,19 @@ Journal de ce qui est fait, décidé et reste à faire. **Règle de tenue :** à
 - Durée de conservation des envois après suppression d'un candidat.
 
 ---
+
+## 2026-10-13 — Date et heure de l'en-tête, couleurs par personne, base de démonstration
+
+**Fait**
+- En-tête : l'ancienne horloge est remplacée par `DateHeure` — tuile calendrier (mois, jour, jour de la semaine), heure en grand avec deux-points clignotants et secondes, moment de la journée (matin, après-midi, soirée, nuit) avec soleil ou lune, numéro de semaine. Masqué sous 1250 px de large.
+- Couleurs : chaque intérimaire et chaque candidat a sa teinte (`couleurPersonne`, angle d'or, deux points de départ distincts) ; avatar coloré dans les listes et le planning ; pastille de couleur devant chaque entreprise.
+- Script `apps/api/scripts/peupler_demo.py` : 30 entreprises, 50 intérimaires, 50 candidats, 70 missions, affectations et indisponibilités. Relançable sans doublon (une graine par section).
+
+**Décisions**
+- Le script passe par l'API (pas d'accès direct à la base) pour respecter les règles métier ; il n'est pas lancé en production.
+
+**À savoir**
+- Un état reste signalé par le libellé et l'icône, jamais par la couleur seule.
 
 ## 2026-10-13 — Semaine du planning : menu déroulant des personnes, recherche, sociétés par jour
 

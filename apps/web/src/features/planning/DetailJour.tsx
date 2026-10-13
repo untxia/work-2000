@@ -34,7 +34,7 @@ export function DetailJour({ calendrier, jour, onFermer }: { calendrier: Calendr
               <ul>
                 {liste.map((c) => (
                   <li key={c.id_affectation} style={{ ['--couleur' as string]: couleurEntreprise(c.id_entreprise) }}>
-                    <Avatar nom={c.interimaire_nom} taille={36} />
+                    <Avatar nom={c.interimaire_nom} taille={36} cle={`interimaire:${c.id_interimaire}`} />
                     <div>
                       <Lien to={`/interimaires/${c.id_interimaire}`} {...attributsPersonne('interimaire', c.id_interimaire)}>
                         <b>{c.interimaire_nom}</b>
@@ -61,7 +61,7 @@ export function DetailJour({ calendrier, jour, onFermer }: { calendrier: Calendr
           <ul>
             {indispos.map((x) => (
               <li key={x.id_indisponibilite}>
-                <Avatar nom={x.interimaire_nom} taille={36} />
+                <Avatar nom={x.interimaire_nom} taille={36} cle={`interimaire:${x.id_interimaire}`} />
                 <div>
                   <Lien to={`/interimaires/${x.id_interimaire}`} {...attributsPersonne('interimaire', x.id_interimaire)}>
                     <b>{x.interimaire_nom}</b>

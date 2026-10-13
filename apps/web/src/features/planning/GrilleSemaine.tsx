@@ -38,7 +38,7 @@ export function GrilleSemaine({ calendrier, lundi }: { calendrier: Calendrier; l
           <tr key={p.id} style={{ ['--i' as string]: ligne }}>
             <td>
               <div className="personne">
-                <Avatar nom={p.nom} />
+                <Avatar nom={p.nom} cle={`interimaire:${p.id}`} />
                 <Lien to={`/interimaires/${p.id}`} {...attributsPersonne('interimaire', p.id)}>
                   {p.nom}
                 </Lien>

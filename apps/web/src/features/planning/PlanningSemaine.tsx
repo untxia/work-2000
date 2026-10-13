@@ -190,7 +190,7 @@ export function PlanningSemaine({ calendrier, lundi }: { calendrier: Calendrier;
                     <tr key={`${l.type}:${l.id}`} style={{ ['--i' as string]: ligne }}>
                       <td>
                         <div className="personne">
-                          <Avatar nom={l.nom} />
+                          <Avatar nom={l.nom} cle={`${l.type}:${l.id}`} />
                           <div>
                             <Lien
                               to={`/${l.type === 'candidat' ? 'candidats' : 'interimaires'}/${l.id}`}

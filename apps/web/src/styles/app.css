@@ -299,15 +299,78 @@ table.planning-mois { width: auto; min-width: 100%; font-size: var(--w2k-text-sm
 .icone-3d { flex: none; display: block; }
 .menu a:hover .icone-3d, .indicateur:hover .icone-3d { transform: translateY(-2px) scale(1.08); }
 .icone-3d { transition: transform .18s ease; }
-.horloge { font-size: 2rem; font-weight: 700; font-variant-numeric: tabular-nums; letter-spacing: .02em; color: var(--w2k-primary); line-height: 1; padding: 0 var(--w2k-space-3); border-left: 3px solid var(--w2k-secondary-logo); }
 .indicateur { padding: var(--w2k-space-2) var(--w2k-space-4) var(--w2k-space-2) var(--w2k-space-2); border-radius: var(--w2k-radius-lg); gap: var(--w2k-space-3); }
 .indicateur-texte { display: flex; flex-direction: column; line-height: 1.1; }
 .indicateur-nombre { font-size: var(--w2k-text-xl); }
 .indicateur-libelle { font-size: var(--w2k-text-xs); color: var(--w2k-text-muted); }
 .reglages { padding: var(--w2k-space-1); }
-@media (max-width: 1250px) { .horloge { display: none; } }
+@media (max-width: 1250px) { .date-heure { display: none; } }
 @media (max-width: 767px) { .indicateur-texte .indicateur-libelle { display: none; } .indicateur { padding: var(--w2k-space-1) var(--w2k-space-3) var(--w2k-space-1) var(--w2k-space-1); } }
 
 /* Logo en volume dans l'en-tête : carré, sans marge, sans fond */
 .logo-3d.compact { width: auto; margin: 0; flex: none; }
 .logo-3d.compact .toile-logo { display: block; }
+
+/* Date et heure de l'en-tête : tuile de calendrier et grands chiffres */
+.pastille-societe { display: inline-block; width: 12px; height: 12px; border-radius: 4px; margin-right: 8px; box-shadow: inset 0 -2px 0 rgb(0 0 0 / 0.2); }
+.date-heure { display: flex; align-items: center; gap: var(--w2k-space-4); }
+.tuile-date {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  width: 64px;
+  border-radius: 14px;
+  overflow: hidden;
+  background: var(--w2k-surface);
+  box-shadow: 0 10px 18px -8px color-mix(in srgb, var(--w2k-primary) 70%, transparent), 0 0 0 1px var(--w2k-border);
+  line-height: 1.05;
+  transform: perspective(300px) rotateX(4deg);
+}
+.tuile-mois {
+  width: 100%;
+  text-align: center;
+  padding: 4px 0;
+  font-size: var(--w2k-text-xs);
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: #ffffff;
+  background: linear-gradient(90deg, var(--w2k-primary), var(--w2k-accent-logo));
+}
+.tuile-jour { font-size: 1.9rem; font-weight: 800; padding-top: 4px; font-variant-numeric: tabular-nums; color: var(--w2k-text); }
+.tuile-semaine { font-size: var(--w2k-text-xs); font-weight: 600; text-transform: uppercase; padding-bottom: 5px; color: var(--w2k-text-muted); }
+
+.bloc-heure { display: flex; flex-direction: column; gap: 4px; }
+.heure {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 2px;
+  font-size: 2.35rem;
+  font-weight: 800;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0.02em;
+  background: linear-gradient(100deg, var(--w2k-primary), var(--w2k-secondary-logo));
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  filter: drop-shadow(0 4px 8px color-mix(in srgb, var(--w2k-primary) 35%, transparent));
+}
+.heure .deux-points { animation: clignote 1s steps(2, start) infinite; }
+.heure .secondes {
+  margin-left: 6px;
+  font-size: 1.1rem;
+  font-weight: 700;
+  padding: 2px 6px;
+  border-radius: 8px;
+  color: var(--w2k-on-primary);
+  background: var(--w2k-primary);
+  -webkit-text-fill-color: var(--w2k-on-primary);
+  filter: none;
+}
+@keyframes clignote { 50% { opacity: 0.25; } }
+.sous-heure { display: flex; align-items: center; gap: 6px; font-size: var(--w2k-text-sm); font-weight: 600; color: var(--w2k-text-muted); }
+.icone-moment { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.icone-moment.soleil { color: #f59e0b; fill: color-mix(in srgb, #f59e0b 35%, transparent); }
+.icone-moment.lune { color: var(--w2k-secondary); fill: color-mix(in srgb, var(--w2k-secondary) 30%, transparent); }
+@media (prefers-reduced-motion: reduce) { .heure .deux-points { animation: none; } }

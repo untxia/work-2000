@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { creerEntreprise, listerEntreprises, modifierEntreprise } from '../../api/entreprises'
 import type { Entreprise } from '../../api/types'
+import { couleurEntreprise } from '../../lib/couleurs'
 import { attributsCarte } from '../apercu/carte'
 import { ChampRecherche } from '../../components/ChampRecherche'
 import { ChargerPlus } from '../../components/ChargerPlus'
@@ -72,6 +73,7 @@ export function EntreprisesPage() {
             {entreprises.map((e) => (
               <tr key={e.id_entreprise} {...attributsCarte('entreprise', e.id_entreprise)}>
                 <td>
+                  <span className="pastille-societe" style={{ background: couleurEntreprise(e.id_entreprise) }} aria-hidden="true" />
                   <b>{e.nom}</b>
                   {e.localisation && <div className="small muted">{e.localisation}</div>}
                 </td>

@@ -3,6 +3,7 @@ import { useNavigate } from 'react-router-dom'
 import { Lien } from '../../components/Lien'
 import { creerInterimaire, listerInterimaires } from '../../api/interimaires'
 import type { InterimaireSaisie } from '../../api/types'
+import { Avatar } from '../../components/Avatar'
 import { attributsCarte } from '../apercu/carte'
 import { ChampRecherche } from '../../components/ChampRecherche'
 import { ChargerPlus } from '../../components/ChargerPlus'
@@ -59,9 +60,12 @@ export function InterimairesPage() {
             {interimaires.map((i) => (
               <tr key={i.id_interimaire} {...attributsCarte('interimaire', i.id_interimaire)}>
                 <td>
-                  <Lien to={`/interimaires/${i.id_interimaire}`}>
-                    {i.prenom} {i.nom}
-                  </Lien>
+                  <div className="personne">
+                    <Avatar nom={`${i.prenom} ${i.nom}`} cle={`interimaire:${i.id_interimaire}`} />
+                    <Lien to={`/interimaires/${i.id_interimaire}`}>
+                      {i.prenom} {i.nom}
+                    </Lien>
+                  </div>
                 </td>
                 <td>{i.localisation ?? '—'}</td>
                 <td>{i.telephone ?? i.email}</td>

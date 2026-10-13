@@ -10,7 +10,7 @@ import { useInclinaison } from '../hooks/useInclinaison'
 import { useProfil } from '../session/Session'
 import { ApercuSurvol } from './ApercuSurvol'
 import { FicheFlottante } from './FicheFlottante'
-import { Horloge } from './Horloge'
+import { DateHeure } from './DateHeure'
 import { IconeMenu } from './IconeMenu'
 import { Marque } from './Marque'
 import { MotifEntete } from './MotifEntete'
@@ -34,8 +34,6 @@ const ENTREES: { vers: string; libelle: string; compteur?: Compteur; admin?: boo
 ]
 
 const LIBELLES_ROLE = { admin: 'Administrateur', recruteur: 'Recruteur', lecteur: 'Lecture seule' } as const
-
-const dateDuJour = new Intl.DateTimeFormat('fr-FR', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })
 
 /** Salutation selon l'heure : « Bonjour » jusqu'à 18 h, « Bonsoir » ensuite. */
 function salutation(maintenant: Date): string {
@@ -83,9 +81,8 @@ export function Layout() {
             {salutation(new Date())}
             {profil.via === 'jeton' ? ` ${profil.nom.split(' ')[0]}` : ''}
           </span>
-          <span className="date">{dateDuJour.format(new Date())}</span>
         </div>
-        <Horloge />
+        <DateHeure />
         <ul className="indicateurs" aria-label="À traiter">
           {INDICATEURS.map((i) => (
             <li key={i.compteur}>

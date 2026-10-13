@@ -58,7 +58,7 @@ export function GrilleMois({ calendrier, debut }: { calendrier: Calendrier; debu
             <tr key={p.id} style={{ ['--i' as string]: ligne }}>
               <th scope="row" className="colonne-nom">
                 <span className="personne">
-                  <Avatar nom={p.nom} taille={28} />
+                  <Avatar nom={p.nom} taille={28} cle={`interimaire:${p.id}`} />
                   <Lien to={`/interimaires/${p.id}`} {...attributsPersonne('interimaire', p.id)}>
                     {p.nom}
                   </Lien>

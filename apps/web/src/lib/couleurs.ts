@@ -26,3 +26,30 @@ export function couleurEntreprise(idEntreprise: number): string {
 export function styleCouleur(idEntreprise: number): Record<string, string> {
   return { '--couleur': couleurEntreprise(idEntreprise) }
 }
+
+/** Décalage de teinte de départ de chaque type de personne : intérimaires et candidats n'ont pas les mêmes teintes. */
+const DEPART_PERSONNE: Record<string, number> = { interimaire: 20, candidat: 200 }
+
+/**
+ * Teinte d'une personne, à partir d'une clé `interimaire:12` ou `candidat:7` (angle d'or sur l'identifiant : les
+ * identifiants consécutifs ont des teintes bien séparées). Toute autre clé (un nom) donne une teinte calculée sur
+ * le texte.
+ */
+export function teintePersonne(cle: string): number {
+  const m = /^(interimaire|candidat):(\d+)$/.exec(cle)
+  if (m) return (((DEPART_PERSONNE[m[1]] + Number(m[2]) * ANGLE_D_OR) % 360) + 360) % 360
+  let somme = 0
+  for (const c of cle) somme = (somme * 31 + c.charCodeAt(0)) % 9973
+  return somme % 360
+}
+
+/** Couleur d'une personne (liseré, fond teinté). */
+export function couleurPersonne(cle: string): string {
+  return `hsl(${teintePersonne(cle).toFixed(0)} 70% 50%)`
+}
+
+/** Dégradé de la pastille d'initiales d'une personne. */
+export function degradePersonne(cle: string): string {
+  const h = teintePersonne(cle)
+  return `linear-gradient(145deg, hsl(${h.toFixed(0)} 78% 60%), hsl(${((h + 30) % 360).toFixed(0)} 72% 40%))`
+}

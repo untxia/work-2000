@@ -1,12 +1,4 @@
-/** Dégradés de marque ; la couleur d'une personne est toujours la même (calculée sur son nom). */
-const DEGRADES = [
-  ['#7a5cff', '#4f46e5'],
-  ['#19b8ff', '#2563eb'],
-  ['#ff6fa8', '#be185d'],
-  ['#2fd6a0', '#0f766e'],
-  ['#ffb454', '#c2410c'],
-  ['#c084fc', '#7e22ce'],
-] as const
+import { degradePersonne } from '../lib/couleurs'
 
 /** Initiales d'un nom : première lettre du premier et du dernier mot (« Nadia Benali » → « NB »). */
 export function initiales(nom: string): string {
@@ -17,25 +9,17 @@ export function initiales(nom: string): string {
   return (premiere + derniere).toUpperCase()
 }
 
-function indice(nom: string): number {
-  let somme = 0
-  for (const c of nom) somme = (somme * 31 + c.charCodeAt(0)) % 9973
-  return somme % DEGRADES.length
-}
-
-/** Couleur principale d'une personne (la même que sa pastille), pour un liseré ou un fond. */
-export function couleurPersonne(nom: string): string {
-  return DEGRADES[indice(nom)][0]
-}
-
-/** Pastille ronde d'une personne : initiales sur un dégradé. Décorative (le nom est écrit à côté). */
-export function Avatar({ nom, taille = 32 }: { nom: string; taille?: number }) {
-  const [de, a] = DEGRADES[indice(nom)]
+/**
+ * Pastille ronde d'une personne : initiales sur un dégradé de sa couleur. Décorative (le nom est écrit à côté).
+ * `cle` (`interimaire:12`, `candidat:7`) donne une couleur propre à chaque personne ; sans elle, la couleur est
+ * calculée sur le nom.
+ */
+export function Avatar({ nom, taille = 32, cle }: { nom: string; taille?: number; cle?: string }) {
   return (
     <span
       className="avatar"
       aria-hidden="true"
-      style={{ width: taille, height: taille, fontSize: taille * 0.4, background: `linear-gradient(145deg, ${de}, ${a})` }}
+      style={{ width: taille, height: taille, fontSize: taille * 0.4, background: degradePersonne(cle ?? nom) }}
     >
       {initiales(nom)}
     </span>

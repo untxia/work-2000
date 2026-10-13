@@ -1,9 +1,9 @@
 import { useState } from 'react'
 import type { Calendrier } from '../../api/types'
-import { Avatar, couleurPersonne } from '../../components/Avatar'
+import { Avatar } from '../../components/Avatar'
 import { Lien } from '../../components/Lien'
 import { ajouterJours, couvreJour, horaireDuJour, joursDuMois, lundiDe, memeJour } from '../../lib/calendrier'
-import { styleCouleur } from '../../lib/couleurs'
+import { couleurPersonne, styleCouleur } from '../../lib/couleurs'
 import { LIBELLES_STATUT_AFFECTATION } from '../../lib/libelles'
 import { DetailJour } from './DetailJour'
 
@@ -93,7 +93,7 @@ export function CalendrierMois({ calendrier, debut }: { calendrier: Calendrier; 
                   {lignes.slice(0, MAX_PAR_CASE).map((l) =>
                     l.type === 'indisponible' ? (
                       <li key={l.cle} className="ligne-cal indisponible" title={`${l.x.interimaire_nom} : indisponible${l.x.motif ? ` — ${l.x.motif}` : ''}`}>
-                        <Avatar nom={l.x.interimaire_nom} taille={26} />
+                        <Avatar nom={l.x.interimaire_nom} taille={26} cle={`interimaire:${l.x.id_interimaire}`} />
                         <span className="texte">
                           <b>{l.x.interimaire_nom}</b>
                           <span className="muted">⛔ indisponible{l.x.motif ? ` · ${l.x.motif}` : ''}</span>
@@ -103,9 +103,9 @@ export function CalendrierMois({ calendrier, debut }: { calendrier: Calendrier; 
                       <li
                         key={l.cle}
                         className={`ligne-cal ${l.type}`}
-                        style={{ ...styleCouleur(l.c.id_entreprise), ['--personne' as string]: couleurPersonne(l.c.interimaire_nom) }}
+                        style={{ ...styleCouleur(l.c.id_entreprise), ['--personne' as string]: couleurPersonne(`interimaire:${l.c.id_interimaire}`) }}
                       >
-                        <Avatar nom={l.c.interimaire_nom} taille={26} />
+                        <Avatar nom={l.c.interimaire_nom} taille={26} cle={`interimaire:${l.c.id_interimaire}`} />
                         <Lien
                           to={`/missions/${l.c.id_mission}`}
                           title={`${l.c.interimaire_nom} · ${l.c.metier} · ${l.c.entreprise} — ${LIBELLES_STATUT_AFFECTATION[l.c.statut]}`}

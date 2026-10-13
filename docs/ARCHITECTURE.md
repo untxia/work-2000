@@ -104,7 +104,9 @@ src/
 | Écran de lancement animé, page 3D et VR | `components/EcranLancement.tsx`, `styles/lancement.css`, `features/experience/ExperiencePage.tsx` |
 | Icônes 3D du menu et de l'en-tête | `components/IconeMenu.tsx` (un dessin par écran, grille de 32) |
 | Image de fond (nette en-tête, floue derrière) et photo de l'utilisateur | `session/fond.ts`, `styles/fond.css`, `public/fond/`, réglage dans `features/parametres/` |
-| Heure en direct de l'en-tête | `components/Horloge.tsx` |
+| Date et heure en direct de l'en-tête (tuile du jour, heure, moment de la journée, semaine) | `components/DateHeure.tsx` |
+| Couleur de chaque entreprise et de chaque personne (avatars, pastilles, planning) | `lib/couleurs.ts` (`couleurEntreprise`, `couleurPersonne`), `components/Avatar.tsx` |
+| Peupler une base de démonstration (30 entreprises, 50 intérimaires, 50 candidats, missions) | `apps/api/scripts/peupler_demo.py` — relançable sans doublons ; `--url`, `--cle` |
 | Palette Vyra (couleurs plus vives, surcharge de la charte) | `styles/vyra.css` |
 | Envoi à plusieurs (aperçu, suggestions de l'agent, envoi immédiat) | `routers/messages.py` (`preparer_messages`, `apercu`, `suggerer`), `services/agent.py` (`suggerer_destinataires`, `valeurs_mission`) ; interface : `features/messages/NouveauMessageDialog.tsx` |
 | Échéances de la DPAE et des contrats, délais, validation | `services/obligations.py` (délais regroupés en tête de fichier) |

@@ -3,6 +3,7 @@ import { useNavigate } from 'react-router-dom'
 import { Lien } from '../../components/Lien'
 import { creerCandidat, listerCandidats } from '../../api/candidats'
 import type { CandidatSaisie } from '../../api/types'
+import { Avatar } from '../../components/Avatar'
 import { attributsCarte } from '../apercu/carte'
 import { ChampRecherche } from '../../components/ChampRecherche'
 import { ChargerPlus } from '../../components/ChargerPlus'
@@ -58,9 +59,12 @@ export function CandidatsPage() {
             {candidats.map((c) => (
               <tr key={c.id_candidat} {...attributsCarte('candidat', c.id_candidat)}>
                 <td>
-                  <Lien to={`/candidats/${c.id_candidat}`}>
-                    {c.prenom} {c.nom}
-                  </Lien>
+                  <div className="personne">
+                    <Avatar nom={`${c.prenom} ${c.nom}`} cle={`candidat:${c.id_candidat}`} />
+                    <Lien to={`/candidats/${c.id_candidat}`}>
+                      {c.prenom} {c.nom}
+                    </Lien>
+                  </div>
                 </td>
                 <td>{c.metier ?? c.titre_poste ?? '—'}</td>
                 <td>{c.localisation}</td>
