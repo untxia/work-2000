@@ -5,8 +5,8 @@ version **à règles, explicable** : aucun modèle externe, aucune donnée perso
 Il **propose seulement** : chaque proposition garde son origine `agent` et son motif, et attend le clic
 de validation d'un humain (écran « À valider »).
 
-Qui est proposable : intérimaire actif, ayant donné son consentement de contact, sans créneau validé qui
-chevauche la mission et pas déjà sur la mission.
+Qui est proposable : intérimaire actif, ayant donné son consentement de contact, sans créneau validé ni
+indisponibilité qui chevauche la mission et pas déjà sur la mission.
 
 Classement (points, cumulés) — à ajuster ici :
 - même ville que la mission : 40 ;
@@ -27,7 +27,7 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app import models as m
-from app.services import dossier, messagerie, templates
+from app.services import dossier, messagerie, planning, templates
 
 MODELE_ANNONCE = "annonce_mission"
 POINTS_VILLE = 40
@@ -66,6 +66,7 @@ def _proposables(db: Session, mission: m.Mission) -> list[m.Interimaire]:
             m.Interimaire.supprime_le.is_(None),
             m.Interimaire.consentement_contact.is_(True),
             m.Interimaire.id_interimaire.not_in(occupes),
+            m.Interimaire.id_interimaire.not_in(planning.ids_indisponibles(mission.date_debut, mission.date_fin)),
         )
         .all()
     )

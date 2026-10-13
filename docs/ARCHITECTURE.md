@@ -88,6 +88,8 @@ src/
 | Affichage sur téléphone (tableaux en cartes, ajout à l'écran d'accueil) | `styles/app.css` (`@media (max-width: 767px)`), `hooks/useEtiquettesTableaux.ts`, `public/manifest.webmanifest` |
 | Classement, propositions, annonces et remplacement de l'agent | `services/agent.py` (points en tête de fichier ; `classer` est le point à remplacer pour un modèle de langage) |
 | Absence d'un intérimaire | `routers/missions.py`, `signaler_absence` |
+| Occupé, indisponible, modification d'une mission (règles du planning) | `services/planning.py` |
+| Calendrier et indisponibilités | `routers/planning.py` |
 | Échéances de la DPAE et des contrats, délais, validation | `services/obligations.py` (délais regroupés en tête de fichier) |
 | Droits (rôles), authentification, comptes | `security.py` (dépendances `authentifier`, `exiger_admin`), `services/comptes.py`, `routers/comptes.py` |
 | Anonymisation à la suppression (sur demande ou par échéance) | `services/rgpd.py` (`anonymiser_candidat`, `anonymiser_interimaire`) |

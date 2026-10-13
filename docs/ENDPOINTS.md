@@ -167,6 +167,9 @@ RIB et numéro de sécurité sociale sont **chiffrés en base** et **jamais renv
 | DELETE | `/interimaires/{id}/documents/{id_document}` | Retire une pièce | 204 | 404 |
 | GET | `/interimaires/{id}/dossier` | Données et pièces manquantes ou expirées (alerte « pièce manquante ») | 200 | 404 |
 | GET | `/interimaires/{id}/planning?du&au` | Créneaux proposés ou validés, du plus proche au plus lointain | 200 | 404 |
+| GET | `/interimaires/{id}/indisponibilites` | Indisponibilités, de la plus proche à la plus lointaine | 200 | 404 |
+| POST | `/interimaires/{id}/indisponibilites` | `{debut, fin, motif?}` : déclare une période d'indisponibilité (n'annule pas une affectation validée) | 201 | 404, 422 |
+| DELETE | `/interimaires/{id}/indisponibilites/{id_indisponibilite}` | Supprime l'indisponibilité | 204 | 404 |
 
 **Corps de création** : `prenom`, `nom`, `email` (obligatoires) ; `telephone`, `localisation`, `canal_prefere` (`email`, `sms`, `whatsapp`), `consentement_contact` (défaut `false`), `permis_conduire`, `rib` (IBAN contrôlé), `numero_secu` (15 caractères, clé contrôlée), `id_candidat`.
 
@@ -198,6 +201,18 @@ Une affectation est **proposée** (par un humain ou par l'agent IA, champ `origi
 **Annulation d'une mission** : tous ses créneaux passent à `annule`.
 
 **Réponses** : une mission renvoie `entreprise_nom` ; une affectation renvoie `interimaire_nom`, `mission_metier`, `mission_debut`, `mission_fin`, `entreprise_nom` et ses `alertes` (phrases lisibles, par exemple « Pièce manquante : pièce d'identité »), pour l'affichage.
+
+## Calendrier — `/planning`
+
+| Méthode | Route | Description | Succès | Erreurs |
+|---|---|---|---|---|
+| GET | `/planning/?du&au&id_interimaire` | **Calendrier** : créneaux (proposés ou validés, hors annulés) et indisponibilités des intérimaires actifs qui chevauchent [du, au[ ; 93 jours au plus ; `id_interimaire` limite à une personne | 200 | 401, 422 |
+
+**Modification d'une mission** (`PATCH /missions/{id}`) : les dates et le nombre de postes sont contrôlés contre le
+planning. La modification est refusée **en entier** (409, avec la liste de ce qui bloque) si un créneau partiel
+sortirait des nouvelles dates, si une personne validée se retrouverait sur un créneau déjà pris, ou si le nombre de
+postes descendait sous le nombre de personnes validées. Les créneaux qui couvraient toute la mission la suivent, et les
+échéances de DPAE et de contrats non transmis sont recalculées. Une mission terminée ou annulée ne se modifie plus.
 
 ## Canal habituel
 

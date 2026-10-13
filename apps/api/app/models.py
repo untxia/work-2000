@@ -306,6 +306,34 @@ class Interimaire(Base):
         back_populates="interimaire", cascade="all, delete-orphan"
     )
     affectations: Mapped[list["Affectation"]] = relationship(back_populates="interimaire")
+    indisponibilites: Mapped[list["Indisponibilite"]] = relationship(
+        back_populates="interimaire", cascade="all, delete-orphan"
+    )
+
+
+class Indisponibilite(Base):
+    """Période pendant laquelle un intérimaire ne peut pas travailler (congés, autre emploi).
+
+    Le motif est facultatif et court : ne pas y inscrire de donnée de santé. Il est effacé avec la
+    personne (droit à l'oubli).
+    """
+
+    __tablename__ = "indisponibilite"
+    __table_args__ = (
+        CheckConstraint("fin > debut", name="ck_indisponibilite_periode"),
+        Index("ix_indisponibilite_interimaire_debut", "id_interimaire", "debut"),
+    )
+
+    id_indisponibilite: Mapped[int] = mapped_column(primary_key=True)
+    id_interimaire: Mapped[int] = mapped_column(
+        ForeignKey("interimaire.id_interimaire", ondelete="CASCADE")
+    )
+    debut: Mapped[datetime] = mapped_column(DateTime)
+    fin: Mapped[datetime] = mapped_column(DateTime)
+    motif: Mapped[Optional[str]] = mapped_column(String(200))
+    cree_le: Mapped[datetime] = mapped_column(DateTime, server_default=func.now())
+
+    interimaire: Mapped[Interimaire] = relationship(back_populates="indisponibilites")
 
 
 class DocumentInterimaire(Base):

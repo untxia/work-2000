@@ -202,6 +202,21 @@ Pièce reçue. Seules les **métadonnées** sont stockées ; le fichier lui-mêm
 | date_expiration | TIMESTAMP | | NULL = sans échéance ; pièce expirée = considérée comme à renouveler | Échéance |
 | commentaire | TEXT | | | Note libre |
 
+## indisponibilite
+
+Période pendant laquelle un intérimaire ne peut pas travailler (congés, autre emploi). Prise en compte par
+l'agent, par la liste des disponibles et par les alertes de validation ; elle **n'annule pas** une
+affectation déjà validée.
+
+| Champ | Type | Obl. | Règle / valeurs | Description | Sensibilité |
+|---|---|---|---|---|---|
+| id_indisponibilite | SERIAL | ✓ | PK | Identifiant | |
+| id_interimaire | INTEGER | ✓ | FK → interimaire, cascade | Intérimaire | |
+| debut | TIMESTAMP | ✓ | | Début de la période | |
+| fin | TIMESTAMP | ✓ | `fin > debut` | Fin de la période (exclue) | |
+| motif | VARCHAR(200) | | court ; **ne pas y inscrire de donnée de santé** ; effacé avec la personne | Motif facultatif | ⚠ à surveiller |
+| cree_le | TIMESTAMP | ✓ | défaut `now()` | Date de saisie | |
+
 ## mission
 
 | Champ | Type | Obl. | Règle / valeurs | Description |

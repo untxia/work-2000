@@ -32,6 +32,37 @@ Journal de ce qui est fait, décidé et reste à faire. **Règle de tenue :** à
 
 ---
 
+## 2026-10-13 — Planning : indisponibilités, calendrier, modification d'une mission
+
+**Demande** : « et pour le planning ? », puis « fais ce qu'il y a à faire » (vue calendrier, modification de
+mission, disponibilités).
+
+**Fait (API)**
+- **Indisponibilités** (migration `0009`, table `indisponibilite`) : période par intérimaire, motif court
+  facultatif. L'agent ne propose pas une personne indisponible, la liste des disponibles les exclut, et une
+  proposition manuelle sur une indisponibilité reçoit une **alerte** (non bloquante). Effacées avec la personne.
+- **Calendrier** `GET /planning/` : créneaux et indisponibilités sur une période (93 jours au plus), filtrable par
+  personne.
+- **Modification d'une mission** : refus en entier avec la liste de ce qui bloque (créneau partiel hors des
+  nouvelles dates, personne déjà prise ailleurs, postes sous le nombre de validés) ; les créneaux qui couvraient
+  toute la mission la suivent ; échéances DPAE et contrats recalculées ; mission finie ou annulée non modifiable.
+- 143 tests API (19 nouveaux).
+
+**Décisions**
+- Une indisponibilité déclarée **n'annule pas** une affectation validée : c'est à un humain de traiter
+  (absence). Elle sert aux propositions à venir et aux alertes.
+- Le motif d'indisponibilité est court et ne doit pas contenir de donnée de santé (rappel dans le dictionnaire).
+- Une formalité **déjà transmise** n'est pas recalculée en cas de décalage : elle est à corriger à la main.
+
+**Limites**
+- Pas de récurrence (tous les lundis), pas de repos légal entre deux missions, pas de passage automatique en
+  « en cours » ou « finie ».
+- La modification d'un créneau individuel (hors mission entière) n'existe pas : annuler puis reproposer.
+
+**Commits** : ce lot (API) ; l'interface suit.
+
+---
+
 ## 2026-10-12 — Version mobile
 
 **Demande** : « est-ce qu'il y a la version mobile du logiciel ? », puis « sinon créer la version pour mobile en même temps ».

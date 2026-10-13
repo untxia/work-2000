@@ -17,7 +17,7 @@ from app.config import settings
 from app.database import get_db
 from app.recherche import filtrer_par_texte
 from app.routers.interimaires import trouver as trouver_interimaire
-from app.services import agent, dossier, obligations
+from app.services import agent, dossier, obligations, planning
 from app.services.rgpd import enregistrer_contact
 from app.valeurs import OrigineAffectation, StatutAffectation, StatutMission
 from app.validation import naif
@@ -154,14 +154,16 @@ def _mission_out(mission: m.Mission) -> MissionOut:
 
 
 def _affectation_out(a: m.Affectation) -> AffectationOut:
-    """Affectation avec les noms à afficher et les alertes de dossier de l'intérimaire."""
+    """Affectation avec les noms à afficher, les alertes de dossier et les indisponibilités sur le créneau."""
     sortie = AffectationOut.model_validate(a)
     sortie.interimaire_nom = f"{a.interimaire.prenom} {a.interimaire.nom}"
     sortie.mission_metier = a.mission.metier
     sortie.mission_debut = a.mission.date_debut
     sortie.mission_fin = a.mission.date_fin
     sortie.entreprise_nom = a.mission.entreprise.nom
-    sortie.alertes = dossier.alertes(a.interimaire)
+    sortie.alertes = dossier.alertes(a.interimaire) + [
+        planning.alerte_indisponibilite(x) for x in planning.indisponibilites_sur(a.interimaire, a.debut, a.fin)
+    ]
     return sortie
 
 
@@ -228,15 +230,36 @@ def obtenir_mission(id_mission: int, db: Session = Depends(get_db)):
 
 @router.patch("/{id_mission}", response_model=MissionOut)
 def modifier_mission(id_mission: int, body: MissionUpdate, db: Session = Depends(get_db)):
-    mission = _mission(db, id_mission)
-    champs = body.model_dump(exclude_unset=True)
+    """Modifie une mission : statut, métier, lieu, dates, nombre de postes.
 
+    Les dates et le nombre de postes sont contrôlés contre le planning (voir `planning.conflits_modification`) :
+    la modification est refusée en entier, avec la liste de ce qui bloque. Les créneaux qui couvraient toute
+    la mission suivent ses nouvelles dates.
+    """
+    mission = _mission(db, id_mission)
+    champs = {k: v for k, v in body.model_dump(exclude_unset=True).items() if v is not None}
     statut = champs.pop("statut", None)
+
+    if mission.statut in ("finie", "annulee") and champs:
+        raise HTTPException(status_code=409, detail=f"La mission est {mission.statut} : elle ne peut plus être modifiée")
+    if statut and statut != mission.statut and statut not in TRANSITIONS[mission.statut]:
+        raise HTTPException(status_code=409, detail=f"Passage impossible de « {mission.statut} » à « {statut} »")
+
+    debut = naif(champs["date_debut"]) if "date_debut" in champs else mission.date_debut
+    fin = naif(champs["date_fin"]) if "date_fin" in champs else mission.date_fin
+    postes = champs.get("nombre_postes", mission.nombre_postes)
+    if fin < debut:
+        raise HTTPException(status_code=422, detail="La date de fin est antérieure à la date de début")
+    if postes < 1:
+        raise HTTPException(status_code=422, detail="Il faut au moins un poste")
+
+    changement_planning = (debut, fin, postes) != (mission.date_debut, mission.date_fin, mission.nombre_postes)
+    if changement_planning and statut != "annulee":
+        problemes = planning.conflits_modification(db, mission, debut, fin, postes)
+        if problemes:
+            raise HTTPException(status_code=409, detail=" ; ".join(problemes))
+
     if statut and statut != mission.statut:
-        if statut not in TRANSITIONS[mission.statut]:
-            raise HTTPException(
-                status_code=409, detail=f"Passage impossible de « {mission.statut} » à « {statut} »"
-            )
         mission.statut = statut
         if statut == "annulee":  # l'annulation libère tous les créneaux
             for a in mission.affectations:
@@ -244,25 +267,18 @@ def modifier_mission(id_mission: int, body: MissionUpdate, db: Session = Depends
                     a.statut = "annule"
                     obligations.annuler_pour_affectation(a)
 
-    for k in ("date_debut", "date_fin"):
-        if champs.get(k) is not None:
-            champs[k] = naif(champs[k])
-    debut = champs.get("date_debut", mission.date_debut)
-    fin = champs.get("date_fin", mission.date_fin)
-    if fin < debut:
-        raise HTTPException(status_code=422, detail="La date de fin est antérieure à la date de début")
-    if champs.get("nombre_postes") is not None and champs["nombre_postes"] < 1:
-        raise HTTPException(status_code=422, detail="Il faut au moins un poste")
-    for k, v in champs.items():
-        if v is not None:
-            setattr(mission, k, v)
+    if mission.statut != "annulee":
+        planning.suivre_la_mission(mission, debut, fin)
+    for k in ("metier", "localisation", "nombre_postes"):
+        if k in champs:
+            setattr(mission, k, champs[k])
     db.commit()
     return _mission_out(mission)
 
 
 @router.get("/{id_mission}/interimaires-disponibles", response_model=list[DisponibleOut])
 def interimaires_disponibles(id_mission: int, db: Session = Depends(get_db)):
-    """Intérimaires pouvant être proposés : sans créneau validé qui chevauche et pas déjà sur la mission."""
+    """Intérimaires proposables : libres sur la période (ni créneau validé, ni indisponibilité), pas déjà sur la mission."""
     mission = _mission(db, id_mission)
     # Exclus : déjà pris sur un créneau validé qui chevauche, ou déjà proposé ou validé sur cette mission.
     pris = select(m.Affectation.id_interimaire).where(
@@ -275,7 +291,11 @@ def interimaires_disponibles(id_mission: int, db: Session = Depends(get_db)):
     )
     libres = (
         db.query(m.Interimaire)
-        .filter(m.Interimaire.supprime_le.is_(None), m.Interimaire.id_interimaire.not_in(pris))
+        .filter(
+            m.Interimaire.supprime_le.is_(None),
+            m.Interimaire.id_interimaire.not_in(pris),
+            m.Interimaire.id_interimaire.not_in(planning.ids_indisponibles(mission.date_debut, mission.date_fin)),
+        )
         .order_by(m.Interimaire.nom, m.Interimaire.prenom)
         .all()
     )

@@ -59,6 +59,10 @@ Le script SQL PostgreSQL complet est dans [schema.sql](schema.sql) ; en producti
 - `CK` type_document ∈ {piece_identite, justificatif_rib, attestation_secu, permis_conduire}
 - id_interimaire → interimaire (cascade)
 
+**indisponibilite** (**id_indisponibilite**, #id_interimaire, debut, fin, motif, cree_le)
+- `CK` fin > debut
+- id_interimaire → interimaire (cascade) ; index (id_interimaire, debut)
+
 **mission** (**id_mission**, #id_entreprise, #id_perimetre, metier, localisation, date_debut, date_fin, nombre_postes, statut, cree_le)
 - `CK` date_fin ≥ date_debut ; nombre_postes ≥ 1 ; statut ∈ {ajoutee, en_cours, finie, annulee}
 - id_entreprise → entreprise_utilisatrice (pas de cascade) ; id_perimetre → perimetre_recherche (mis à NULL)

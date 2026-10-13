@@ -61,7 +61,7 @@ def anonymiser_candidat(c: m.Candidat, quand: datetime | None = None) -> None:
 
 
 def anonymiser_interimaire(i: m.Interimaire, quand: datetime | None = None) -> None:
-    """Droit à l'oubli : efface identité, coordonnées, RIB, numéro de sécu et pièces ; le planning reste."""
+    """Droit à l'oubli : efface identité, coordonnées, RIB, sécu, pièces et indisponibilités ; le planning reste."""
     i.supprime_le = quand or datetime.now()
     i.prenom, i.nom = "Anonyme", "Anonyme"
     i.email = f"supprime-interimaire-{i.id_interimaire}@anonyme.invalid"
@@ -71,6 +71,7 @@ def anonymiser_interimaire(i: m.Interimaire, quand: datetime | None = None) -> N
     i.consentement_contact = False
     i.prevenu_le = None
     i.documents.clear()
+    i.indisponibilites.clear()
 
 
 def _relation_en_cours(i: m.Interimaire, maintenant: datetime) -> bool:

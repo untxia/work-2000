@@ -219,6 +219,19 @@ CREATE TABLE document_interimaire (
 	FOREIGN KEY(id_interimaire) REFERENCES interimaire (id_interimaire) ON DELETE CASCADE
 );
 
+CREATE TABLE indisponibilite (
+	id_indisponibilite SERIAL NOT NULL, 
+	id_interimaire INTEGER NOT NULL, 
+	debut TIMESTAMP WITHOUT TIME ZONE NOT NULL, 
+	fin TIMESTAMP WITHOUT TIME ZONE NOT NULL, 
+	motif VARCHAR(200), 
+	cree_le TIMESTAMP WITHOUT TIME ZONE DEFAULT now() NOT NULL, 
+	PRIMARY KEY (id_indisponibilite), 
+	CONSTRAINT ck_indisponibilite_periode CHECK (fin > debut), 
+	FOREIGN KEY(id_interimaire) REFERENCES interimaire (id_interimaire) ON DELETE CASCADE
+);
+CREATE INDEX ix_indisponibilite_interimaire_debut ON indisponibilite (id_interimaire, debut);
+
 CREATE TABLE matching_critere (
 	id_critere SERIAL NOT NULL, 
 	id_matching INTEGER NOT NULL, 
