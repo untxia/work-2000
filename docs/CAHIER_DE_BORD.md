@@ -32,6 +32,38 @@ Journal de ce qui est fait, décidé et reste à faire. **Règle de tenue :** à
 
 ---
 
+## 2026-10-13 — Profils proposés aux entreprises : anonymes
+
+**Demande** : quand on envoie à une société un message pour lui proposer un intérimaire ou un candidat, il ne doit
+indiquer ni le nom, ni le numéro de téléphone, ni rien d'autre qui identifie la personne.
+
+**Fait**
+- **Modèle anonyme** : le message contient une **référence** `P-nnnnn` (celle de l'envoi, sans lien avec l'identifiant
+  du candidat), le métier, l'expérience, la disponibilité et les compétences. Plus de nom, plus de score.
+  L'objet est « Proposition de profil P-nnnnn ».
+- **Contrôle à l'envoi** : si le texte a été retouché avec le nom, le prénom, l'email ou le téléphone du candidat
+  (casse, espaces et points ignorés pour le téléphone), l'envoi est refusé avec la raison, le message passe « en
+  échec » et peut être corrigé puis renvoyé.
+- **Rappel dans l'écran** quand on écrit un message libre à une entreprise.
+- 170 tests API (9 nouveaux).
+
+**Décisions**
+- L'entreprise répond avec la référence ; le recruteur retrouve la personne dans « Envois ».
+- La ville n'est pas communiquée (elle peut suffire à reconnaître quelqu'un dans une petite commune) ; à rediscuter
+  si l'entreprise a besoin de la zone.
+
+**Limites**
+- Le contrôle cherche les données connues (nom, prénom, email, téléphone) ; il ne détecte pas une description qui
+  permettrait de reconnaître la personne autrement.
+- Un message libre à une entreprise, sans envoi de profil associé, n'est pas contrôlé : seule la mise en garde
+  s'affiche.
+- Les messages déjà envoyés avant ce changement ne sont pas modifiés.
+- À valider avec le service juridique : moment où l'identité est révélée (après accord de la personne ?).
+
+**Commits** : ce lot.
+
+---
+
 ## 2026-10-13 — En-tête plus riche
 
 **Demande** : l'en-tête faisait trop vide et trop petit ; mettre une image ou autre chose pour le rendre plus sympa.

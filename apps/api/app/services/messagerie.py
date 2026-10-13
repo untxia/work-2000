@@ -18,7 +18,7 @@ from sqlalchemy.orm import Session
 
 from app import models as m
 from app.config import settings
-from app.services import fournisseurs, rgpd, templates
+from app.services import anonymat, fournisseurs, rgpd, templates
 from app.services.fournisseurs import ErreurEnvoi
 
 MODELE_PREVENANCE = "prevenance_suppression"
@@ -160,6 +160,19 @@ def _adresse(destinataire: Destinataire, canal: str) -> str:
 def _verifier_envoyable(message: m.Message, destinataire: Destinataire) -> None:
     if message.template_id != MODELE_PREVENANCE and not destinataire.contactable:
         raise ErreurEnvoi(f"{destinataire.nom_complet} n'a pas donné son consentement pour être contacté")
+    _verifier_anonymat(message, destinataire)
+
+
+def _verifier_anonymat(message: m.Message, destinataire: Destinataire) -> None:
+    """Un profil proposé à une entreprise ne doit contenir aucune information qui identifie le candidat."""
+    if destinataire.type != "entreprise" or message.envoi is None:
+        return
+    trouvees = anonymat.informations_personnelles(message.envoi.candidat, message.objet, message.contenu)
+    if trouvees:
+        raise ErreurEnvoi(
+            f"Le message contient {', '.join(trouvees)} du candidat : un profil proposé à une entreprise doit "
+            "rester anonyme. Retirez ces informations puis renvoyez."
+        )
 
 
 def valider(db: Session, message: m.Message) -> m.Message:

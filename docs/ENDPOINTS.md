@@ -242,7 +242,9 @@ Un message est **préparé**, relu, puis **validé d'un clic** pour partir. Cycl
 
 **Règles d'envoi** : l'adresse est lue sur la fiche au moment de l'envoi ; un intérimaire sans consentement de contact ne reçoit rien (sauf la prévenance de suppression, obligation légale) ; un message lié à un envoi de profil fait passer l'envoi à `envoye` ; une prévenance envoyée enregistre la prévenance de suppression.
 
-**Statuts** : `a_valider`, `envoye`, `echec`, `refuse`. **Modèles** : `confirmation_candidat`, `notification_entreprise`, `aucun_candidat`, `mission_validee`, `annonce_mission`, `prevenance_suppression`.
+**Statuts** : `a_valider`, `envoye`, `echec`, `refuse`. **Profil proposé à une entreprise** : le message (`notification_entreprise`) est **anonyme** : référence `P-nnnnn` (sans lien avec l'identifiant du candidat), métier, expérience, disponibilité et compétences ; jamais de nom, prénom, email ni téléphone. À l'envoi, un contrôle refuse (statut `echec`, avec la raison) tout message lié à un envoi de profil qui contiendrait ces informations.
+
+**Modèles** : `confirmation_candidat`, `notification_entreprise`, `aucun_candidat`, `mission_validee`, `annonce_mission`, `prevenance_suppression`.
 
 ## Échéances légales — `/obligations`
 

@@ -96,6 +96,7 @@ src/
 | Absence d'un intérimaire | `routers/missions.py`, `signaler_absence` |
 | Occupé, indisponible, modification d'une mission (règles du planning) | `services/planning.py` |
 | Calendrier et indisponibilités | `routers/planning.py` |
+| Anonymat des profils proposés aux entreprises (modèle, référence, contrôle à l'envoi) | `services/templates.py` (`notification_entreprise`), `services/anonymat.py`, `services/messagerie.py` (`_verifier_anonymat`), `routers/envois.py` |
 | Envoi groupé (lot : texte partagé, validation en une fois) | `services/messagerie.py` (`creer_lot`, `modifier_lot`, `rendre_pour`), `routers/messages.py` ; interface : `features/messages/CarteLot.tsx` |
 | Paramètres : thème, relief, accessibilité (taille, contraste, animations, espacement) | `features/parametres/ParametresPage.tsx`, `session/accessibilite.ts` (liste des préférences), `styles/accessibilite.css` |
 | Aperçu agrandi au survol d'une carte, clic pour ouvrir la fiche | `components/ApercuSurvol.tsx` (écouteur), `features/apercu/` (chargeurs par type, panneau, attributs `data-apercu` à poser sur la ligne) |

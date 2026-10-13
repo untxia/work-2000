@@ -24,14 +24,18 @@ MODELES: dict[str, Modele] = {
         "Êtes-vous disponible pour une mission de {metier} chez {entreprise} à {localisation} ?\n\n"
         "Merci de confirmer rapidement.\n\nCordialement,\nWork 2000",
     ),
+    # Profil ANONYME : ni nom, ni prénom, ni coordonnées de la personne (elle n'est pas encore engagée avec
+    # l'entreprise). Seule une référence interne permet de la retrouver ; voir aussi le contrôle d'anonymat
+    # à l'envoi (services/anonymat.py).
     "notification_entreprise": Modele(
-        "Proposition de candidat à une entreprise",
-        "Proposition de candidat",
+        "Proposition de profil à une entreprise (anonyme)",
+        "Proposition de profil {reference}",
         "Bonjour,\n\n"
-        "Nous vous proposons le candidat suivant pour votre mission :\n\n"
-        "Nom: {nom_candidat}\nMétier: {metier}\nExpérience: {experience} ans\n"
-        "Score de matching: {score}%\n\n"
-        "Merci de confirmer la réception.\n\nCordialement,\nWork 2000",
+        "Nous vous proposons un profil pour votre mission :\n\n"
+        "Référence : {reference}\nMétier : {metier}\nExpérience : {experience}\n"
+        "Disponibilité : {disponibilite}\nCompétences : {competences}\n\n"
+        "Pour donner suite, indiquez-nous simplement la référence du profil.\n\n"
+        "Cordialement,\nWork 2000",
     ),
     "aucun_candidat": Modele(
         "Aucun candidat trouvé",

@@ -17,7 +17,7 @@ from app import models as m
 from app.config import settings
 from app.database import get_db
 from app.security import Acteur, authentifier
-from app.services import messagerie, templates
+from app.services import anonymat, messagerie, templates
 from app.services.rgpd import enregistrer_contact
 from app.valeurs import Canal, StatutEnvoi
 
@@ -103,19 +103,25 @@ def creer_envoi(body: EnvoiCreate, acteur: Acteur = Depends(authentifier), db: S
     db.flush()
     enregistrer_contact(candidat)
 
-    contenu = templates.rendre(
-        "notification_entreprise",
-        nom_candidat=f"{candidat.prenom} {candidat.nom}",
-        metier=candidat.metier or perimetre.metier or "N/A",
-        experience=candidat.experience_annees if candidat.experience_annees is not None else "N/A",
-        score=round(score),
-    )
+    # Profil anonyme : ni nom, ni coordonnées de la personne dans ce que reçoit l'entreprise.
+    valeurs = {
+        "reference": anonymat.reference_profil(envoi.id_envoi),
+        "metier": candidat.metier or perimetre.metier or "non précisé",
+        "experience": (
+            f"{candidat.experience_annees} an{'s' if candidat.experience_annees > 1 else ''}"
+            if candidat.experience_annees is not None
+            else "non précisée"
+        ),
+        "disponibilite": candidat.statut_disponibilite or "non précisée",
+        "competences": ", ".join(sorted(cc.competence.nom for cc in candidat.competences)) or "non précisées",
+    }
+    contenu = templates.rendre("notification_entreprise", **valeurs)
     messagerie.creer_message(
         db,
         destinataire_type="entreprise",
         destinataire_id=entreprise.id_entreprise,
         contenu=contenu,
-        objet=templates.rendre_objet("notification_entreprise"),
+        objet=templates.rendre_objet("notification_entreprise", **valeurs),
         canal=body.canal,
         modele="notification_entreprise",
         id_envoi=envoi.id_envoi,

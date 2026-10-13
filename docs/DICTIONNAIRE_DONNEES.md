@@ -154,7 +154,7 @@ Message préparé, à valider avant envoi. L'adresse n'est pas copiée : elle es
 | id_lot | INTEGER | | FK → lot_message, `SET NULL` ; renseigné pour un envoi groupé (deux destinataires ou plus) | Envoi groupé |
 | destinataire_type | VARCHAR(20) | ✓ | `candidat`, `interimaire`, `entreprise` | Type du destinataire |
 | destinataire_id | INTEGER | ✓ | identifiant dans la table correspondante (pas de clé étrangère : le type varie) | Destinataire |
-| template_id | VARCHAR(50) | | NULL = texte libre ; `confirmation_candidat`, `notification_entreprise`, `aucun_candidat`, `mission_validee`, `annonce_mission`, `prevenance_suppression` | Modèle utilisé |
+| template_id | VARCHAR(50) | | NULL = texte libre ; `confirmation_candidat`, `notification_entreprise` (profil anonyme : voir ENDPOINTS), `aucun_candidat`, `mission_validee`, `annonce_mission`, `prevenance_suppression` | Modèle utilisé |
 | canal | VARCHAR(20) | ✓ | `email`, `sms`, `whatsapp` | Canal choisi |
 | objet | VARCHAR(200) | | utilisé pour les mails | Objet |
 | contenu | TEXT | ✓ | | Texte final |

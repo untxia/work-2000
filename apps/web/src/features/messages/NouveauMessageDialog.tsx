@@ -227,6 +227,13 @@ export function NouveauMessageDialog({ onFermer, onTermine }: Props) {
           </div>
         )}
 
+        {!annonce && type === 'entreprise' && (
+          <p className="small muted">
+            Ne mentionnez ni le nom, ni les coordonnées d'un candidat ou d'un intérimaire dans un message à une
+            entreprise : un profil se propose de façon anonyme, avec une référence.
+          </p>
+        )}
+
         {(!annonce || idMission) && (
           <fieldset className="champ" style={{ maxHeight: 220, overflowY: 'auto' }}>
             <legend className="libelle">
