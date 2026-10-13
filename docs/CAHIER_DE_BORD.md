@@ -9,7 +9,7 @@ Journal de ce qui est fait, décidé et reste à faire. **Règle de tenue :** à
 | Sourcing et matching (périmètres, scoring explicable, envois de profils) | Livré (API) |
 | Intérimaires, pièces, missions, planning | Livré (API) ; 71 tests API au total |
 | Interface web | **Livrée pour tous les domaines actuels** : à valider, messages, missions, intérimaires, candidats, entreprises, périmètres, envois, conformité, comptes, échéances, planning (80 tests) ; **recherche et pagination** sur candidats, intérimaires, entreprises et missions ; les autres listes restent limitées à 100 |
-| Messagerie (SMS, WhatsApp, mail) | **File à valider livrée** (API et écran Messages) ; **seuls les mails (SMTP) partent réellement**, SMS et WhatsApp à brancher ; pas de réponses reçues |
+| Messagerie (SMS, WhatsApp, mail) | **File à valider livrée** (API et écran Messages), **envoi à plusieurs en un clic avec suggestions de l'agent** ; **seuls les mails (SMTP) partent réellement**, SMS et WhatsApp à brancher ; pas de réponses reçues |
 | Suppression à 2 ans avec prévenance | **Livré** (API, écran Conformité, commande) ; prévenance à envoyer à la main, entreprises non couvertes, purge à planifier |
 | DPAE et contrats | **Suivi livré** (échéances, validation humaine, transmission) ; documents non générés ni transmis |
 | Agent IA | **Première version à règles livrée** (propositions classées et expliquées, validation humaine) ; pas de modèle de langage |
@@ -29,6 +29,42 @@ Journal de ce qui est fait, décidé et reste à faire. **Règle de tenue :** à
 - Mission de dernière minute : faut-il aussi générer les documents (DPAE, contrat) tout de suite, et sous quel délai ?
 - Signification précise de **F11** (terme des RH de la société).
 - Durée de conservation des envois après suppression d'un candidat.
+
+---
+
+## 2026-10-13 — Envoi simplifié à plusieurs personnes ; planning en page d'accueil
+
+**Demande**
+- Simplifier l'envoi de messages (mails, WhatsApp, SMS) : choisir une ou plusieurs personnes, automatisé par l'IA,
+  et envoyer directement à plusieurs.
+- Mettre le planning en tout premier : c'est la première chose vue à l'ouverture du logiciel.
+
+**Fait**
+- **Fenêtre « Envoyer un message »** (écran Messages) : on choisit quoi (annoncer une mission, ou un autre
+  message), à qui (une ou plusieurs personnes), on voit l'aperçu, puis un clic sur « Envoyer à N personnes ».
+  - **Annonce de mission** : l'agent suggère les personnes (disponibles, joignables, classées, avec les raisons) ;
+    on décoche celles qu'on ne veut pas.
+  - **Autre message** : liste du type choisi avec recherche et « Tous ».
+  - **Aperçu** du message du premier destinataire avant envoi.
+  - **« Préparer pour relecture »** garde l'ancien parcours (file « à valider »).
+- **API** : `valider` et `id_mission` sur la préparation, `POST /messages/apercu`, `GET /messages/suggestions`.
+- **Planning en première entrée du menu et page d'ouverture** (y compris à l'ajout à l'écran d'accueil du téléphone).
+- 153 tests API (10 nouveaux) et 85 tests web (5 nouveaux).
+
+**Décisions**
+- Le clic sur « Envoyer à N personnes » **est** la validation humaine : il suit l'aperçu et la liste affichée.
+  Rien ne part sans lui, et l'agent ne déclenche jamais d'envoi seul.
+- Les personnes sans consentement ne sont pas cochables : elles sont signalées et ne reçoivent rien.
+- Le canal reste celui de chaque personne (ou un canal imposé) ; seuls les mails partent réellement tant que le
+  fournisseur SMS et WhatsApp n'est pas choisi (inchangé).
+
+**Limites**
+- La rédaction « par l'IA » se limite aux modèles et au choix des destinataires : le texte libre n'est pas
+  généré par un modèle de langage.
+- L'envoi à plusieurs est limité à 200 personnes par demande.
+- Pas de planification d'envoi à une heure donnée.
+
+**Commits** : ce lot.
 
 ---
 

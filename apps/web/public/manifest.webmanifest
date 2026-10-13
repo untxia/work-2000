@@ -3,7 +3,7 @@
   "short_name": "Work 2000",
   "description": "Plateforme d'aide à l'intérim : propositions, messages et échéances à valider.",
   "lang": "fr",
-  "start_url": "/a-valider",
+  "start_url": "/planning",
   "scope": "/",
   "display": "standalone",
   "background_color": "#f7f9fc",

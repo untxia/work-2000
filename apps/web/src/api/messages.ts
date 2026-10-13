@@ -41,6 +41,10 @@ export interface NouveauMessage {
   contenu?: string
   objet?: string
   canal?: Canal
+  /** Mission annoncée : ses informations remplissent le modèle. */
+  id_mission?: number
+  /** Envoyer tout de suite au lieu de laisser les messages à valider. */
+  valider?: boolean
 }
 
 export const configurationMessagerie = () => requete<ConfigurationMessagerie>('/messages/configuration')
@@ -62,3 +66,30 @@ export const refuserMessage = (id: number) => requete<Message>(`/messages/${id}/
 
 export const validerLot = (ids: number[]) =>
   requete<Message[]>('/messages/valider-lot', { method: 'POST', body: { ids } })
+
+/** Aperçu du premier message d'un envoi, sans rien créer. */
+export interface Apercu {
+  nombre: number
+  destinataire_nom: string
+  canal: Canal
+  objet: string | null
+  contenu: string
+  /** Personnes qui ne recevront rien (par exemple faute de consentement). */
+  non_contactables: string[]
+}
+
+/** Personne que l'agent suggère pour une annonce, avec les raisons de son classement. */
+export interface Suggestion {
+  type: TypeDestinataire
+  id: number
+  nom: string
+  points: number
+  raisons: string[]
+  contactable: boolean
+}
+
+export const apercuMessage = (message: NouveauMessage) =>
+  requete<Apercu>('/messages/apercu', { method: 'POST', body: message })
+
+export const suggestionsPourMission = (idMission: number, nombre = 20) =>
+  requete<Suggestion[]>('/messages/suggestions', { params: { id_mission: idMission, nombre } })

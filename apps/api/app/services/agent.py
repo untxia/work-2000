@@ -93,6 +93,28 @@ def classer(interimaires: list[m.Interimaire], mission: m.Mission, maintenant: d
     return sorted(candidatures, key=lambda c: (-c.points, c.interimaire.nom, c.interimaire.id_interimaire))
 
 
+def valeurs_mission(mission: m.Mission) -> dict[str, str]:
+    """Variables de modèle qui décrivent la mission (métier, entreprise, lieu, dates)."""
+    return {
+        "metier": mission.metier,
+        "entreprise": mission.entreprise.nom,
+        "localisation": mission.localisation,
+        "debut": f"{mission.date_debut:%d/%m/%Y}",
+        "fin": f"{mission.date_fin:%d/%m/%Y}",
+    }
+
+
+def suggerer_destinataires(
+    db: Session, mission: m.Mission, limite: int = 20, maintenant: datetime | None = None
+) -> list[Candidature]:
+    """Les meilleurs intérimaires proposables pour la mission, classés, avec leurs raisons.
+
+    Sert à pré-remplir la liste des destinataires d'un envoi : l'utilisateur la relit et la corrige.
+    """
+    candidatures = classer(_proposables(db, mission), mission, maintenant or datetime.now())
+    return candidatures[: max(0, limite)]
+
+
 def preparer_annonce(
     db: Session, mission: m.Mission, limite: int = 20, maintenant: datetime | None = None
 ) -> list[m.Message]:
@@ -113,13 +135,7 @@ def preparer_annonce(
             m.Message.statut.in_(("a_valider", "envoye")),
         )
     }
-    valeurs_mission = {
-        "metier": mission.metier,
-        "entreprise": mission.entreprise.nom,
-        "localisation": mission.localisation,
-        "debut": f"{mission.date_debut:%d/%m/%Y}",
-        "fin": f"{mission.date_fin:%d/%m/%Y}",
-    }
+    valeurs = valeurs_mission(mission)
     messages = []
     for candidature in classer(_proposables(db, mission), mission, maintenant):
         if len(messages) >= limite:
@@ -127,14 +143,14 @@ def preparer_annonce(
         i = candidature.interimaire
         if i.id_interimaire in deja:
             continue
-        valeurs = {**valeurs_mission, "prenom": i.prenom, "nom": i.nom}
+        pour_i = {**valeurs, "prenom": i.prenom, "nom": i.nom}
         messages.append(
             messagerie.creer_message(
                 db,
                 destinataire_type="interimaire",
                 destinataire_id=i.id_interimaire,
-                contenu=templates.rendre(MODELE_ANNONCE, **valeurs),
-                objet=templates.rendre_objet(MODELE_ANNONCE, **valeurs),
+                contenu=templates.rendre(MODELE_ANNONCE, **pour_i),
+                objet=templates.rendre_objet(MODELE_ANNONCE, **pour_i),
                 modele=MODELE_ANNONCE,
                 id_mission=mission.id_mission,
             )

@@ -91,6 +91,7 @@ src/
 | Absence d'un intérimaire | `routers/missions.py`, `signaler_absence` |
 | Occupé, indisponible, modification d'une mission (règles du planning) | `services/planning.py` |
 | Calendrier et indisponibilités | `routers/planning.py` |
+| Envoi à plusieurs (aperçu, suggestions de l'agent, envoi immédiat) | `routers/messages.py` (`preparer_messages`, `apercu`, `suggerer`), `services/agent.py` (`suggerer_destinataires`, `valeurs_mission`) ; interface : `features/messages/NouveauMessageDialog.tsx` |
 | Échéances de la DPAE et des contrats, délais, validation | `services/obligations.py` (délais regroupés en tête de fichier) |
 | Droits (rôles), authentification, comptes | `security.py` (dépendances `authentifier`, `exiger_admin`), `services/comptes.py`, `routers/comptes.py` |
 | Anonymisation à la suppression (sur demande ou par échéance) | `services/rgpd.py` (`anonymiser_candidat`, `anonymiser_interimaire`) |

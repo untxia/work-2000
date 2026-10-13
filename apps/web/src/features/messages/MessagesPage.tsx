@@ -14,7 +14,7 @@ import { ErrorBanner } from '../../components/ErrorBanner'
 import { useAsync } from '../../hooks/useAsync'
 import { formatDateHeure } from '../../lib/format'
 import { CANAUX, LIBELLES_CANAL } from '../../lib/libelles'
-import { NouveauMessageDialog } from './NouveauMessageDialog'
+import { NouveauMessageDialog, type Bilan } from './NouveauMessageDialog'
 
 const LIBELLES_TYPE = { candidat: 'Candidat', interimaire: 'Intérimaire', entreprise: 'Entreprise' } as const
 const FILTRES: { valeur: StatutMessage; libelle: string }[] = [
@@ -151,6 +151,20 @@ function CarteMessage({ message, coche, onCocher, onTraite, onErreur }: CartePro
   )
 }
 
+/** Phrase de bilan après un envoi ou une préparation. */
+function resumer({ messages, envoye }: Bilan): string {
+  const pluriel = (n: number) => (n > 1 ? 's' : '')
+  if (!envoye) {
+    const n = messages.length
+    return `${n} message${pluriel(n)} préparé${pluriel(n)} : relisez-le${pluriel(n)} puis validez.`
+  }
+  const envoyes = messages.filter((x) => x.statut === 'envoye')
+  const echecs = messages.length - envoyes.length
+  const simulation = envoyes.some((x) => x.fournisseur === 'journal') ? ' (simulation : rien n’est réellement parti)' : ''
+  const raison = echecs > 0 ? ` ${echecs} en échec : ${messages.find((x) => x.statut === 'echec')?.erreur}` : ''
+  return `${envoyes.length} message${pluriel(envoyes.length)} envoyé${pluriel(envoyes.length)}${simulation}.${raison}`
+}
+
 /** File des messages : préparer, relire, puis valider d'un clic (ou par lot) pour envoyer. */
 export function MessagesPage() {
   const [filtre, setFiltre] = useState<StatutMessage>('a_valider')
@@ -192,7 +206,7 @@ export function MessagesPage() {
       <div className="entete">
         <h1>Messages</h1>
         <button type="button" className="btn" onClick={() => setNouveau(true)}>
-          + Nouveau message
+          + Envoyer un message
         </button>
       </div>
 
@@ -252,10 +266,10 @@ export function MessagesPage() {
       {nouveau && (
         <NouveauMessageDialog
           onFermer={() => setNouveau(false)}
-          onPrepare={(nombre) => {
+          onTermine={(bilan) => {
             setNouveau(false)
-            setFiltre('a_valider')
-            traite(`${nombre} message${nombre > 1 ? 's' : ''} préparé${nombre > 1 ? 's' : ''} : relisez-le${nombre > 1 ? 's' : ''} puis validez.`)
+            setFiltre(bilan.envoye ? (bilan.messages.some((x) => x.statut === 'echec') ? 'echec' : 'envoye') : 'a_valider')
+            traite(resumer(bilan))
           }}
         />
       )}

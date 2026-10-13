@@ -34,7 +34,7 @@ export function App() {
           </Session>
         }
       >
-        <Route index element={<Navigate to="/a-valider" replace />} />
+        <Route index element={<Navigate to="/planning" replace />} />
         <Route path="/a-valider" element={<AValiderPage />} />
         <Route path="/messages" element={<MessagesPage />} />
         <Route path="/echeances" element={<ObligationsPage />} />

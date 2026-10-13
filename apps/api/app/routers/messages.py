@@ -14,7 +14,7 @@ from sqlalchemy.orm import Session
 from app import models as m
 from app.config import settings
 from app.database import get_db
-from app.services import messagerie, templates
+from app.services import agent, messagerie, templates
 from app.valeurs import CANAUX, Canal, StatutMessage, TypeDestinataire
 
 router = APIRouter(prefix="/messages", tags=["messages"])
@@ -36,18 +36,44 @@ class DestinataireIn(BaseModel):
 
 
 class MessageCreate(BaseModel):
-    destinataires: list[DestinataireIn] = Field(min_length=1)
+    destinataires: list[DestinataireIn] = Field(min_length=1, max_length=200)
     modele: Optional[str] = None
     variables: dict[str, str] = {}
     contenu: Optional[str] = None
     objet: Optional[str] = None
     canal: Optional[Canal] = None
+    #: Mission annoncée : ses informations remplissent les variables du modèle et le message lui est rattaché.
+    id_mission: Optional[int] = None
+    #: Envoyer tout de suite (le clic de l'utilisateur sur « Envoyer » vaut validation) au lieu de laisser
+    #: les messages dans la file « à valider ».
+    valider: bool = False
 
 
 class MessageUpdate(BaseModel):
     contenu: Optional[str] = None
     objet: Optional[str] = None
     canal: Optional[Canal] = None
+
+
+class ApercuOut(BaseModel):
+    #: Nombre de messages qui seraient préparés.
+    nombre: int
+    #: Premier message tel qu'il serait envoyé (les suivants ne changent que le nom et le prénom).
+    destinataire_nom: str
+    canal: str
+    objet: Optional[str]
+    contenu: str
+    #: Destinataires qui ne recevront rien, avec la raison (par exemple consentement absent).
+    non_contactables: list[str]
+
+
+class SuggestionOut(BaseModel):
+    type: TypeDestinataire
+    id: int
+    nom: str
+    points: int
+    raisons: list[str]
+    contactable: bool
 
 
 class LotIn(BaseModel):
@@ -142,42 +168,115 @@ def lister_messages(
     return [_out(db, x) for x in q.order_by(m.Message.id_message.desc()).offset(skip).limit(limit)]
 
 
-@router.post("/", response_model=list[MessageOut], status_code=201)
-def preparer_messages(body: MessageCreate, db: Session = Depends(get_db)):
-    """Prépare un message par destinataire, à valider. Un modèle ou un texte libre est exigé."""
+def _mission_annoncee(db: Session, id_mission: Optional[int]) -> Optional[m.Mission]:
+    if id_mission is None:
+        return None
+    mission = db.get(m.Mission, id_mission)
+    if not mission:
+        raise HTTPException(status_code=404, detail="Mission non trouvée")
+    return mission
+
+
+def _verifier_demande(body: MessageCreate) -> None:
     if body.modele is None and not body.contenu:
         raise HTTPException(status_code=422, detail="Choisissez un modèle ou saisissez le message")
     if body.modele is not None and body.modele not in templates.MODELES:
         raise HTTPException(status_code=422, detail=f"Modèle inconnu : {body.modele}")
 
-    messages = []
+
+def _destinataires_uniques(db: Session, body: MessageCreate) -> list[messagerie.Destinataire]:
+    """Destinataires de la demande, sans doublon, chargés ; 404 si l'un d'eux n'existe plus."""
+    vus: set[tuple[str, int]] = set()
+    resultat = []
     for dest in body.destinataires:
+        if (dest.type, dest.id) in vus:
+            continue
+        vus.add((dest.type, dest.id))
         try:
-            destinataire = messagerie.charger_destinataire(db, dest.type, dest.id)
+            resultat.append(messagerie.charger_destinataire(db, dest.type, dest.id))
         except messagerie.DestinataireIntrouvable as e:
             raise HTTPException(status_code=404, detail=f"Destinataire non trouvé : {dest.type} {dest.id}") from e
+    return resultat
 
-        if body.modele:
-            valeurs = {**body.variables, **messagerie.variables_automatiques(destinataire)}
-            requises = set(templates.variables(body.modele))
-            manquantes = sorted(requises - valeurs.keys())
-            if manquantes:
-                raise HTTPException(
-                    status_code=422, detail=f"Variables manquantes pour ce modèle : {', '.join(manquantes)}"
-                )
-            contenu = templates.rendre(body.modele, **valeurs)
-            objet = body.objet or templates.rendre_objet(body.modele, **valeurs)
-        else:
-            contenu, objet = body.contenu or "", body.objet
 
+def _rediger(
+    body: MessageCreate, destinataire: messagerie.Destinataire, mission: Optional[m.Mission]
+) -> tuple[str, Optional[str]]:
+    """Contenu et objet du message pour ce destinataire."""
+    if not body.modele:
+        return body.contenu or "", body.objet
+    de_la_mission = agent.valeurs_mission(mission) if mission else {}
+    valeurs = {**de_la_mission, **body.variables, **messagerie.variables_automatiques(destinataire)}
+    manquantes = sorted(set(templates.variables(body.modele)) - valeurs.keys())
+    if manquantes:
+        raise HTTPException(status_code=422, detail=f"Variables manquantes pour ce modèle : {', '.join(manquantes)}")
+    return templates.rendre(body.modele, **valeurs), body.objet or templates.rendre_objet(body.modele, **valeurs)
+
+
+@router.post("/", response_model=list[MessageOut], status_code=201)
+def preparer_messages(body: MessageCreate, db: Session = Depends(get_db)):
+    """Prépare un message par destinataire ; avec `valider`, les envoie aussitôt.
+
+    Un modèle ou un texte libre est exigé. Chaque envoi est indépendant : un échec (consentement absent,
+    adresse manquante) est enregistré avec sa raison et n'arrête pas les autres.
+    """
+    _verifier_demande(body)
+    mission = _mission_annoncee(db, body.id_mission)
+    messages = []
+    for destinataire in _destinataires_uniques(db, body):
+        contenu, objet = _rediger(body, destinataire, mission)
         messages.append(
             messagerie.creer_message(
-                db, destinataire_type=dest.type, destinataire_id=dest.id, contenu=contenu,
-                objet=objet, canal=body.canal, modele=body.modele,
+                db, destinataire_type=destinataire.type, destinataire_id=destinataire.id, contenu=contenu,
+                objet=objet, canal=body.canal, modele=body.modele, id_mission=body.id_mission,
             )
         )
     db.commit()
+    if body.valider:
+        messages = [messagerie.valider(db, x) for x in messages]
     return [_out(db, x) for x in messages]
+
+
+@router.post("/apercu", response_model=ApercuOut)
+def apercu(body: MessageCreate, db: Session = Depends(get_db)):
+    """Montre le message du premier destinataire et signale ceux qui ne recevront rien. N'écrit rien."""
+    _verifier_demande(body)
+    mission = _mission_annoncee(db, body.id_mission)
+    destinataires = _destinataires_uniques(db, body)
+    premier = destinataires[0]
+    contenu, objet = _rediger(body, premier, mission)
+    return ApercuOut(
+        nombre=len(destinataires),
+        destinataire_nom=premier.nom_complet,
+        canal=body.canal or premier.canal_prefere or "email",
+        objet=objet,
+        contenu=contenu,
+        non_contactables=[
+            d.nom_complet for d in destinataires
+            if not d.contactable and body.modele != messagerie.MODELE_PREVENANCE
+        ],
+    )
+
+
+@router.get("/suggestions", response_model=list[SuggestionOut])
+def suggerer(
+    id_mission: int = Query(..., description="Mission à annoncer"),
+    nombre: int = Query(20, ge=1, le=100),
+    db: Session = Depends(get_db),
+):
+    """L'agent suggère à qui annoncer la mission (les mieux classés d'abord). C'est une proposition : à relire."""
+    mission = _mission_annoncee(db, id_mission)
+    return [
+        SuggestionOut(
+            type="interimaire",
+            id=c.interimaire.id_interimaire,
+            nom=f"{c.interimaire.prenom} {c.interimaire.nom}",
+            points=c.points,
+            raisons=c.raisons,
+            contactable=c.interimaire.consentement_contact,
+        )
+        for c in agent.suggerer_destinataires(db, mission, nombre)
+    ]
 
 
 @router.get("/{id_message}", response_model=MessageOut)
