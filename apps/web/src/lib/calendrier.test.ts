@@ -9,6 +9,7 @@ import {
   lundiDe,
   horaireDuJour,
   memeJour,
+  numeroSemaine,
   versIsoLocal,
 } from './calendrier'
 
@@ -81,5 +82,19 @@ describe('horaireDuJour', () => {
     expect(horaireDuJour(d, f, jour(2))).toBe('dès 08:00')
     expect(horaireDuJour(d, f, jour(4))).toBe('toute la journée')
     expect(horaireDuJour(d, f, jour(6))).toBe("jusqu'à 17:00")
+  })
+})
+
+describe('numeroSemaine', () => {
+  it('donne la semaine ISO : le lundi 12 octobre 2026 est en semaine 42', () => {
+    expect(numeroSemaine(new Date(2026, 9, 12))).toBe(42)
+    expect(numeroSemaine(new Date(2026, 9, 18))).toBe(42) // le dimanche est dans la même semaine
+    expect(numeroSemaine(new Date(2026, 9, 19))).toBe(43)
+  })
+
+  it('gère les semaines à cheval sur deux années', () => {
+    expect(numeroSemaine(new Date(2026, 0, 1))).toBe(1) // jeudi 1er janvier 2026
+    expect(numeroSemaine(new Date(2024, 11, 30))).toBe(1) // lundi 30 déc. 2024 : semaine 1 de 2025
+    expect(numeroSemaine(new Date(2027, 0, 1))).toBe(53) // vendredi 1er janv. 2027 : semaine 53 de 2026
   })
 })

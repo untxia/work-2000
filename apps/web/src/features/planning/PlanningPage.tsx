@@ -6,8 +6,8 @@ import { useAsync } from '../../hooks/useAsync'
 import { ajouterJours, ajouterMois, debutDuMois, lundiDe, versIsoLocal } from '../../lib/calendrier'
 import { CalendrierMois } from './CalendrierMois'
 import { GrilleMois } from './GrilleMois'
-import { GrilleSemaine } from './GrilleSemaine'
 import { LegendePlanning } from './LegendePlanning'
+import { PlanningSemaine } from './PlanningSemaine'
 import { personnesDuCalendrier } from './personnes'
 
 // La 3D (Three.js) n'est chargée que si on l'affiche : la grille s'ouvre sans ce poids.
@@ -85,7 +85,9 @@ export function PlanningPage() {
   const pas = (sens: 1 | -1) => (periode === 'mois' ? ajouterMois(debut, sens) : ajouterJours(debut, 7 * sens))
   const aujourdhui = () => (periode === 'mois' ? debutDuMois(new Date()) : lundiDe(new Date()))
   const nomPeriode = periode === 'mois' ? 'mois' : 'semaine'
-  const vide = data !== undefined && personnes.length === 0
+  // La semaine en grille liste toutes les personnes de l'agence : elle n'est jamais « vide ».
+  const semaineEnGrille = periode === 'semaine' && vue === 'grille'
+  const vide = data !== undefined && personnes.length === 0 && !semaineEnGrille
   const en3d = vue === '3d' && !sans3d
 
   // Aller directement à un mois précédent ou futur : « 2026-09 » → 1er septembre 2026.
@@ -155,18 +157,21 @@ export function PlanningPage() {
         )}
       </div>
 
-      <p className="muted">
-        {periode === 'mois' ? `Mois de ${moisLong.format(debut)}` : `Semaine du ${jourLong.format(debut)}`}. Les créneaux
-        « proposés » n'occupent pas le planning tant qu'ils ne sont pas validés.
-        {data && personnes.length > 0 && (
-          <>
-            {' '}
-            {personnes.length} personne{personnes.length > 1 ? 's' : ''} sur la période.
-          </>
-        )}
-      </p>
+      {/* la semaine en grille a sa propre barre « Semaine N » */}
+      {!semaineEnGrille && (
+        <p className="muted">
+          {periode === 'mois' ? `Mois de ${moisLong.format(debut)}` : `Semaine du ${jourLong.format(debut)}`}. Les créneaux
+          « proposés » n'occupent pas le planning tant qu'ils ne sont pas validés.
+          {data && personnes.length > 0 && (
+            <>
+              {' '}
+              {personnes.length} personne{personnes.length > 1 ? 's' : ''} sur la période.
+            </>
+          )}
+        </p>
+      )}
 
-      {data && personnes.length > 0 && <LegendePlanning calendrier={data} />}
+      {data && (personnes.length > 0 || semaineEnGrille) && <LegendePlanning calendrier={data} />}
 
       {error && <ErrorBanner error={error} />}
       {loading && !data && <p className="muted">Chargement…</p>}
@@ -188,9 +193,9 @@ export function PlanningPage() {
           />
         </Suspense>
       )}
-      {!en3d && data && personnes.length > 0 &&
+      {!en3d && data && (periode === 'semaine' || personnes.length > 0) &&
         (periode === 'semaine' ? (
-          <GrilleSemaine calendrier={data} lundi={debut} />
+          <PlanningSemaine calendrier={data} lundi={debut} />
         ) : presentation === 'calendrier' ? (
           <CalendrierMois calendrier={data} debut={debut} />
         ) : (

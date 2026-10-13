@@ -32,6 +32,39 @@ Journal de ce qui est fait, décidé et reste à faire. **Règle de tenue :** à
 
 ---
 
+## 2026-10-13 — Semaine du planning : menu déroulant des personnes, recherche, sociétés par jour
+
+**Demande** : un menu déroulant pour toutes les personnes de l'agence (ou de Tempo), intérimaires et candidats ;
+« Semaine 42 » avec une recherche à côté (par nom ou par société) ; les jours en haut, en dessous ; dans chaque jour,
+la société où la personne travaille.
+
+**Fait**
+- **Barre « Semaine 42 »** (numéro ISO) avec les dates, et à droite la **recherche** : par nom ou prénom, ou par
+  société (les personnes qui y travaillent cette semaine) ; insensible à la casse et aux accents.
+- **Les jours de la semaine** sous cette barre, le jour courant mis en avant.
+- **À gauche, toutes les personnes** de l'agence, en **deux menus déroulants** (« Intérimaires », « Candidats ») qui
+  se replient d'un clic, avec leur nombre ; le choix est mémorisé. Chaque personne a sa pastille, son lien vers sa
+  fiche et un détail (ville, ou métier et disponibilité pour un candidat).
+- **Dans chaque jour : la société** (en couleur, en gras), le métier (lien vers la mission), l'horaire et l'état.
+- Les personnes sans créneau cette semaine restent listées (cases vides).
+- 184 tests web (9 nouveaux), dont le numéro de semaine ISO.
+
+**Décisions**
+- **Tempo** : la liaison n'existe pas encore ; la liste vient de la base de Vyra. Les personnes de Tempo y
+  apparaîtront quand la liaison sera faite (cadrage Tempo toujours ouvert).
+- Les candidats n'ont pas de créneau (le planning concerne les intérimaires) : ils sont listés avec leur
+  disponibilité pour les retrouver et les proposer.
+- Le mois et la 3D gardent leur forme actuelle (personnes ayant des créneaux).
+
+**Limites**
+- Les 100 premières personnes de chaque liste sont chargées (la recherche s'applique à celles-ci) ; au-delà, il
+  faudra une recherche côté serveur.
+- La recherche par société ne trouve que les personnes qui y travaillent la semaine affichée.
+
+**Commits** : ce lot.
+
+---
+
 ## 2026-10-13 — Calendrier du mois : cases détaillées et détail du jour
 
 **Demande** : on ne voyait pas bien le détail de chaque case du planning au mois ; détailler davantage, cases plus

@@ -70,3 +70,15 @@ export function horaireDuJour(debut: string, fin: string, jour: Date): string {
   if (finitCeJour) return `jusqu'à ${heureCourte(f)}`
   return 'toute la journée'
 }
+
+/**
+ * Numéro de semaine ISO 8601 (la semaine 1 est celle qui contient le premier jeudi de l'année ; la semaine
+ * commence le lundi). Peut appartenir à l'année précédente ou suivante pour les premiers et derniers jours.
+ */
+export function numeroSemaine(date: Date): number {
+  const jour = new Date(Date.UTC(date.getFullYear(), date.getMonth(), date.getDate()))
+  const numeroJour = jour.getUTCDay() || 7 // lundi = 1 … dimanche = 7
+  jour.setUTCDate(jour.getUTCDate() + 4 - numeroJour) // le jeudi de la même semaine
+  const debutAnnee = new Date(Date.UTC(jour.getUTCFullYear(), 0, 1))
+  return Math.ceil(((jour.getTime() - debutAnnee.getTime()) / 86_400_000 + 1) / 7)
+}

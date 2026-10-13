@@ -29,6 +29,26 @@ const calendrier: Calendrier = {
 
 const urls = () => vi.mocked(fetch).mock.calls.map(([u]) => decodeURIComponent(String(u)))
 
+// Les personnes de l'agence : deux intérimaires (dont un sans aucun créneau cette semaine) et deux candidats.
+const interimaires = [
+  { id_interimaire: 10, prenom: 'Nadia', nom: 'Benali', localisation: 'Pau' },
+  { id_interimaire: 11, prenom: 'Hugo', nom: 'Perret', localisation: 'Tarbes' },
+  { id_interimaire: 12, prenom: 'Léa', nom: 'Roux', localisation: 'Pau' },
+]
+const candidats = [
+  { id_candidat: 1, prenom: 'Jean', nom: 'Dupont', metier: 'Boucher', statut_disponibilite: 'immédiat' },
+  { id_candidat: 2, prenom: 'Paul', nom: 'Girard', metier: null, statut_disponibilite: 'indisponible' },
+]
+
+/** Simule l'API selon l'adresse : calendrier, intérimaires ou candidats. */
+function simulerApi(donnees: unknown = calendrier) {
+  vi.mocked(fetch).mockImplementation((url) => {
+    const adresse = String(url)
+    const corps = adresse.includes('/interimaires/') ? interimaires : adresse.includes('/candidats/') ? candidats : donnees
+    return Promise.resolve(new Response(JSON.stringify(corps), { status: 200 }))
+  })
+}
+
 function afficher() {
   render(
     <MemoryRouter>
@@ -43,9 +63,7 @@ describe('PlanningPage', () => {
     vi.useFakeTimers({ toFake: ['Date'] })
     vi.setSystemTime(new Date(2026, 10, 4, 10, 0))
     vi.stubGlobal('fetch', vi.fn())
-    vi.mocked(fetch).mockImplementation(() =>
-      Promise.resolve(new Response(JSON.stringify(calendrier), { status: 200 })),
-    )
+    simulerApi()
   })
   afterEach(() => {
     cleanup()
@@ -149,13 +167,12 @@ describe('PlanningPage', () => {
   })
 
   it('dit quand la semaine est vide', async () => {
-    vi.mocked(fetch).mockImplementation(() =>
-      Promise.resolve(
-        new Response(JSON.stringify({ ...calendrier, creneaux: [], indisponibilites: [] }), { status: 200 }),
-      ),
-    )
+    localStorage.clear()
+    simulerApi({ ...calendrier, creneaux: [], indisponibilites: [] })
     afficher()
-    expect(await screen.findByText(/Aucun créneau ni indisponibilité sur cette période/)).toBeTruthy()
+    // en grille de semaine, les personnes restent listées même sans créneau
+    expect(await screen.findByRole('link', { name: 'Léa Roux' })).toBeTruthy()
+    expect(screen.queryByText('Boucherie Lafont')).toBeNull()
   })
 
   it('donne une couleur par entreprise et la rappelle dans une légende', async () => {
@@ -190,5 +207,55 @@ describe('PlanningPage', () => {
     expect(within(fenetre).getByRole('heading', { name: /Mardi 3 novembre 2026/ })).toBeTruthy()
     expect(within(fenetre).getByText('Validés (1)')).toBeTruthy()
     expect(within(fenetre).getByText(/Boucherie Lafont · dès 08:00 · Validée/)).toBeTruthy()
+  })
+
+  it('affiche « Semaine N », les jours et toutes les personnes dans deux menus déroulants', async () => {
+    localStorage.clear()
+    afficher()
+    expect(await screen.findByRole('heading', { name: 'Semaine 45' })).toBeTruthy()
+    // 2 novembre 2026 = lundi de la semaine 45
+    expect(screen.getByText(/du 2 novembre au 8 novembre 2026/)).toBeTruthy()
+
+    // intérimaires (dont Léa Roux, sans créneau) et candidats, chacun dans son groupe
+    expect(await screen.findByRole('link', { name: 'Léa Roux' })).toBeTruthy()
+    expect(screen.getByRole('link', { name: 'Jean Dupont' })).toBeTruthy()
+    expect(screen.getByRole('button', { name: /Intérimaires\s*3/ })).toBeTruthy()
+    expect(screen.getByRole('button', { name: /Candidats\s*2/ })).toBeTruthy()
+  })
+
+  it('montre la société où chaque personne travaille, dans la case du jour', async () => {
+    localStorage.clear()
+    afficher()
+    const ligne = (await screen.findByRole('link', { name: 'Nadia Benali' })).closest('tr')!
+    expect(within(ligne).getAllByText('Boucherie Lafont').length).toBeGreaterThan(0)
+    expect(within(ligne).getAllByRole('link', { name: 'Boucher' }).length).toBeGreaterThan(0)
+  })
+
+  it('replie et déplie un groupe', async () => {
+    localStorage.clear()
+    afficher()
+    await screen.findByRole('link', { name: 'Jean Dupont' })
+    const bouton = screen.getByRole('button', { name: /Candidats/ })
+    expect(bouton.getAttribute('aria-expanded')).toBe('true')
+    fireEvent.click(bouton)
+    expect(bouton.getAttribute('aria-expanded')).toBe('false')
+    expect(screen.queryByRole('link', { name: 'Jean Dupont' })).toBeNull()
+    expect(screen.getByRole('link', { name: 'Nadia Benali' })).toBeTruthy() // l'autre groupe reste ouvert
+  })
+
+  it('recherche par nom, ou par société', async () => {
+    localStorage.clear()
+    afficher()
+    await screen.findByRole('link', { name: 'Nadia Benali' })
+
+    fireEvent.change(screen.getByLabelText('Rechercher une personne ou une société'), { target: { value: 'perret' } })
+    await vi.waitFor(() => expect(screen.queryByRole('link', { name: 'Nadia Benali' })).toBeNull())
+    expect(screen.getByRole('link', { name: 'Hugo Perret' })).toBeTruthy()
+
+    // une société : les personnes qui y travaillent cette semaine (sans tenir compte des accents ni de la casse)
+    fireEvent.change(screen.getByLabelText('Rechercher une personne ou une société'), { target: { value: 'GARAGE' } })
+    await vi.waitFor(() => expect(screen.getByRole('link', { name: 'Hugo Perret' })).toBeTruthy())
+    expect(screen.queryByRole('link', { name: 'Nadia Benali' })).toBeNull()
+    expect(screen.queryByRole('link', { name: 'Jean Dupont' })).toBeNull()
   })
 })

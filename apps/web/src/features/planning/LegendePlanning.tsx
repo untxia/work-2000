@@ -9,7 +9,7 @@ export function LegendePlanning({ calendrier }: { calendrier: Calendrier }) {
   const entreprises = new Map<number, string>()
   for (const c of calendrier.creneaux) entreprises.set(c.id_entreprise, c.entreprise)
   const liste = [...entreprises].sort((a, b) => a[1].localeCompare(b[1], 'fr'))
-  if (liste.length === 0) return null
+  if (liste.length === 0) return null // rien à légender sans créneau
   return (
     <div className="legende-planning" aria-label="Légende des couleurs">
       <span className="legende-titre">Entreprises</span>

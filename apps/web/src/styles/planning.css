@@ -300,3 +300,54 @@ tr:hover > .case-mois { background-color: color-mix(in srgb, var(--w2k-primary) 
 }
 .pastille-entreprise { display: inline-block; width: 10px; height: 10px; border-radius: 3px; background: var(--couleur); margin-right: 6px; }
 dialog.modal:has(.detail-jour) { width: min(640px, 100% - 2rem); max-height: 86vh; overflow-y: auto; }
+
+/* ---- Semaine en menu déroulant : « Semaine 42 », recherche, groupes de personnes --------------------- */
+
+.barre-semaine {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: var(--w2k-space-4);
+  margin-bottom: var(--w2k-space-4);
+  padding: var(--w2k-space-4) var(--w2k-space-6);
+  border-radius: var(--w2k-radius-lg);
+  background: linear-gradient(120deg, color-mix(in srgb, var(--w2k-primary) 16%, var(--w2k-surface)), color-mix(in srgb, var(--w2k-secondary-logo) 10%, var(--w2k-surface)));
+  box-shadow: 0 10px 18px -12px color-mix(in srgb, var(--w2k-primary) 60%, transparent), inset 0 -3px 0 color-mix(in srgb, var(--w2k-primary) 30%, transparent);
+}
+.titre-semaine { margin: 0; font-size: var(--w2k-text-2xl); color: var(--w2k-primary); }
+.barre-semaine .champ { margin: 0; min-width: min(380px, 100%); }
+
+table.planning-semaine tbody.groupe-personnes { display: table-row-group; }
+.groupe-entete th {
+  position: static;
+  background: linear-gradient(90deg, color-mix(in srgb, var(--w2k-primary) 18%, var(--w2k-surface)), transparent);
+  border-radius: var(--w2k-radius-md);
+  padding: 0;
+  text-align: left;
+  text-transform: none;
+}
+.groupe-entete button {
+  display: flex;
+  align-items: center;
+  gap: var(--w2k-space-3);
+  width: 100%;
+  padding: var(--w2k-space-3) var(--w2k-space-4);
+  background: none;
+  border: 0;
+  font: 700 var(--w2k-text-base) var(--w2k-font-sans);
+  color: var(--w2k-primary);
+  cursor: pointer;
+  text-align: left;
+}
+.groupe-entete .chevron { display: inline-block; width: 1.2em; transition: transform 0.15s ease; }
+.groupe-entete .compte {
+  margin-left: var(--w2k-space-2);
+  padding: 1px 10px;
+  border-radius: 999px;
+  font-size: var(--w2k-text-sm);
+  color: var(--w2k-on-primary);
+  background: var(--w2k-primary);
+}
+.societe { font-weight: 700; color: var(--couleur, var(--w2k-primary)); filter: brightness(0.82); }
+.creneau .societe::before { content: ""; display: inline-block; width: 9px; height: 9px; border-radius: 3px; margin-right: 6px; background: var(--couleur); }
