@@ -13,7 +13,7 @@ h3 { font-size: var(--w2k-text-base); margin: 0 0 var(--w2k-space-2); }
 
 /* Gabarit */
 .shell { display: grid; grid-template-columns: 220px 1fr; grid-template-rows: auto 1fr; min-height: 100vh; }
-.topbar { grid-column: 1 / -1; display: flex; align-items: center; gap: var(--w2k-space-6); min-height: 84px; padding: var(--w2k-space-3) var(--w2k-space-6); background: linear-gradient(120deg, color-mix(in srgb, var(--w2k-primary) 12%, var(--w2k-surface)), color-mix(in srgb, var(--w2k-secondary-logo) 9%, var(--w2k-surface)) 55%, var(--w2k-surface)); border-bottom: 1px solid var(--w2k-border); overflow: hidden; }
+.topbar { grid-column: 1 / -1; display: flex; align-items: center; gap: var(--w2k-space-6); min-height: 112px; padding: var(--w2k-space-4) var(--w2k-space-6); background: linear-gradient(120deg, color-mix(in srgb, var(--w2k-primary) 12%, var(--w2k-surface)), color-mix(in srgb, var(--w2k-secondary-logo) 9%, var(--w2k-surface)) 55%, var(--w2k-surface)); border-bottom: 1px solid var(--w2k-border); overflow: hidden; }
 .topbar > * { position: relative; z-index: 1; }
 .topbar .w2k-logo { height: 40px; }
 .menu { background: var(--w2k-surface); border-right: 1px solid var(--w2k-border); padding: var(--w2k-space-4) var(--w2k-space-2); display: flex; flex-direction: column; gap: var(--w2k-space-1); }
@@ -294,3 +294,16 @@ table.planning-mois { width: auto; min-width: 100%; font-size: var(--w2k-text-sm
   .motif-entete { opacity: .1; }
 }
 @media (prefers-reduced-motion: reduce) { .motif-barres { animation: none; } }
+
+/* Icônes 3D, horloge et tuiles d'indicateurs de l'en-tête */
+.icone-3d { flex: none; display: block; }
+.menu a:hover .icone-3d, .indicateur:hover .icone-3d { transform: translateY(-2px) scale(1.08); }
+.icone-3d { transition: transform .18s ease; }
+.horloge { font-size: 2rem; font-weight: 700; font-variant-numeric: tabular-nums; letter-spacing: .02em; color: var(--w2k-primary); line-height: 1; padding: 0 var(--w2k-space-3); border-left: 3px solid var(--w2k-secondary-logo); }
+.indicateur { padding: var(--w2k-space-2) var(--w2k-space-4) var(--w2k-space-2) var(--w2k-space-2); border-radius: var(--w2k-radius-lg); gap: var(--w2k-space-3); }
+.indicateur-texte { display: flex; flex-direction: column; line-height: 1.1; }
+.indicateur-nombre { font-size: var(--w2k-text-xl); }
+.indicateur-libelle { font-size: var(--w2k-text-xs); color: var(--w2k-text-muted); }
+.reglages { padding: var(--w2k-space-1); }
+@media (max-width: 1250px) { .horloge { display: none; } }
+@media (max-width: 767px) { .indicateur-texte .indicateur-libelle { display: none; } .indicateur { padding: var(--w2k-space-1) var(--w2k-space-3) var(--w2k-space-1) var(--w2k-space-1); } }

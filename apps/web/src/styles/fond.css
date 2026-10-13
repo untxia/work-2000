@@ -1,0 +1,41 @@
+/*
+ * Image de fond : nette dans l'en-tête, floutée derrière le reste (session/fond.ts, réglages dans Paramètres).
+ * Présente seulement si <html> porte data-fond. Le flou se règle par data-flou (accessibilite.ts).
+ * Chargé en dernier : il surcharge l'habillage de l'en-tête (vyra.css, relief.css).
+ */
+
+:root { --flou-fond: 14px; --fond-opacite: 0.34; }
+:root[data-theme="dark"] { --fond-opacite: 0.55; }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) { --fond-opacite: 0.55; } }
+:root[data-flou="leger"] { --flou-fond: 6px; }
+:root[data-flou="fort"] { --flou-fond: 26px; }
+
+.fond-image { display: none; }
+
+:root[data-fond] .fond-image {
+  display: block;
+  position: fixed;
+  inset: -40px;
+  z-index: -1;
+  background-image: var(--fond-image);
+  background-size: cover;
+  background-position: center;
+  filter: blur(var(--flou-fond)) saturate(1.15);
+  opacity: var(--fond-opacite);
+  pointer-events: none;
+}
+
+/* En-tête : la même image, nette, avec un voile qui garde le texte lisible */
+:root[data-fond] .topbar,
+:root[data-fond][data-relief="on"] .topbar {
+  background-image:
+    linear-gradient(100deg, color-mix(in srgb, var(--w2k-surface) 88%, transparent) 0%, color-mix(in srgb, var(--w2k-surface) 55%, transparent) 55%, color-mix(in srgb, var(--w2k-surface) 18%, transparent) 100%),
+    var(--fond-image);
+  background-size: cover;
+  background-position: center 42%; /* têtes et épaules des personnes de l'illustration */
+}
+:root[data-fond] .topbar { background-color: var(--w2k-surface); }
+:root[data-fond][data-relief="on"] .topbar { backdrop-filter: none; }
+
+/* Le motif décoratif se fond dans l'image */
+:root[data-fond] .motif-entete { opacity: 0.22; mix-blend-mode: screen; }

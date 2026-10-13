@@ -6,7 +6,7 @@ import { ParametresPage } from './ParametresPage'
 describe('ParametresPage', () => {
   beforeEach(() => {
     localStorage.clear()
-    for (const a of ['data-theme', 'data-relief', 'data-taille', 'data-contraste', 'data-mouvement', 'data-espacement', 'data-apercu']) {
+    for (const a of ['data-theme', 'data-relief', 'data-taille', 'data-contraste', 'data-mouvement', 'data-espacement', 'data-apercu', 'data-fond', 'data-flou']) {
       document.documentElement.removeAttribute(a)
     }
   })
@@ -78,5 +78,26 @@ describe('ParametresPage', () => {
     const blanc = screen.getByRole('link', { name: 'Logo, blanc' })
     expect(blanc.getAttribute('href')).toBe('/marque/logo-blanc.svg')
     expect(blanc.hasAttribute('download')).toBe(true)
+  })
+
+  it('choisit l’image de fond et son flou', () => {
+    afficher()
+    // l'illustration est active par défaut dans l'application ; ici on part d'un document vierge
+    fireEvent.click(screen.getByLabelText(/Aucune image/))
+    expect(racine.hasAttribute('data-fond')).toBe(false)
+    fireEvent.click(screen.getByLabelText(/Illustration Vyra/))
+    expect(racine.getAttribute('data-fond')).toBe('illustration')
+
+    fireEvent.click(screen.getByLabelText('Fort'))
+    expect(racine.getAttribute('data-flou')).toBe('fort')
+  })
+
+  it('refuse un fichier qui n’est pas une image', async () => {
+    afficher()
+    const champ = screen.getByLabelText(/Choisir une photo/)
+    const fichier = new File(['texte'], 'notes.txt', { type: 'text/plain' })
+    fireEvent.change(champ, { target: { files: [fichier] } })
+    expect(await screen.findByRole('alert')).toBeTruthy()
+    expect(screen.getByRole('alert').textContent).toMatch(/n'est pas une image/)
   })
 })

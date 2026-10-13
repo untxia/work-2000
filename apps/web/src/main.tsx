@@ -9,6 +9,7 @@ import './styles/app.css'
 import './styles/relief.css'
 import './styles/accessibilite.css'
 import './styles/lancement.css'
+import './styles/fond.css'
 
 import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
@@ -16,12 +17,14 @@ import { createBrowserRouter, RouterProvider } from 'react-router-dom'
 import { App } from './App'
 import { EcranLancement } from './components/EcranLancement'
 import { initialiserAccessibilite } from './session/accessibilite'
+import { initialiserFond } from './session/fond'
 import { initialiserRelief } from './session/relief'
 import { initialiserTheme } from './session/theme'
 
 initialiserTheme()
 initialiserRelief()
 initialiserAccessibilite()
+initialiserFond()
 
 // Routeur « avec données » : c'est lui qui sait animer les changements de page (View Transitions).
 const routeur = createBrowserRouter([{ path: '*', element: <App /> }])

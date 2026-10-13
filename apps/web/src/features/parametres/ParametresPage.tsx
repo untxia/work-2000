@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { CLIENT, PRODUIT } from '../../marque'
 import {
@@ -7,6 +7,7 @@ import {
   type NomPreference,
   type ValeurPreference,
 } from '../../session/accessibilite'
+import { ErreurPhoto, choisirFond, enregistrerPhoto, lireModeFond, lirePhoto, supprimerPhoto, type ModeFond } from '../../session/fond'
 import { choisirRelief, reliefActif } from '../../session/relief'
 import { choisirTheme, lireTheme, type Theme } from '../../session/theme'
 
@@ -71,6 +72,21 @@ export function ParametresPage() {
   const [mouvement, setMouvement] = useState(() => lirePreference('mouvement'))
   const [espacement, setEspacement] = useState(() => lirePreference('espacement'))
   const [apercu, setApercu] = useState(() => lirePreference('apercu'))
+  const [fond, setFond] = useState<ModeFond>(lireModeFond)
+  const [flou, setFlou] = useState(() => lirePreference('flou'))
+  const [erreurPhoto, setErreurPhoto] = useState<string>()
+  const champPhoto = useRef<HTMLInputElement>(null)
+
+  async function choisirPhoto(fichier: File | undefined) {
+    if (!fichier) return
+    setErreurPhoto(undefined)
+    try {
+      await enregistrerPhoto(fichier)
+      setFond('photo')
+    } catch (e) {
+      setErreurPhoto(e instanceof ErreurPhoto ? e.message : "Impossible d'utiliser cette image.")
+    }
+  }
 
   function preference<N extends NomPreference>(
     nom: N,
@@ -120,6 +136,68 @@ export function ParametresPage() {
           choix={[
             { valeur: 'oui', libelle: 'Activé' },
             { valeur: 'non', libelle: 'Désactivé' },
+          ]}
+        />
+      </section>
+
+      <section className="card" aria-labelledby="titre-fond">
+        <h2 id="titre-fond">Image de fond</h2>
+        <p className="small muted">
+          L'image apparaît nette dans l'en-tête et floutée derrière le contenu. Une photo reste sur cet appareil.
+        </p>
+        <Groupe<ModeFond>
+          nom="fond"
+          titre="Image"
+          valeur={fond}
+          onChange={(v) => {
+            choisirFond(v)
+            setFond(lireModeFond())
+          }}
+          choix={[
+            { valeur: 'illustration', libelle: 'Illustration Vyra', aide: 'une équipe au travail' },
+            { valeur: 'photo', libelle: 'Ma photo', aide: lirePhoto() ? 'celle que vous avez choisie' : 'à choisir ci-dessous' },
+            { valeur: 'aucun', libelle: 'Aucune image' },
+          ]}
+        />
+        <div className="champ">
+          <label htmlFor="photo-fond">Choisir une photo (JPEG, PNG, WebP)</label>
+          <input
+            id="photo-fond"
+            ref={champPhoto}
+            type="file"
+            accept="image/*"
+            onChange={(e) => {
+              void choisirPhoto(e.target.files?.[0])
+              e.target.value = ''
+            }}
+          />
+          {erreurPhoto && (
+            <p className="erreur" role="alert">
+              {erreurPhoto}
+            </p>
+          )}
+        </div>
+        {lirePhoto() && (
+          <button
+            type="button"
+            className="btn secondaire petit"
+            onClick={() => {
+              supprimerPhoto()
+              setFond('illustration')
+            }}
+          >
+            Supprimer ma photo
+          </button>
+        )}
+        <Groupe<ValeurPreference<'flou'>>
+          nom="flou"
+          titre="Flou derrière le contenu"
+          valeur={flou}
+          onChange={preference('flou', setFlou)}
+          choix={[
+            { valeur: 'leger', libelle: 'Léger' },
+            { valeur: 'moyen', libelle: 'Moyen' },
+            { valeur: 'fort', libelle: 'Fort' },
           ]}
         />
       </section>

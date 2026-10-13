@@ -32,6 +32,41 @@ Journal de ce qui est fait, décidé et reste à faire. **Règle de tenue :** à
 
 ---
 
+## 2026-10-13 — En-tête plus grand avec heure, icônes 3D colorées, image de fond
+
+**Demande**
+- En-tête : garder le décor (apprécié), le faire mieux, y ajouter l'heure, le rendre un peu plus grand.
+- Indicateurs (À valider, Messages, Échéances) et engrenage : plus jolis ; icônes du menu en 3D et en couleur.
+- Une image (personnes qui travaillent) qui couvre l'en-tête **et** le fond du logiciel ; **floue** derrière le
+  contenu, **nette** dans l'en-tête.
+
+**Fait**
+- **En-tête** plus haut (112 px) : « Bonjour » (ou « Bonsoir »), la date et **l'heure en direct** (à la seconde) ;
+  le décor de créneaux est conservé et se fond dans l'image.
+- **Tuiles d'indicateurs** : icône 3D, grand nombre, libellé ; engrenage 3D.
+- **13 icônes 3D en couleur** (calendrier, coche verte, bulle, horloge, mallette, silhouettes, plus, immeubles,
+  cible, avion en papier, bouclier, clé, engrenage) : dégradé, reflet et ombre portée ; elles réagissent au survol.
+- **Image de fond** : nette dans l'en-tête, floue derrière le reste. Par défaut, une **illustration** d'équipe au
+  travail dessinée pour Vyra. **Paramètres › Image de fond** : illustration, **ma photo** (choisie sur l'appareil,
+  réduite à 1600 px puis gardée dans le navigateur), ou aucune ; réglage du flou (léger, moyen, fort).
+- 163 tests web (12 nouveaux).
+
+**Décisions**
+- **Pas de photo tierce embarquée** : une photo de personnes demande une licence et, si ce sont des personnes
+  reconnaissables, leur accord. Le logiciel est prêt à en recevoir une (Paramètres ou fichier dans
+  `apps/web/public/fond/` + `IMAGE_PAR_DEFAUT` dans `session/fond.ts`). Sources libres de droits courantes :
+  Unsplash, Pexels (à vérifier : licence, personnes identifiables).
+- La photo reste sur l'appareil de l'utilisateur (pas envoyée au serveur) : chacun peut avoir la sienne.
+
+**Limites**
+- Une photo choisie n'est pas partagée entre appareils ni entre utilisateurs.
+- Le navigateur limite l'espace de stockage : une photo très lourde est refusée avec un message.
+- L'illustration est un dessin simple ; une vraie photo donnera un meilleur rendu.
+
+**Commits** : ce lot.
+
+---
+
 ## 2026-10-13 — Profils proposés aux entreprises : anonymes
 
 **Demande** : quand on envoie à une société un message pour lui proposer un intérimaire ou un candidat, il ne doit
