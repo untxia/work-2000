@@ -1,6 +1,7 @@
 import type { Calendrier, CreneauCalendrier } from '../../api/types'
 import { Lien } from '../../components/Lien'
 import { couvreJour, joursDuMois, memeJour } from '../../lib/calendrier'
+import { attributsPersonne } from '../apercu/carte'
 import { LIBELLES_STATUT_AFFECTATION } from '../../lib/libelles'
 import { personnesDuCalendrier } from './personnes'
 
@@ -54,7 +55,9 @@ export function GrilleMois({ calendrier, debut }: { calendrier: Calendrier; debu
           {personnes.map((p) => (
             <tr key={p.id}>
               <th scope="row" className="colonne-nom">
-                <Lien to={`/interimaires/${p.id}`}>{p.nom}</Lien>
+                <Lien to={`/interimaires/${p.id}`} {...attributsPersonne('interimaire', p.id)}>
+                  {p.nom}
+                </Lien>
               </th>
               {jours.map((jour) => {
                 const creneaux = calendrier.creneaux.filter(

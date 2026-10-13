@@ -5,6 +5,7 @@ import { useAsync } from '../../hooks/useAsync'
 import { formatPeriode } from '../../lib/format'
 import { LIBELLES_ORIGINE } from '../../lib/libelles'
 import { useActionsAffectation } from './useActionsAffectation'
+import { attributsPersonne } from '../apercu/carte'
 
 /**
  * File des propositions à valider : l'agent IA ou un recruteur propose, un humain décide d'un clic.
@@ -34,7 +35,9 @@ export function AValiderPage() {
           <div className="candidat-entete">
             <div className="identite">
               <b>
-                <Lien to={`/interimaires/${a.id_interimaire}`}>{a.interimaire_nom}</Lien>
+                <Lien to={`/interimaires/${a.id_interimaire}`} {...attributsPersonne('interimaire', a.id_interimaire)}>
+                  {a.interimaire_nom}
+                </Lien>
               </b>
               <span className="small muted">
                 <Lien to={`/missions/${a.id_mission}`}>{a.mission_metier}</Lien> · {a.entreprise_nom}

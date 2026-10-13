@@ -15,3 +15,11 @@ export function lireCarte(valeur: string | null | undefined): { type: TypeCarte;
   if (!['interimaire', 'candidat', 'entreprise'].includes(type) || !Number.isInteger(numero)) return undefined
   return { type: type as TypeCarte, id: numero }
 }
+
+/**
+ * Attribut à poser sur le nom d'une personne (lien) hors des listes en cartes : passer dessus ouvre une petite
+ * carte flottante avec l'essentiel (components/FicheFlottante.tsx).
+ */
+export function attributsPersonne(type: TypeCarte, id: number) {
+  return { 'data-personne': `${type}:${id}` } as const
+}

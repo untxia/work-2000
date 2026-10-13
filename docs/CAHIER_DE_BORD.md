@@ -32,6 +32,35 @@ Journal de ce qui est fait, décidé et reste à faire. **Règle de tenue :** à
 
 ---
 
+## 2026-10-13 — Carte flottante sur les noms (planning et autres écrans)
+
+**Demande** : depuis le planning, passer sur le nom et le prénom d'une personne affiche, en carte flottante par-dessus
+la page et sans cliquer, ce qu'il y a de plus important à savoir (pas le descriptif complet).
+
+**Fait**
+- **Carte flottante** : après 0,25 s de survol d'un nom, une petite carte s'ouvre sous le nom (ou au-dessus s'il
+  manque de la place) : titre, pastilles (dossier complet, consentement), coordonnées utiles (téléphone, ville, canal,
+  email), puis les points d'attention : pièces manquantes, **prochaine mission**, indisponibilité en cours. Pour un
+  candidat : métier, expérience, disponibilité, compétences principales.
+- **Où** : grille de la semaine et du mois du planning, écran « À valider », missions (intérimaires sur la mission et
+  disponibles). Les listes en cartes (intérimaires, candidats, entreprises) gardent leur aperçu agrandi : pas de
+  doublon.
+- Aucune donnée sensible (RIB, numéro de sécurité sociale), même masquée, dans la carte flottante.
+- Le réglage « Aperçu au survol » (Paramètres) la coupe aussi ; Échap la ferme ; le focus clavier l'ouvre.
+- 141 tests web (10 nouveaux).
+
+**Décisions**
+- Même chargement et même cache que l'aperçu agrandi : survoler un nom puis sa carte ne recharge rien.
+- Sur le planning 3D, les noms sont des libellés dans la scène : le détail d'un bloc s'affiche déjà dans sa bulle.
+
+**Limites**
+- Pas de carte flottante au toucher (pas de survol) : toucher le nom ouvre la fiche.
+- Le planning 3D n'a pas la carte flottante sur les noms de lignes.
+
+**Commits** : ce lot.
+
+---
+
 ## 2026-10-13 — Les scores ne sont plus affichés
 
 **Demande** : supprimer les scores. **Précision obtenue** : ne plus les afficher (le classement et le seuil

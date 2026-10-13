@@ -20,6 +20,7 @@ import { LIBELLES_ORIGINE, LIBELLES_STATUT_MISSION, TRANSITIONS_MISSION } from '
 import { AbsenceDialog } from './AbsenceDialog'
 import { MissionForm } from './MissionForm'
 import { useActionsAffectation } from './useActionsAffectation'
+import { attributsPersonne } from '../apercu/carte'
 
 const ACTION_STATUT: Record<StatutMission, string> = {
   ajoutee: 'Remettre en « ajoutée »',
@@ -133,7 +134,9 @@ export function MissionDetailPage() {
               {affectations.data.map((a) => (
                 <tr key={a.id_affectation}>
                   <td>
-                    <Lien to={`/interimaires/${a.id_interimaire}`}>{a.interimaire_nom}</Lien>
+                    <Lien to={`/interimaires/${a.id_interimaire}`} {...attributsPersonne('interimaire', a.id_interimaire)}>
+                      {a.interimaire_nom}
+                    </Lien>
                     {a.motif && <div className="small muted">{a.motif}</div>}
                     {a.statut === 'propose' && a.alertes.length > 0 && (
                       <div className="small muted">⚠ {a.alertes.join(' ; ')}</div>
@@ -229,7 +232,7 @@ export function MissionDetailPage() {
                 {disponibles.data.map((d) => (
                   <tr key={d.id_interimaire}>
                     <td>
-                      <Lien to={`/interimaires/${d.id_interimaire}`}>
+                      <Lien to={`/interimaires/${d.id_interimaire}`} {...attributsPersonne('interimaire', d.id_interimaire)}>
                         {d.prenom} {d.nom}
                       </Lien>
                     </td>

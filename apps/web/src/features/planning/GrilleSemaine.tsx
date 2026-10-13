@@ -2,6 +2,7 @@ import type { Calendrier } from '../../api/types'
 import { AffectationBadge } from '../../components/AffectationBadge'
 import { Lien } from '../../components/Lien'
 import { couvreJour, joursDeLaSemaine } from '../../lib/calendrier'
+import { attributsPersonne } from '../apercu/carte'
 import { personnesDuCalendrier } from './personnes'
 
 const jourCourt = new Intl.DateTimeFormat('fr-FR', { weekday: 'short', day: 'numeric', month: 'numeric' })
@@ -23,7 +24,9 @@ export function GrilleSemaine({ calendrier, lundi }: { calendrier: Calendrier; l
         {personnesDuCalendrier(calendrier).map((p) => (
           <tr key={p.id}>
             <td>
-              <Lien to={`/interimaires/${p.id}`}>{p.nom}</Lien>
+              <Lien to={`/interimaires/${p.id}`} {...attributsPersonne('interimaire', p.id)}>
+                {p.nom}
+              </Lien>
             </td>
             {jours.map((jour) => {
               const creneaux = calendrier.creneaux.filter(

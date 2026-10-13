@@ -9,6 +9,7 @@ import { useEtiquettesTableaux } from '../hooks/useEtiquettesTableaux'
 import { useInclinaison } from '../hooks/useInclinaison'
 import { useProfil } from '../session/Session'
 import { ApercuSurvol } from './ApercuSurvol'
+import { FicheFlottante } from './FicheFlottante'
 import { Marque } from './Marque'
 
 type Compteur = 'propositions' | 'messages' | 'echeances'
@@ -108,6 +109,7 @@ export function Layout() {
         <Outlet />
       </main>
       <ApercuSurvol zone={() => contenu.current} />
+      <FicheFlottante zone={() => contenu.current} />
     </div>
   )
 }
