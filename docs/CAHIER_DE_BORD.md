@@ -32,6 +32,29 @@ Journal de ce qui est fait, décidé et reste à faire. **Règle de tenue :** à
 
 ---
 
+## 2026-10-13 — En-tête plus riche
+
+**Demande** : l'en-tête faisait trop vide et trop petit ; mettre une image ou autre chose pour le rendre plus sympa.
+
+**Fait**
+- **En-tête plus haut** (84 px) avec le logo et le nom plus grands, le logo du client à côté.
+- **Accueil** : « Bonjour » (ou « Bonsoir » après 18 h) suivi du prénom quand on est connecté, et la date du jour.
+- **Indicateurs cliquables** : À valider, Messages, Échéances, avec leur nombre (le contour se colore quand il y a
+  quelque chose à traiter).
+- **Décor** : un motif de créneaux inclinés aux couleurs du logo, qui dérive lentement (coupé si les animations
+  sont réduites), sur un fond en dégradé léger.
+- **Engrenage** vers les Paramètres, à côté du compte.
+- Téléphone : le message d'accueil disparaît, les indicateurs gardent leur nombre sans libellé.
+- 151 tests web.
+
+**Limites**
+- Le motif est décoratif (aucune information) ; sur un petit écran il est atténué.
+- Le prénom est tiré du nom du compte (premier mot) : à vérifier si les noms sont saisis « Nom Prénom ».
+
+**Commits** : ce lot.
+
+---
+
 ## 2026-10-13 — Marque Vyra : logo horizontal, une couleur, lancement animé, VR
 
 **Demande** : les trois propositions sur le logo (version horizontale, versions une couleur, écran de lancement

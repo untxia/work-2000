@@ -11,6 +11,7 @@ import { useProfil } from '../session/Session'
 import { ApercuSurvol } from './ApercuSurvol'
 import { FicheFlottante } from './FicheFlottante'
 import { Marque } from './Marque'
+import { MotifEntete } from './MotifEntete'
 
 type Compteur = 'propositions' | 'messages' | 'echeances'
 
@@ -49,6 +50,20 @@ const ENTREES: { vers: string; libelle: string; compteur?: Compteur; admin?: boo
 
 const LIBELLES_ROLE = { admin: 'Administrateur', recruteur: 'Recruteur', lecteur: 'Lecture seule' } as const
 
+const dateDuJour = new Intl.DateTimeFormat('fr-FR', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })
+
+/** Salutation selon l'heure : « Bonjour » jusqu'à 18 h, « Bonsoir » ensuite. */
+function salutation(maintenant: Date): string {
+  return maintenant.getHours() < 18 ? 'Bonjour' : 'Bonsoir'
+}
+
+/** Indicateurs du haut de page : ce qui attend l'utilisateur, un clic pour y aller. */
+const INDICATEURS: { compteur: Compteur; vers: string; libelle: string; icone: string }[] = [
+  { compteur: 'propositions', vers: '/a-valider', libelle: 'À valider', icone: '/a-valider' },
+  { compteur: 'messages', vers: '/messages', libelle: 'Messages', icone: '/messages' },
+  { compteur: 'echeances', vers: '/echeances', libelle: 'Échéances', icone: '/echeances' },
+]
+
 /** Cadre de l'application : barre du haut, menu et zone de contenu. */
 export function Layout() {
   const profil = useProfil()
@@ -75,8 +90,34 @@ export function Layout() {
   return (
     <div className="shell">
       <header className="topbar">
-        <Marque />
+        <MotifEntete />
+        <Marque grande />
+        <div className="accueil">
+          <span className="salut">
+            {salutation(new Date())}
+            {profil.via === 'jeton' ? ` ${profil.nom.split(' ')[0]}` : ''}
+          </span>
+          <span className="date">{dateDuJour.format(new Date())}</span>
+        </div>
+        <ul className="indicateurs" aria-label="À traiter">
+          {INDICATEURS.map((i) => (
+            <li key={i.compteur}>
+              <NavLink to={i.vers} viewTransition className={nombres[i.compteur] > 0 ? 'indicateur actif' : 'indicateur'}>
+                <svg className="icone" viewBox="0 0 24 24" aria-hidden="true">
+                  <path d={ICONES[i.icone]} />
+                </svg>
+                <span className="indicateur-nombre">{nombres[i.compteur]}</span>
+                <span className="indicateur-libelle">{i.libelle}</span>
+              </NavLink>
+            </li>
+          ))}
+        </ul>
         <div className="utilisateur">
+          <NavLink to="/parametres" className="reglages" aria-label="Paramètres" title="Paramètres" viewTransition>
+            <svg className="icone" viewBox="0 0 24 24" aria-hidden="true">
+              <path d={ICONES['/parametres']} />
+            </svg>
+          </NavLink>
           <span>
             {profil.nom} <span className="muted small">· {LIBELLES_ROLE[profil.role]}</span>
           </span>
