@@ -7,6 +7,7 @@
  */
 
 :root {
+  --vyra-nuit: #0b0820; /* fond de l'écran de lancement et des visuels de marque */
   --w2k-primary: #5b3fe6;
   --w2k-primary-hover: #4a30cc;
   --w2k-primary-tint: #efebff;

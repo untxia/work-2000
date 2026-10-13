@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { Link } from 'react-router-dom'
 import { CLIENT, PRODUIT } from '../../marque'
 import {
   choisirPreference,
@@ -49,6 +50,17 @@ function Groupe<V extends string>({
     </fieldset>
   )
 }
+
+/** Fichiers de la marque (apps/web/public/marque/) : logo complet, une couleur, marque seule. */
+const FICHIERS_MARQUE = [
+  { fichier: 'logo-horizontal.svg', libelle: 'Logo, couleur (fond clair)' },
+  { fichier: 'logo-horizontal-fond-sombre.svg', libelle: 'Logo, couleur (fond sombre)', sombre: true },
+  { fichier: 'logo-noir.svg', libelle: 'Logo, noir' },
+  { fichier: 'logo-blanc.svg', libelle: 'Logo, blanc', sombre: true },
+  { fichier: 'marque-couleur.svg', libelle: 'Marque seule, couleur' },
+  { fichier: 'marque-noir.svg', libelle: 'Marque seule, noir' },
+  { fichier: 'marque-blanc.svg', libelle: 'Marque seule, blanc', sombre: true },
+]
 
 /** Paramètres de l'application : apparence et accessibilité. Gardés dans le navigateur de cet appareil. */
 export function ParametresPage() {
@@ -176,6 +188,24 @@ export function ParametresPage() {
           Toute l'interface se pilote au clavier ; les états ne sont jamais indiqués par la couleur seule. D'autres
           réglages d'accessibilité viendront ici.
         </p>
+      </section>
+
+      <section className="card" aria-labelledby="titre-marque">
+        <h2 id="titre-marque">Marque Vyra</h2>
+        <p>
+          <Link to="/experience">Voir le logo en 3D et en réalité virtuelle</Link>
+        </p>
+        <p className="small muted">Fichiers du logo, à télécharger (SVG, sans perte de qualité) :</p>
+        <ul className="logos">
+          {FICHIERS_MARQUE.map((f) => (
+            <li key={f.fichier} className={f.sombre ? 'sombre' : undefined}>
+              <img src={`/marque/${f.fichier}`} alt="" height={44} />
+              <a href={`/marque/${f.fichier}`} download>
+                {f.libelle}
+              </a>
+            </li>
+          ))}
+        </ul>
       </section>
 
       <section className="card" aria-labelledby="titre-apropos">

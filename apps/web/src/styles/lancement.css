@@ -1,0 +1,77 @@
+/*
+ * Écran de lancement : le logo se construit en perspective, le nom se trace, puis fondu vers l'application.
+ * Les animations sont aussi coupées par `data-mouvement="reduit"` (accessibilite.css) ; le composant ne joue
+ * rien si les animations sont réduites.
+ */
+
+.lancement {
+  position: fixed;
+  inset: 0;
+  z-index: 200;
+  display: grid;
+  place-items: center;
+  color: #ece9ff;
+  background: radial-gradient(circle at 50% 38%, #2a1f7a 0%, var(--vyra-nuit) 62%);
+  perspective: 900px;
+  transition: opacity 0.5s ease;
+  cursor: pointer;
+}
+.lancement.sortie { opacity: 0; pointer-events: none; }
+
+.lancement-scene {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 28px;
+  transform-style: preserve-3d;
+  animation: lancement-pivot 2.4s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+@keyframes lancement-pivot {
+  from { transform: rotateX(22deg) rotateY(-38deg) scale(0.8); }
+  60% { transform: rotateX(4deg) rotateY(8deg) scale(1.02); }
+  to { transform: none; }
+}
+
+/* Les quatre pièces arrivent de profondeurs différentes, l'une après l'autre */
+.logo-vyra.anime { overflow: visible; filter: drop-shadow(0 0 22px rgb(122 92 255 / 0.55)); }
+.logo-vyra.anime .piece {
+  transform-box: fill-box;
+  transform-origin: center;
+  opacity: 0;
+  animation: piece-entree 0.8s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+.logo-vyra.anime .p1 { animation-delay: 0.1s; }
+.logo-vyra.anime .p2 { animation-delay: 0.3s; }
+.logo-vyra.anime .p3 { animation-delay: 0.45s; }
+.logo-vyra.anime .p4 { animation-delay: 0.6s; }
+@keyframes piece-entree {
+  from { opacity: 0; transform: translate3d(-26px, -34px, 0) scale(0.55) rotate(-14deg); }
+  to { opacity: 1; transform: none; }
+}
+/* L'étincelle apparaît en dernier, puis son anneau tourne */
+.logo-vyra.anime .etincelle {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: etincelle-entree 0.6s 0.95s cubic-bezier(0.3, 1.6, 0.5, 1) both;
+}
+.logo-vyra.anime .anneau {
+  transform-box: fill-box;
+  transform-origin: center;
+  stroke-dasharray: 5 6;
+  animation: orbite 3s linear infinite, etincelle-entree 0.6s 1s ease-out both;
+}
+@keyframes etincelle-entree { from { opacity: 0; transform: scale(0); } to { opacity: 1; transform: scale(1); } }
+@keyframes orbite { to { transform: rotate(360deg); } }
+
+/* Les lettres du nom se tracent */
+.nom-vyra.anime path {
+  stroke-dasharray: 1;
+  stroke-dashoffset: 1;
+  animation: trace 0.9s ease-out both;
+}
+@keyframes trace { to { stroke-dashoffset: 0; } }
+
+@media (prefers-reduced-motion: reduce) {
+  .lancement-scene, .logo-vyra.anime .piece, .logo-vyra.anime .etincelle, .logo-vyra.anime .anneau,
+  .nom-vyra.anime path { animation: none; opacity: 1; stroke-dashoffset: 0; transform: none; }
+}

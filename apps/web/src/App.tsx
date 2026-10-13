@@ -3,6 +3,7 @@ import { Layout } from './components/Layout'
 import { CandidatDetailPage } from './features/candidats/CandidatDetailPage'
 import { CandidatsPage } from './features/candidats/CandidatsPage'
 import { ConformitePage } from './features/conformite/ConformitePage'
+import { ExperiencePage } from './features/experience/ExperiencePage'
 import { EntrepriseDetailPage } from './features/entreprises/EntrepriseDetailPage'
 import { EntreprisesPage } from './features/entreprises/EntreprisesPage'
 import { EnvoisPage } from './features/envois/EnvoisPage'
@@ -55,6 +56,7 @@ export function App() {
         <Route path="/conformite" element={<ConformitePage />} />
         <Route path="/utilisateurs" element={<UtilisateursPage />} />
         <Route path="/parametres" element={<ParametresPage />} />
+        <Route path="/experience" element={<ExperiencePage />} />
         <Route path="*" element={<p>Page introuvable.</p>} />
       </Route>
     </Routes>

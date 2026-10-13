@@ -1,4 +1,5 @@
 import { cleanup, fireEvent, render, screen } from '@testing-library/react'
+import { MemoryRouter } from 'react-router-dom'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { ParametresPage } from './ParametresPage'
 
@@ -13,8 +14,16 @@ describe('ParametresPage', () => {
 
   const racine = document.documentElement
 
+  function afficher() {
+    render(
+      <MemoryRouter>
+        <ParametresPage />
+      </MemoryRouter>,
+    )
+  }
+
   it('change le thème et le mémorise', () => {
-    render(<ParametresPage />)
+    afficher()
     fireEvent.click(screen.getByLabelText('Sombre'))
     expect(racine.getAttribute('data-theme')).toBe('dark')
     expect(localStorage.getItem('work2000.theme')).toBe('sombre')
@@ -23,7 +32,7 @@ describe('ParametresPage', () => {
   })
 
   it('active et coupe le relief', () => {
-    render(<ParametresPage />)
+    afficher()
     // « Activé » / « Désactivé » existent aussi pour l'aperçu au survol : le relief est le premier groupe
     fireEvent.click(screen.getAllByLabelText('Désactivé')[0])
     expect(racine.hasAttribute('data-relief')).toBe(false)
@@ -32,13 +41,13 @@ describe('ParametresPage', () => {
   })
 
   it('coupe l’aperçu au survol', () => {
-    render(<ParametresPage />)
+    afficher()
     fireEvent.click(screen.getAllByLabelText('Désactivé')[1])
     expect(racine.getAttribute('data-apercu')).toBe('non')
   })
 
   it('applique les préférences d\'accessibilité', () => {
-    render(<ParametresPage />)
+    afficher()
     fireEvent.click(screen.getByLabelText('Très grande'))
     expect(racine.getAttribute('data-taille')).toBe('tres-grande')
 
@@ -54,12 +63,20 @@ describe('ParametresPage', () => {
 
   it('reprend les choix déjà faits', () => {
     localStorage.setItem('work2000.taille', 'grande')
-    render(<ParametresPage />)
+    afficher()
     expect((screen.getByLabelText('Grande') as HTMLInputElement).checked).toBe(true)
   })
 
   it('indique le produit et le client', () => {
-    render(<ParametresPage />)
+    afficher()
     expect(screen.getByText('Vyra')).toBeTruthy()
+  })
+
+  it('propose les fichiers du logo et le lien vers la 3D', () => {
+    afficher()
+    expect(screen.getByRole('link', { name: /logo en 3D et en réalité virtuelle/ }).getAttribute('href')).toBe('/experience')
+    const blanc = screen.getByRole('link', { name: 'Logo, blanc' })
+    expect(blanc.getAttribute('href')).toBe('/marque/logo-blanc.svg')
+    expect(blanc.hasAttribute('download')).toBe(true)
   })
 })

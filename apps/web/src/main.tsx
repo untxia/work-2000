@@ -8,11 +8,13 @@ import './styles/vyra.css'
 import './styles/app.css'
 import './styles/relief.css'
 import './styles/accessibilite.css'
+import './styles/lancement.css'
 
 import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
 import { createBrowserRouter, RouterProvider } from 'react-router-dom'
 import { App } from './App'
+import { EcranLancement } from './components/EcranLancement'
 import { initialiserAccessibilite } from './session/accessibilite'
 import { initialiserRelief } from './session/relief'
 import { initialiserTheme } from './session/theme'
@@ -27,5 +29,6 @@ const routeur = createBrowserRouter([{ path: '*', element: <App /> }])
 createRoot(document.getElementById('racine')!).render(
   <StrictMode>
     <RouterProvider router={routeur} />
+    <EcranLancement />
   </StrictMode>,
 )

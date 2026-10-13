@@ -128,11 +128,10 @@ table.planning td { vertical-align: top; min-width: 120px; }
 
 /* Marque : nom du produit, puis le client pour lequel il est déployé */
 .marque { display: flex; align-items: center; gap: var(--w2k-space-3); }
-.marque-nom { font-weight: 700; font-size: 1.5rem; letter-spacing: .14em; text-transform: uppercase; color: var(--w2k-primary); line-height: 1; }
+.marque-nom { display: inline-flex; color: var(--w2k-primary); line-height: 1; }
 .logo-vyra { flex: none; filter: drop-shadow(0 2px 6px color-mix(in srgb, #7a5cff 45%, transparent)); }
 .marque-client { display: flex; align-items: center; padding-left: var(--w2k-space-3); border-left: 1px solid var(--w2k-border); font-size: var(--w2k-text-sm); color: var(--w2k-text-muted); }
 .marque-client .w2k-logo { height: 28px; }
-.marque.grande .marque-nom { font-size: 2.5rem; }
 .marque.grande .marque-client .w2k-logo { height: 40px; }
 
 /* Vue 3D du planning */
@@ -260,3 +259,10 @@ table.planning-mois { width: auto; min-width: 100%; font-size: var(--w2k-text-sm
 .fiche-flottante dt { color: var(--w2k-text-muted); }
 .fiche-flottante dd { margin: 0; overflow-wrap: anywhere; }
 .fiche-flottante ul { margin: 0; padding-left: 1.1em; display: grid; gap: var(--w2k-space-1); }
+
+/* Fichiers du logo (paramètres) */
+.logos { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: var(--w2k-space-3); }
+.logos li { display: flex; align-items: center; gap: var(--w2k-space-3); padding: var(--w2k-space-2) var(--w2k-space-3); border: 1px solid var(--w2k-border); border-radius: var(--w2k-radius-sm); background: var(--w2k-surface); }
+.logos li.sombre { background: var(--vyra-nuit); }
+.logos li.sombre a { color: #ece9ff; }
+.logos img { max-width: 130px; object-fit: contain; }

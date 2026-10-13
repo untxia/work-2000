@@ -32,6 +32,39 @@ Journal de ce qui est fait, décidé et reste à faire. **Règle de tenue :** à
 
 ---
 
+## 2026-10-13 — Marque Vyra : logo horizontal, une couleur, lancement animé, VR
+
+**Demande** : les trois propositions sur le logo (version horizontale, versions une couleur, écran de lancement
+animé), « dans la réalité animée », avec la réalité virtuelle.
+
+**Fait**
+- **Logo horizontal** (marque + nom en lettres tracées, sans dépendance à une police) : fonds clairs et fonds sombres.
+- **Versions une couleur** : logo et marque seule, en noir et en blanc (tampons, impressions, fonds chargés).
+  Fichiers SVG dans `apps/web/public/marque/`, téléchargeables depuis **Paramètres › Marque Vyra**.
+- **Nom « VYRA » en lettres tracées** dans la barre du haut (composant `NomVyra`), à la place du texte.
+- **Écran de lancement animé** : le logo se construit en perspective (quatre pièces qui arrivent de profondeurs
+  différentes), l'étincelle apparaît et son anneau tourne, les lettres du nom se tracent, puis fondu vers
+  l'application. Une fois par session ; un clic ou une touche le passe ; absent si les animations sont réduites.
+  « Revoir l'animation de lancement » dans la page 3D.
+- **Page « Vyra en 3D et en réalité virtuelle »** (Paramètres › Marque Vyra) : le logo en volume, avec le bouton
+  « Entrer en VR » quand un casque WebXR est détecté.
+- 151 tests web (10 nouveaux).
+
+**Décisions**
+- Le lancement est en SVG et CSS 3D (immédiat, léger) ; Three.js n'est chargé que sur la page 3D et la connexion.
+- Lettres du nom dessinées en tracés : le logo ne dépend d'aucune police et reste net à toutes les tailles.
+
+**Limites**
+- **La réalité virtuelle n'est pas testée en casque** (pas de matériel) ; le code suit la norme WebXR.
+- **WebXR exige une connexion sécurisée (HTTPS)** : sur l'adresse du réseau local en http, le bouton « Entrer en VR »
+  n'apparaît pas, même avec un casque. La page l'indique. Il faudra un HTTPS (voir docs/DEPLOIEMENT.md).
+- Pas de version imprimable CMJN ni de charte d'usage détaillée (zone de protection, tailles minimales).
+- Le nom en lettres tracées est une interprétation graphique du nom, à valider à l'œil.
+
+**Commits** : ce lot.
+
+---
+
 ## 2026-10-13 — Carte flottante sur les noms (planning et autres écrans)
 
 **Demande** : depuis le planning, passer sur le nom et le prénom d'une personne affiche, en carte flottante par-dessus
