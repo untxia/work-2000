@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
+import { createPortal } from 'react-dom'
 import { NavLink } from 'react-router-dom'
 import type { useATraiter } from '../hooks/useATraiter'
 
@@ -51,35 +52,48 @@ function rubriques({ propositions, messages, echeances, relances }: ATraiter): R
 /**
  * Cloche de l'en-tête : tout ce qui attend l'utilisateur, par rubrique, avec le chemin pour le traiter.
  * Les données viennent de `useATraiter` (Layout), elles ne sont pas rechargées ici.
+ * Le panneau est rendu dans le `body` : l'en-tête coupe ce qui dépasse (`overflow: hidden`) et son flou
+ * d'arrière-plan piégerait un panneau « fixed » ; il se place sous la cloche d'après sa position à l'écran.
  */
 export function CentreNotifications({ donnees }: { donnees: ATraiter }) {
   const [ouvert, setOuvert] = useState(false)
-  const zone = useRef<HTMLDivElement>(null)
+  const [droite, setDroite] = useState({ top: 0, right: 0 })
+  const bouton = useRef<HTMLButtonElement>(null)
+  const panneau = useRef<HTMLDivElement>(null)
   const liste = rubriques(donnees)
   const total = liste.reduce((somme, r) => somme + r.total, 0)
 
   useEffect(() => {
     if (!ouvert) return
     const fermerSiExterieur = (e: MouseEvent) => {
-      if (!zone.current?.contains(e.target as Node)) setOuvert(false)
+      const cible = e.target as Node
+      if (!panneau.current?.contains(cible) && !bouton.current?.contains(cible)) setOuvert(false)
     }
+    const fermer = () => setOuvert(false)
+    window.addEventListener('resize', fermer)
     const fermerSurEchap = (e: KeyboardEvent) => e.key === 'Escape' && setOuvert(false)
     document.addEventListener('mousedown', fermerSiExterieur)
     document.addEventListener('keydown', fermerSurEchap)
     return () => {
       document.removeEventListener('mousedown', fermerSiExterieur)
+      window.removeEventListener('resize', fermer)
       document.removeEventListener('keydown', fermerSurEchap)
     }
   }, [ouvert])
 
   return (
-    <div className="centre-notifications" ref={zone}>
+    <div className="centre-notifications">
       <button
+        ref={bouton}
         type="button"
         className="cloche"
         aria-expanded={ouvert}
         aria-label={total > 0 ? `Notifications : ${total} à traiter` : 'Notifications : rien à traiter'}
-        onClick={() => setOuvert((v) => !v)}
+        onClick={() => {
+          const place = bouton.current?.getBoundingClientRect()
+          if (place) setDroite({ top: place.bottom + 8, right: Math.max(8, window.innerWidth - place.right) })
+          setOuvert((v) => !v)
+        }}
       >
         <svg viewBox="0 0 24 24" aria-hidden="true" className="icone">
           <path d="M6 9a6 6 0 0 1 12 0c0 5 2 6.5 2 6.5H4S6 14 6 9z" />
@@ -87,8 +101,9 @@ export function CentreNotifications({ donnees }: { donnees: ATraiter }) {
         </svg>
         {total > 0 && <span className="pastille-cloche">{total > 99 ? '99+' : total}</span>}
       </button>
-      {ouvert && (
-        <div className="panneau-notifications" role="region" aria-label="À traiter">
+      {ouvert &&
+        createPortal(
+        <div className="panneau-notifications" ref={panneau} style={droite} role="region" aria-label="À traiter">
           {liste.length === 0 && <p className="muted">✔ Rien à traiter pour le moment.</p>}
           {liste.map((r) => (
             <section key={r.cle}>
@@ -105,8 +120,9 @@ export function CentreNotifications({ donnees }: { donnees: ATraiter }) {
               </NavLink>
             </section>
           ))}
-        </div>
-      )}
+        </div>,
+          document.body,
+        )}
     </div>
   )
 }

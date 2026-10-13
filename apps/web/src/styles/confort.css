@@ -26,7 +26,7 @@
 .cloche:hover { color: var(--w2k-primary); background: var(--w2k-primary-tint); }
 .cloche .icone { width: 22px; height: 22px; stroke: currentColor; fill: none; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
 .pastille-cloche { position: absolute; top: 0; right: 0; min-width: 18px; padding: 0 5px; border-radius: 999px; background: var(--w2k-danger); color: var(--w2k-on-primary); font-size: var(--w2k-text-xs); font-weight: 700; line-height: 18px; text-align: center; }
-.panneau-notifications { position: absolute; right: 0; top: calc(100% + 8px); z-index: 50; width: min(360px, 90vw); max-height: 70vh; overflow: auto; padding: var(--w2k-space-4); border: 1px solid var(--w2k-border); border-radius: var(--w2k-radius-md); background: var(--w2k-surface); color: var(--w2k-text); box-shadow: var(--w2k-shadow-md); }
+.panneau-notifications { position: fixed; z-index: 70; width: min(360px, 90vw); max-height: 70vh; overflow: auto; padding: var(--w2k-space-4); border: 1px solid var(--w2k-border); border-radius: var(--w2k-radius-md); background: var(--w2k-surface); color: var(--w2k-text); box-shadow: var(--w2k-shadow-md); }
 .panneau-notifications h3 { margin: 0 0 var(--w2k-space-2); font-size: var(--w2k-text-base); }
 .panneau-notifications section + section { margin-top: var(--w2k-space-4); }
 .panneau-notifications ul { margin: 0 0 var(--w2k-space-2); padding-left: var(--w2k-space-4); font-size: var(--w2k-text-sm); }

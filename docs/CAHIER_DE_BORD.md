@@ -43,6 +43,7 @@ Journal de ce qui est fait, décidé et reste à faire. **Règle de tenue :** à
 - **Planning** : export Excel (CSV), impression PDF, glisser-déposer d'une mission dans le calendrier du mois, couleur d'une entreprise au choix.
 - **Listes** : vues enregistrées, sélection groupée avec export et envoi de message, états vides illustrés, squelettes de chargement.
 - **Visite guidée** à la première ouverture (« Revoir la visite guidée » dans Paramètres).
+- Correction : le panneau de la cloche était coupé par l'en-tête (`overflow: hidden`) ; il est maintenant rendu dans le `body`, placé sous la cloche.
 
 **Décisions**
 - Réglages personnels (vues, blocs, couleur choisie) gardés dans le navigateur plutôt qu'en base : simple, mais non partagés (voir « Pièges connus »).
