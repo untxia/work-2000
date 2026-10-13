@@ -160,3 +160,100 @@ tr:hover > .case-mois { background-color: color-mix(in srgb, var(--w2k-primary) 
   .creneau, .case-mois, .barre-total { animation: none; }
   .creneau:hover, .case-mois.valide:hover, .case-mois.propose:hover { transform: none; }
 }
+
+/* ---- Le planning prend toute la largeur de la page ---------------------------------------------------- */
+
+.contenu:has(.planning-plein) { max-width: none; }
+
+/* ---- Mois en calendrier : sept colonnes, de grandes cases ---------------------------------------------- */
+
+.calendrier-mois {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 8px;
+  margin-bottom: var(--w2k-space-4);
+}
+.entete-jour {
+  text-align: center;
+  font-weight: 700;
+  padding: var(--w2k-space-2);
+  border-radius: var(--w2k-radius-sm);
+  color: var(--w2k-primary);
+  background: linear-gradient(180deg, color-mix(in srgb, var(--w2k-primary) 18%, var(--w2k-surface)), color-mix(in srgb, var(--w2k-primary) 7%, var(--w2k-surface)));
+  box-shadow: inset 0 -3px 0 color-mix(in srgb, var(--w2k-primary) 35%, transparent);
+}
+.entete-jour.weekend { color: var(--w2k-text-muted); }
+
+.jour-cal {
+  min-height: 118px;
+  display: flex;
+  flex-direction: column;
+  gap: var(--w2k-space-1);
+  padding: var(--w2k-space-2) var(--w2k-space-2) var(--w2k-space-3);
+  border-radius: var(--w2k-radius-md);
+  background: var(--w2k-surface);
+  border: 1px solid var(--w2k-border);
+  box-shadow: 0 8px 14px -10px color-mix(in srgb, var(--w2k-text) 50%, transparent), inset 0 -3px 0 color-mix(in srgb, var(--w2k-text) 6%, transparent);
+  transition: transform 0.16s cubic-bezier(0.2, 0.8, 0.2, 1), box-shadow 0.16s ease;
+  animation: case-entree 0.45s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+  animation-delay: calc(var(--i, 0) * 70ms);
+}
+.jour-cal:hover { transform: translateY(-3px); box-shadow: 0 16px 20px -12px color-mix(in srgb, var(--w2k-primary) 60%, transparent); z-index: 2; }
+.jour-cal.weekend { background: color-mix(in srgb, var(--w2k-text) 5%, var(--w2k-surface)); }
+.jour-cal.hors-mois { opacity: 0.35; box-shadow: none; background: transparent; }
+.jour-cal.hors-mois:hover { transform: none; }
+.jour-cal.plein { border-top: 4px solid var(--w2k-success); }
+.jour-cal.aujourdhui { outline: 3px solid var(--w2k-secondary-logo); outline-offset: -1px; background: color-mix(in srgb, var(--w2k-secondary-logo) 9%, var(--w2k-surface)); }
+.jour-cal header { display: flex; align-items: center; justify-content: space-between; gap: var(--w2k-space-2); }
+.jour-cal .numero { font-size: var(--w2k-text-lg); font-weight: 700; line-height: 1; }
+.jour-cal.aujourdhui .numero { color: var(--w2k-on-primary); background: var(--w2k-primary); border-radius: 999px; padding: 4px 9px; }
+.jour-cal .comptes { display: flex; gap: 6px; font-size: var(--w2k-text-xs); font-weight: 700; }
+.c-valide { color: var(--w2k-success); }
+.c-propose { color: var(--w2k-warning); }
+.c-indispo { color: var(--w2k-text-muted); }
+.jour-cal ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; }
+.ligne-cal {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 3px 6px 3px 4px;
+  border-radius: 8px;
+  font-size: var(--w2k-text-sm);
+  line-height: 1.2;
+  border-left: 4px solid var(--w2k-primary);
+  background: color-mix(in srgb, var(--w2k-primary) 10%, var(--w2k-surface));
+  min-width: 0;
+}
+.ligne-cal > a, .ligne-cal > .texte { min-width: 0; flex: 1; }
+.ligne-cal a { text-decoration: none; color: var(--w2k-text); }
+.ligne-cal .texte { display: flex; flex-direction: column; min-width: 0; }
+.ligne-cal .texte > * { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ligne-cal .texte .muted { font-size: var(--w2k-text-xs); }
+.ligne-cal .avatar { flex: none; }
+.ligne-cal .etat { flex: none; font-weight: 700; }
+.ligne-cal.valide { border-left-color: var(--w2k-success); background: color-mix(in srgb, var(--w2k-success) 18%, var(--w2k-surface)); }
+.ligne-cal.valide .etat { color: var(--w2k-success); }
+.ligne-cal.propose { border-left-color: var(--w2k-warning); background: color-mix(in srgb, var(--w2k-warning) 18%, var(--w2k-surface)); }
+.ligne-cal.propose .etat { color: var(--w2k-warning); }
+.ligne-cal.indisponible { border-left-color: var(--w2k-text-muted); background: repeating-linear-gradient(135deg, color-mix(in srgb, var(--w2k-text-muted) 18%, var(--w2k-surface)) 0 6px, var(--w2k-surface) 6px 12px); }
+.jour-cal .reste { font-size: var(--w2k-text-xs); color: var(--w2k-text-muted); padding-left: 4px; }
+
+/* ---- Mois par personne : tient dans la largeur, sans défilement sur ordinateur ------------------------ */
+
+@media (min-width: 900px) {
+  table.planning-mois { table-layout: fixed; width: 100%; min-width: 0; }
+  .planning-mois .colonne-nom { width: 190px; min-width: 0; }
+  .planning-mois th, .planning-mois td { min-width: 0; padding: 2px; }
+  .case-mois { height: 48px; }
+}
+
+@media (max-width: 767px) {
+  .calendrier-mois { gap: 4px; }
+  .jour-cal { min-height: 72px; padding: 4px; }
+  .jour-cal ul, .jour-cal .comptes .c-indispo { display: none; }
+  .jour-cal .numero { font-size: var(--w2k-text-base); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .jour-cal { animation: none; }
+  .jour-cal:hover { transform: none; }
+}

@@ -32,6 +32,34 @@ Journal de ce qui est fait, décidé et reste à faire. **Règle de tenue :** à
 
 ---
 
+## 2026-10-13 — Planning du mois : calendrier en grand, pleine largeur
+
+**Demande** : le tableau du mois pourrait être plus sympa, montrer plus de choses, avec de plus grandes cases,
+prendre toute la page et ne pas obliger à défiler vers la droite ou la gauche.
+
+**Fait**
+- **Calendrier du mois** (nouvelle présentation par défaut) : sept colonnes, une grande case par jour, avec dedans
+  **qui travaille et sur quel métier** (pastille d'initiales, prénom, métier, état ✔ ou ○), les indisponibilités en
+  hachures, les totaux du jour (✔, ○, ⛔), le jour courant entouré ; au-delà de 4 lignes, « + n autres ». Un
+  clic sur un créneau ouvre la mission.
+- **Pleine largeur** : sur cet écran le contenu n'est plus limité à 1100 px.
+- **« Par personne »** (l'ancienne grille, un jour par colonne) garde sa place via une bascule **Calendrier / Par
+  personne**, et **tient maintenant dans la largeur** de l'écran sur ordinateur, sans défilement.
+- Sur téléphone : cases compactes (jour et totaux seulement) pour le calendrier ; la grille par personne défile.
+- 169 tests web (2 nouveaux).
+
+**Décisions**
+- Les jours du mois précédent et suivant qui complètent les semaines sont affichés atténués et vides, pour garder
+  un calendrier régulier (leurs créneaux sont visibles en changeant de mois).
+
+**Limites**
+- Une case très chargée (plus de quatre personnes) se résume ; le détail est dans la vue semaine.
+- La vue 3D du mois reste une vue par personne (elle ne reprend pas le calendrier).
+
+**Commits** : ce lot.
+
+---
+
 ## 2026-10-13 — Planning en grille : du relief et du mouvement
 
 **Demande** : le planning en grille (pas la 3D) était trop plat par rapport au reste du logiciel : pas assez de

@@ -95,7 +95,7 @@ describe('PlanningPage', () => {
     expect(screen.queryByText(/La vue 3D n'est pas disponible/)).toBeNull()
   })
 
-  it('passe au mois : demande le mois entier et affiche les jours et les totaux', async () => {
+  it('passe au mois : demande le mois entier et l’affiche en calendrier', async () => {
     localStorage.clear()
     afficher()
     await screen.findByRole('link', { name: 'Nadia Benali' })
@@ -103,13 +103,31 @@ describe('PlanningPage', () => {
 
     await vi.waitFor(() => expect(urls().some((u) => u.includes('du=2026-11-01T00:00:00'))).toBe(true))
     expect(urls().some((u) => u.includes('au=2026-12-01T00:00:00'))).toBe(true)
+
+    // le 3 novembre : Nadia est validée sur « Boucher » ; la case annonce ses totaux dans son nom accessible
+    const case3 = await screen.findByRole('region', { name: /mardi 3 novembre : 1 validé\(s\), 0 proposé\(s\), 0 indisponible\(s\)/ })
+    expect(within(case3).getByRole('link', { name: /Nadia/ }).getAttribute('href')).toBe('/missions/7')
+    expect(within(case3).getByText('Boucher')).toBeTruthy()
+    // les jours du mois suivant, affichés pour compléter la dernière semaine, restent vides
+    for (const jour of screen.getAllByRole('region', { name: /décembre/ })) {
+      expect(jour.textContent).not.toMatch(/Nadia|Boucher/)
+    }
+  })
+
+  it('offre la présentation par personne, avec une ligne par intérimaire et le total par jour', async () => {
+    localStorage.clear()
+    afficher()
+    await screen.findByRole('link', { name: 'Nadia Benali' })
+    fireEvent.click(screen.getByRole('button', { name: 'Mois' }))
+    fireEvent.click(await screen.findByRole('button', { name: 'Par personne' }))
+
     expect(await screen.findByText('Personnes validées')).toBeTruthy()
     // 30 jours en novembre : la colonne du 30 existe, pas celle du 31
     expect(screen.getAllByRole('columnheader').some((th) => th.textContent?.endsWith('30'))).toBe(true)
     expect(screen.getAllByRole('columnheader').some((th) => th.textContent?.endsWith('31'))).toBe(false)
-    // le créneau validé de Nadia (3 et 4 novembre) donne un symbole cliquable vers sa mission
     const ligne = screen.getByRole('link', { name: 'Nadia Benali' }).closest('tr')!
     expect(within(ligne).getAllByRole('link', { name: /Boucher, Boucherie Lafont : Validée/ })).toHaveLength(2)
+    expect(localStorage.getItem('work2000.planning.mois')).toBe('personnes')
   })
 
   it('navigue entre les mois, précédents compris', async () => {

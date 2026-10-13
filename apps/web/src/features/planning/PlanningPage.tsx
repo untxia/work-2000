@@ -4,6 +4,7 @@ import { lireCalendrier } from '../../api/planning'
 import { ErrorBanner } from '../../components/ErrorBanner'
 import { useAsync } from '../../hooks/useAsync'
 import { ajouterJours, ajouterMois, debutDuMois, lundiDe, versIsoLocal } from '../../lib/calendrier'
+import { CalendrierMois } from './CalendrierMois'
 import { GrilleMois } from './GrilleMois'
 import { GrilleSemaine } from './GrilleSemaine'
 import { personnesDuCalendrier } from './personnes'
@@ -13,8 +14,11 @@ const Planning3D = lazy(() => import('./Planning3D').then((m) => ({ default: m.P
 
 type Vue = 'grille' | '3d'
 type Periode = 'semaine' | 'mois'
+/** Le mois en calendrier (grandes cases) ou par personne (une ligne chacun, un jour par colonne). */
+type PresentationMois = 'calendrier' | 'personnes'
 const CLE_VUE = 'work2000.planning.vue'
 const CLE_PERIODE = 'work2000.planning.periode'
+const CLE_MOIS = 'work2000.planning.mois'
 
 /** Valeur demandée dans l'adresse (`?vue=3d`, `?periode=mois`), sinon le dernier choix mémorisé. */
 function lire<T extends string>(nom: string, cle: string, valides: readonly T[], defaut: T): T {
@@ -48,6 +52,9 @@ export function PlanningPage() {
   )
   const [vue, setVue] = useState<Vue>(() => lire('vue', CLE_VUE, ['grille', '3d'], 'grille'))
   const [sans3d, setSans3d] = useState(false)
+  const [presentation, setPresentation] = useState<PresentationMois>(() =>
+    lire('mois', CLE_MOIS, ['calendrier', 'personnes'], 'calendrier'),
+  )
   const navigate = useNavigate()
 
   const fin = periode === 'mois' ? ajouterMois(debut, 1) : ajouterJours(debut, 7)
@@ -59,6 +66,11 @@ export function PlanningPage() {
     setVue(suivante)
     setSans3d(false)
     memoriser(CLE_VUE, suivante)
+  }
+
+  function choisirPresentation(suivante: PresentationMois) {
+    setPresentation(suivante)
+    memoriser(CLE_MOIS, suivante)
   }
 
   function choisirPeriode(suivante: Periode) {
@@ -105,6 +117,8 @@ export function PlanningPage() {
         </div>
       </div>
 
+      {/* repère : sur cet écran le contenu prend toute la largeur (styles/planning.css) */}
+      <span className="planning-plein" hidden />
       <div className="filtres">
         <div className="actions" role="group" aria-label={`Changer de ${nomPeriode}`}>
           <button type="button" className="btn secondaire" onClick={() => setDebut(pas(-1))}>
@@ -117,6 +131,16 @@ export function PlanningPage() {
             {periode === 'mois' ? 'Mois suivant' : 'Semaine suivante'} ›
           </button>
         </div>
+        {periode === 'mois' && vue === 'grille' && (
+          <div className="bascule" role="group" aria-label="Présentation du mois">
+            <button type="button" className="btn secondaire" aria-pressed={presentation === 'calendrier'} onClick={() => choisirPresentation('calendrier')}>
+              Calendrier
+            </button>
+            <button type="button" className="btn secondaire" aria-pressed={presentation === 'personnes'} onClick={() => choisirPresentation('personnes')}>
+              Par personne
+            </button>
+          </div>
+        )}
         {periode === 'mois' && (
           <div className="champ">
             <label htmlFor="aller-au-mois">Aller au mois</label>
@@ -162,7 +186,13 @@ export function PlanningPage() {
         </Suspense>
       )}
       {!en3d && data && personnes.length > 0 &&
-        (periode === 'mois' ? <GrilleMois calendrier={data} debut={debut} /> : <GrilleSemaine calendrier={data} lundi={debut} />)}
+        (periode === 'semaine' ? (
+          <GrilleSemaine calendrier={data} lundi={debut} />
+        ) : presentation === 'calendrier' ? (
+          <CalendrierMois calendrier={data} debut={debut} />
+        ) : (
+          <GrilleMois calendrier={data} debut={debut} />
+        ))}
     </>
   )
 }
