@@ -1,0 +1,120 @@
+/*
+ * Couche « relief » : profondeur, verre dépoli, cartes qui s'inclinent sous le pointeur.
+ *
+ * Activée par `data-relief="on"` sur <html> (interrupteur dans la barre du haut, session/relief.ts).
+ * Elle ne change aucune couleur : tout vient de brand/tokens.css (mélanges avec color-mix). Les
+ * mouvements sont coupés pour qui demande moins d'animations. L'inclinaison suit le pointeur
+ * (hooks/useInclinaison.ts) via les variables --rx, --ry, --mx et --my.
+ */
+
+:root[data-relief="on"] {
+  --relief-ombre-1: 0 1px 0 color-mix(in srgb, var(--w2k-on-primary) 10%, transparent) inset,
+    0 2px 4px color-mix(in srgb, var(--w2k-text) 10%, transparent),
+    0 10px 24px color-mix(in srgb, var(--w2k-text) 12%, transparent);
+  --relief-ombre-2: 0 1px 0 color-mix(in srgb, var(--w2k-on-primary) 14%, transparent) inset,
+    0 6px 10px color-mix(in srgb, var(--w2k-text) 14%, transparent),
+    0 22px 40px color-mix(in srgb, var(--w2k-text) 20%, transparent);
+  --relief-reflet: radial-gradient(
+    circle at var(--mx, 30%) var(--my, 0%),
+    color-mix(in srgb, var(--w2k-on-primary) 12%, transparent),
+    transparent 55%
+  );
+}
+
+/* Fond : des halos de la couleur de la marque donnent de la profondeur à la page */
+:root[data-relief="on"] body {
+  background:
+    radial-gradient(900px 500px at 12% -10%, color-mix(in srgb, var(--w2k-primary) 14%, transparent), transparent 70%),
+    radial-gradient(700px 480px at 100% 0%, color-mix(in srgb, var(--w2k-secondary) 12%, transparent), transparent 70%),
+    var(--w2k-bg);
+  background-attachment: fixed;
+}
+
+/* Barre du haut et menu : verre dépoli posé au-dessus du contenu */
+:root[data-relief="on"] .topbar {
+  position: sticky;
+  top: 0;
+  z-index: 20;
+  background: color-mix(in srgb, var(--w2k-surface) 78%, transparent);
+  backdrop-filter: blur(14px) saturate(1.3);
+  box-shadow: 0 6px 20px color-mix(in srgb, var(--w2k-text) 10%, transparent);
+}
+:root[data-relief="on"] .menu {
+  background: color-mix(in srgb, var(--w2k-surface) 70%, transparent);
+  backdrop-filter: blur(10px);
+}
+:root[data-relief="on"] .menu a { transition: transform .15s ease, box-shadow .15s ease, background .15s ease; }
+:root[data-relief="on"] .menu a:hover { transform: translateX(3px); }
+:root[data-relief="on"] .menu a[aria-current="page"] { box-shadow: var(--relief-ombre-1); transform: translateX(4px); }
+
+/* Cartes : posées sur la page, elles se soulèvent et s'inclinent sous le pointeur */
+:root[data-relief="on"] .card,
+:root[data-relief="on"] .candidat,
+:root[data-relief="on"] .creneau,
+:root[data-relief="on"] .info {
+  background-image: var(--relief-reflet);
+  box-shadow: var(--relief-ombre-1);
+  transform: perspective(900px) rotateX(var(--rx, 0deg)) rotateY(var(--ry, 0deg)) translateY(var(--ly, 0px));
+  transition: transform .18s ease-out, box-shadow .18s ease-out;
+  will-change: transform;
+}
+:root[data-relief="on"] .card:hover,
+:root[data-relief="on"] .candidat:hover,
+:root[data-relief="on"] .creneau:hover {
+  --ly: -3px;
+  box-shadow: var(--relief-ombre-2);
+}
+
+/* Boutons : volume, et enfoncement au clic */
+:root[data-relief="on"] .btn {
+  box-shadow: 0 1px 0 color-mix(in srgb, var(--w2k-on-primary) 25%, transparent) inset,
+    0 3px 8px color-mix(in srgb, var(--w2k-text) 20%, transparent);
+  transition: transform .12s ease, box-shadow .12s ease, background .12s ease;
+}
+:root[data-relief="on"] .btn:hover:not([disabled]) { transform: translateY(-1px); }
+:root[data-relief="on"] .btn:active:not([disabled]) {
+  transform: translateY(1px);
+  box-shadow: 0 1px 2px color-mix(in srgb, var(--w2k-text) 25%, transparent);
+}
+:root[data-relief="on"] .btn.secondaire { box-shadow: none; }
+
+/* Tableaux : plateau surélevé, ligne qui se détache au survol */
+:root[data-relief="on"] table { box-shadow: var(--relief-ombre-1); }
+:root[data-relief="on"] tbody tr { transition: background .12s ease, box-shadow .12s ease; }
+@media (hover: hover) {
+  :root[data-relief="on"] tbody tr:hover { background: color-mix(in srgb, var(--w2k-primary) 7%, var(--w2k-surface)); }
+}
+
+/* Fenêtres : arrivent par le dessus avec une ombre profonde */
+:root[data-relief="on"] dialog.modal {
+  box-shadow: var(--relief-ombre-2), 0 40px 80px color-mix(in srgb, var(--w2k-text) 25%, transparent);
+  animation: relief-modal .22s ease-out;
+}
+:root[data-relief="on"] dialog.modal::backdrop { backdrop-filter: blur(4px); }
+
+/* Entrée en scène : les blocs montent légèrement, l'un après l'autre */
+@keyframes relief-entree {
+  from { opacity: 0; transform: translateY(14px) scale(.985); }
+  to { opacity: 1; transform: none; }
+}
+@keyframes relief-modal {
+  from { opacity: 0; transform: translateY(-16px) scale(.97); }
+  to { opacity: 1; transform: none; }
+}
+:root[data-relief="on"] .contenu > * { animation: relief-entree .35s ease-out both; }
+:root[data-relief="on"] .contenu > :nth-child(2) { animation-delay: .04s; }
+:root[data-relief="on"] .contenu > :nth-child(3) { animation-delay: .08s; }
+:root[data-relief="on"] .contenu > :nth-child(4) { animation-delay: .12s; }
+:root[data-relief="on"] .contenu > :nth-child(n+5) { animation-delay: .16s; }
+
+/* Moins d'animations demandées : plus aucun mouvement, les ombres statiques restent */
+@media (prefers-reduced-motion: reduce) {
+  :root[data-relief="on"] .card,
+  :root[data-relief="on"] .candidat,
+  :root[data-relief="on"] .creneau,
+  :root[data-relief="on"] .info,
+  :root[data-relief="on"] .menu a,
+  :root[data-relief="on"] .btn { transform: none !important; }
+  :root[data-relief="on"] .contenu > *,
+  :root[data-relief="on"] dialog.modal { animation: none; }
+}

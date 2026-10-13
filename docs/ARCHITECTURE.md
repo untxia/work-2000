@@ -86,6 +86,7 @@ src/
 | Recherche texte des listes (règle des mots, jokers) | `recherche.py` (`filtrer_par_texte`) |
 | Pagination et recherche côté interface | `hooks/useListePaginee.ts` (pages de 20, « Charger plus »), `components/ChampRecherche.tsx`, `components/ChargerPlus.tsx` |
 | Calendrier de la semaine, indisponibilités, modification d'une mission (interface) | `features/planning/PlanningPage.tsx`, `features/interimaires/IndisponibilitesInterimaire.tsx`, `features/missions/MissionForm.tsx` (mode modification), dates dans `lib/calendrier.ts` |
+| Effet relief (ombres, verre dépoli, cartes inclinées), interrupteur | `styles/relief.css`, `hooks/useInclinaison.ts`, `session/relief.ts` |
 | Affichage sur téléphone (tableaux en cartes, ajout à l'écran d'accueil) | `styles/app.css` (`@media (max-width: 767px)`), `hooks/useEtiquettesTableaux.ts`, `public/manifest.webmanifest` |
 | Classement, propositions, annonces et remplacement de l'agent | `services/agent.py` (points en tête de fichier ; `classer` est le point à remplacer pour un modèle de langage) |
 | Absence d'un intérimaire | `routers/missions.py`, `signaler_absence` |

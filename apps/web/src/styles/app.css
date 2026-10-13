@@ -124,3 +124,4 @@ dialog.modal::backdrop { background: rgb(10 18 38 / .55); }
 .creneau.indisponible { border-left-color: var(--w2k-text-muted); background: transparent; border: 1px dashed var(--w2k-border); }
 table.planning td { vertical-align: top; min-width: 120px; }
 .liste-simple { list-style: none; padding: 0; margin: 0 0 var(--w2k-space-4); display: grid; gap: var(--w2k-space-2); }
+.interrupteur { display: inline-flex; align-items: center; gap: var(--w2k-space-1); margin: 0; font-weight: 400; cursor: pointer; }

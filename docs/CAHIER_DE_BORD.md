@@ -32,6 +32,33 @@ Journal de ce qui est fait, décidé et reste à faire. **Règle de tenue :** à
 
 ---
 
+## 2026-10-13 — Interface « relief » (rendu plus réel)
+
+**Demande** : donner à l'interface elle-même (cartes, affichage) un rendu « réalité augmentée », beaucoup plus réel.
+
+**Interprétation** : pas de caméra ni d'objets 3D posés dans la pièce, mais une interface qui a de la profondeur et
+réagit comme un objet : c'est ce qui se fait dans un navigateur sans application à installer.
+
+**Fait**
+- **Couche relief** (`styles/relief.css`, activée par `data-relief="on"`) : ombres à plusieurs niveaux, reflets,
+  barre du haut et menu en verre dépoli, fond à halos de la couleur de la marque, boutons qui s'enfoncent au clic,
+  fenêtres qui arrivent par le dessus, blocs qui montent à l'ouverture d'une page.
+- **Cartes qui suivent le pointeur** (`hooks/useInclinaison.ts`) : elles s'inclinent de quelques degrés et un reflet
+  suit la souris. Une seule écoute sur la zone, pas sur écran tactile.
+- **Interrupteur « Relief »** dans la barre du haut, mémorisé dans le navigateur ; actif par défaut.
+- Aucune couleur nouvelle : tout vient des variables de la charte (mélanges `color-mix`) ; thèmes clair et sombre.
+- 94 tests web (7 nouveaux).
+
+**Limites**
+- C'est de la profondeur visuelle, pas de la réalité augmentée au sens strict (caméra du téléphone).
+- Les mouvements sont coupés si le système demande moins d'animations ; les ombres restent.
+- Vérifié en capture d'écran (clair et sombre) ; l'inclinaison au pointeur n'est pas testable en capture.
+- Le verre dépoli (`backdrop-filter`) peut peser sur de très vieux téléphones : l'interrupteur le coupe.
+
+**Commits** : ce lot.
+
+---
+
 ## 2026-10-13 — Suppression : double validation
 
 **Demande** : pour supprimer un intérimaire (par exemple sans travail depuis deux ans), une fenêtre de confirmation

@@ -6,7 +6,9 @@ import { listerAffectations } from '../api/missions'
 import { listerObligations } from '../api/obligations'
 import { useAsync } from '../hooks/useAsync'
 import { useEtiquettesTableaux } from '../hooks/useEtiquettesTableaux'
+import { useInclinaison } from '../hooks/useInclinaison'
 import { useProfil } from '../session/Session'
+import { choisirRelief, reliefActif } from '../session/relief'
 import { choisirTheme, lireTheme, type Theme } from '../session/theme'
 
 type Compteur = 'propositions' | 'messages' | 'echeances'
@@ -33,6 +35,8 @@ export function Layout() {
   const profil = useProfil()
   const contenu = useRef<HTMLElement>(null)
   useEtiquettesTableaux(() => contenu.current)
+  useInclinaison(() => contenu.current)
+  const [relief, setRelief] = useState(reliefActif)
   const navigate = useNavigate()
   const [theme, setTheme] = useState<Theme>(lireTheme)
   const changerTheme = (suivant: Theme) => {
@@ -69,6 +73,17 @@ export function Layout() {
             <option value="clair">Clair</option>
             <option value="sombre">Sombre</option>
           </select>
+          <label className="interrupteur">
+            <input
+              type="checkbox"
+              checked={relief}
+              onChange={(e) => {
+                choisirRelief(e.target.checked)
+                setRelief(e.target.checked)
+              }}
+            />
+            Relief
+          </label>
           <span>
             {profil.nom} <span className="muted small">· {LIBELLES_ROLE[profil.role]}</span>
           </span>
