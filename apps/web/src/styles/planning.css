@@ -1,0 +1,162 @@
+/*
+ * Planning en grille (semaine et mois) : du relief et du mouvement, comme le reste du logiciel.
+ * Chargé après app.css et relief.css ; les mouvements sont coupés par les préférences d'animation.
+ */
+
+.avatar {
+  display: inline-grid;
+  place-items: center;
+  flex: none;
+  border-radius: 50%;
+  color: #ffffff;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  box-shadow: 0 3px 8px -2px color-mix(in srgb, var(--w2k-text) 40%, transparent), inset 0 -3px 0 rgb(0 0 0 / 0.18),
+    inset 0 2px 0 rgb(255 255 255 / 0.35);
+}
+
+/* ---- Semaine ---------------------------------------------------------------------------------------- */
+
+table.planning {
+  border-collapse: separate;
+  border-spacing: 0 10px;
+  background: transparent;
+  border: 0;
+  box-shadow: none;
+  overflow: visible;
+}
+table.planning thead th {
+  position: sticky;
+  top: 0;
+  background: linear-gradient(180deg, color-mix(in srgb, var(--w2k-primary) 20%, var(--w2k-surface)), color-mix(in srgb, var(--w2k-primary) 9%, var(--w2k-surface)));
+  border-bottom: 3px solid var(--w2k-primary);
+  text-transform: capitalize;
+  text-align: center;
+  white-space: nowrap;
+}
+table.planning thead th:first-child { text-align: left; border-radius: var(--w2k-radius-md) 0 0 0; }
+table.planning thead th:last-child { border-radius: 0 var(--w2k-radius-md) 0 0; }
+table.planning thead th.weekend { color: var(--w2k-text-muted); }
+table.planning thead th.aujourdhui { color: var(--w2k-on-primary); background: linear-gradient(180deg, var(--w2k-primary), var(--w2k-primary-hover)); border-bottom-color: var(--w2k-secondary-logo); }
+table.planning thead th.aujourdhui::after { content: " ●"; color: var(--w2k-secondary-logo); }
+
+table.planning tbody td {
+  background: var(--w2k-surface);
+  border-bottom: 0;
+  transition: background 0.18s ease;
+}
+table.planning tbody td:first-child { border-radius: var(--w2k-radius-md) 0 0 var(--w2k-radius-md); }
+table.planning tbody td:last-child { border-radius: 0 var(--w2k-radius-md) var(--w2k-radius-md) 0; }
+table.planning tbody tr { box-shadow: 0 10px 18px -12px color-mix(in srgb, var(--w2k-text) 55%, transparent); }
+table.planning tbody tr:hover td { background: color-mix(in srgb, var(--w2k-primary) 7%, var(--w2k-surface)); }
+table.planning tbody td.weekend { background: color-mix(in srgb, var(--w2k-text) 4%, var(--w2k-surface)); }
+table.planning tbody td.aujourdhui { background: color-mix(in srgb, var(--w2k-secondary-logo) 11%, var(--w2k-surface)); box-shadow: inset 3px 0 0 var(--w2k-secondary-logo), inset -3px 0 0 var(--w2k-secondary-logo); }
+.planning .personne { display: flex; align-items: center; gap: var(--w2k-space-3); min-width: 180px; font-weight: 600; }
+
+/* Les créneaux : de petits blocs en volume, une couleur par état */
+.cellule-planning { gap: var(--w2k-space-2); perspective: 600px; }
+:root .creneau {
+  position: relative;
+  border: 0;
+  border-left: 5px solid var(--w2k-primary);
+  border-radius: var(--w2k-radius-sm) var(--w2k-radius-md) var(--w2k-radius-md) var(--w2k-radius-sm);
+  padding: var(--w2k-space-2) var(--w2k-space-3);
+  background: linear-gradient(145deg, color-mix(in srgb, var(--w2k-primary) 22%, var(--w2k-surface)), color-mix(in srgb, var(--w2k-primary) 8%, var(--w2k-surface)));
+  box-shadow: 0 10px 14px -8px color-mix(in srgb, var(--w2k-primary) 60%, transparent), inset 0 1px 0 rgb(255 255 255 / 0.45),
+    inset 0 -3px 0 color-mix(in srgb, var(--w2k-primary) 25%, transparent);
+  transition: transform 0.18s cubic-bezier(0.2, 0.8, 0.2, 1), box-shadow 0.18s ease;
+  animation: creneau-entree 0.5s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+  animation-delay: calc(var(--i, 0) * 70ms + var(--c, 0) * 45ms);
+}
+:root .creneau.valide {
+  border-left-color: var(--w2k-success);
+  background: linear-gradient(145deg, color-mix(in srgb, var(--w2k-success) 38%, var(--w2k-surface)), color-mix(in srgb, var(--w2k-success) 15%, var(--w2k-surface)));
+  box-shadow: 0 10px 14px -8px color-mix(in srgb, var(--w2k-success) 65%, transparent), inset 0 1px 0 rgb(255 255 255 / 0.45),
+    inset 0 -3px 0 color-mix(in srgb, var(--w2k-success) 28%, transparent);
+}
+:root .creneau.propose {
+  border-left-color: var(--w2k-warning);
+  background: linear-gradient(145deg, color-mix(in srgb, var(--w2k-warning) 38%, var(--w2k-surface)), color-mix(in srgb, var(--w2k-warning) 15%, var(--w2k-surface)));
+  box-shadow: 0 10px 14px -8px color-mix(in srgb, var(--w2k-warning) 65%, transparent), inset 0 1px 0 rgb(255 255 255 / 0.45),
+    inset 0 -3px 0 color-mix(in srgb, var(--w2k-warning) 28%, transparent);
+}
+:root .creneau.indisponible {
+  border-left-color: var(--w2k-text-muted);
+  background: repeating-linear-gradient(135deg, color-mix(in srgb, var(--w2k-text-muted) 16%, var(--w2k-surface)) 0 8px, var(--w2k-surface) 8px 16px);
+  box-shadow: inset 0 0 0 1px var(--w2k-border);
+}
+:root .creneau:hover {
+  transform: perspective(700px) translateY(-4px) scale(1.04) rotateX(calc(6deg + var(--rx, 0deg))) rotateY(var(--ry, 0deg));
+  z-index: 3;
+}
+:root .creneau.valide:hover { box-shadow: 0 18px 20px -10px color-mix(in srgb, var(--w2k-success) 75%, transparent), inset 0 1px 0 rgb(255 255 255 / 0.5); }
+:root .creneau.propose:hover { box-shadow: 0 18px 20px -10px color-mix(in srgb, var(--w2k-warning) 75%, transparent), inset 0 1px 0 rgb(255 255 255 / 0.5); }
+@keyframes creneau-entree {
+  from { opacity: 0; transform: translateY(14px) scale(0.9) rotateX(28deg); }
+  to { opacity: 1; transform: none; }
+}
+
+/* ---- Mois ------------------------------------------------------------------------------------------- */
+
+table.planning-mois {
+  border-collapse: separate;
+  border-spacing: 3px;
+  background: transparent;
+  border: 0;
+  box-shadow: none;
+  overflow: visible;
+}
+.planning-mois th, .planning-mois td { border-right: 0; border-bottom: 0; }
+.planning-mois thead th.jour-mois {
+  border-radius: var(--w2k-radius-sm);
+  background: linear-gradient(180deg, color-mix(in srgb, var(--w2k-primary) 18%, var(--w2k-surface)), color-mix(in srgb, var(--w2k-primary) 8%, var(--w2k-surface)));
+  box-shadow: inset 0 -3px 0 color-mix(in srgb, var(--w2k-primary) 35%, transparent);
+}
+.planning-mois thead th.weekend { background: color-mix(in srgb, var(--w2k-text) 7%, var(--w2k-surface)); box-shadow: none; }
+.planning-mois thead th.aujourdhui { background: linear-gradient(180deg, var(--w2k-primary), var(--w2k-primary-hover)); color: var(--w2k-on-primary); box-shadow: 0 0 0 2px var(--w2k-secondary-logo), 0 6px 14px -4px color-mix(in srgb, var(--w2k-primary) 60%, transparent); }
+.planning-mois thead th.aujourdhui .muted { color: inherit; }
+.planning-mois .colonne-nom { box-shadow: 6px 0 10px -6px color-mix(in srgb, var(--w2k-text) 35%, transparent); border-radius: var(--w2k-radius-sm); }
+.planning-mois .personne { display: flex; align-items: center; gap: var(--w2k-space-2); font-weight: 600; }
+
+.case-mois {
+  height: 40px;
+  border-radius: 8px;
+  background: color-mix(in srgb, var(--w2k-text) 4%, var(--w2k-surface));
+  box-shadow: inset 0 -2px 0 color-mix(in srgb, var(--w2k-text) 8%, transparent);
+  transition: transform 0.14s cubic-bezier(0.2, 0.8, 0.2, 1), box-shadow 0.14s ease;
+  animation: case-entree 0.45s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+  animation-delay: calc(var(--i, 0) * 60ms);
+}
+tr:hover > .case-mois { background-color: color-mix(in srgb, var(--w2k-primary) 8%, var(--w2k-surface)); }
+.case-mois.weekend { background: color-mix(in srgb, var(--w2k-text) 9%, var(--w2k-surface)); }
+.case-mois.valide {
+  background: linear-gradient(160deg, color-mix(in srgb, var(--w2k-success) 40%, var(--w2k-surface)), color-mix(in srgb, var(--w2k-success) 18%, var(--w2k-surface)));
+  box-shadow: 0 6px 8px -5px color-mix(in srgb, var(--w2k-success) 80%, transparent), inset 0 -3px 0 color-mix(in srgb, var(--w2k-success) 40%, transparent), inset 0 1px 0 rgb(255 255 255 / 0.4);
+}
+.case-mois.propose {
+  background: linear-gradient(160deg, color-mix(in srgb, var(--w2k-warning) 40%, var(--w2k-surface)), color-mix(in srgb, var(--w2k-warning) 18%, var(--w2k-surface)));
+  box-shadow: 0 6px 8px -5px color-mix(in srgb, var(--w2k-warning) 80%, transparent), inset 0 -3px 0 color-mix(in srgb, var(--w2k-warning) 40%, transparent), inset 0 1px 0 rgb(255 255 255 / 0.4);
+}
+.case-mois.indisponible { background: repeating-linear-gradient(135deg, color-mix(in srgb, var(--w2k-text-muted) 22%, var(--w2k-surface)) 0 5px, var(--w2k-surface) 5px 10px); }
+.case-mois.aujourdhui { outline: 2px solid var(--w2k-secondary-logo); outline-offset: 0; }
+.case-mois.valide:hover, .case-mois.propose:hover { transform: translateY(-3px) scale(1.18); z-index: 4; }
+@keyframes case-entree { from { opacity: 0; transform: scale(0.6); } to { opacity: 1; transform: none; } }
+
+.planning-mois tfoot th, .planning-mois tfoot td { border-top: 0; border-radius: var(--w2k-radius-sm); }
+.planning-mois .total-jour { vertical-align: bottom; height: 62px; }
+.barre-total {
+  display: block;
+  width: 70%;
+  margin: 0 auto 2px;
+  border-radius: 6px 6px 2px 2px;
+  background: linear-gradient(180deg, var(--w2k-secondary-logo), var(--w2k-primary));
+  box-shadow: 0 4px 6px -3px color-mix(in srgb, var(--w2k-primary) 60%, transparent);
+  transform-origin: bottom;
+  animation: barre-monte 0.7s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+@keyframes barre-monte { from { transform: scaleY(0); } to { transform: none; } }
+
+@media (prefers-reduced-motion: reduce) {
+  .creneau, .case-mois, .barre-total { animation: none; }
+  .creneau:hover, .case-mois.valide:hover, .case-mois.propose:hover { transform: none; }
+}

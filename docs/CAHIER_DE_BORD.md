@@ -32,6 +32,31 @@ Journal de ce qui est fait, décidé et reste à faire. **Règle de tenue :** à
 
 ---
 
+## 2026-10-13 — Planning en grille : du relief et du mouvement
+
+**Demande** : le planning en grille (pas la 3D) était trop plat par rapport au reste du logiciel : pas assez de
+mouvement ni de relief.
+
+**Fait**
+- **Semaine** : lignes en bandes surélevées avec ombre ; en-têtes de jours en dégradé, **colonne du jour** mise en
+  avant (en-tête plein, liserés, point) ; week-ends grisés ; survol d'une ligne qui la souligne ; **pastille
+  d'initiales colorée** pour chaque personne.
+- **Créneaux en volume** : un bloc par état (vert validé, orange proposé, hachuré indisponible) avec dégradé,
+  reflet, arête et ombre ; ils **se soulèvent et s'inclinent au survol** et **apparaissent en cascade** (ligne par
+  ligne, colonne par colonne).
+- **Mois** : cases en petites tuiles en relief (couleur par état, hachures pour l'indisponibilité), jour courant
+  entouré, survol qui agrandit, **barres de totaux par jour** qui montent à l'ouverture.
+- Mouvements coupés avec « Animations réduites » (Paramètres ou système).
+- 168 tests web (2 nouveaux).
+
+**Limites**
+- La colonne du jour n'est mise en avant que sur la semaine ou le mois en cours.
+- Les animations d'apparition rejouent à chaque changement de semaine ou de mois.
+
+**Commits** : ce lot.
+
+---
+
 ## 2026-10-13 — Image de fond plus discrète
 
 **Demande** : montrer un peu moins la photo sur le fond.

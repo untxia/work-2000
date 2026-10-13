@@ -1,4 +1,5 @@
 import type { Calendrier, CreneauCalendrier } from '../../api/types'
+import { Avatar } from '../../components/Avatar'
 import { Lien } from '../../components/Lien'
 import { couvreJour, joursDuMois, memeJour } from '../../lib/calendrier'
 import { attributsPersonne } from '../apercu/carte'
@@ -52,12 +53,15 @@ export function GrilleMois({ calendrier, debut }: { calendrier: Calendrier; debu
           </tr>
         </thead>
         <tbody>
-          {personnes.map((p) => (
-            <tr key={p.id}>
+          {personnes.map((p, ligne) => (
+            <tr key={p.id} style={{ ['--i' as string]: ligne }}>
               <th scope="row" className="colonne-nom">
-                <Lien to={`/interimaires/${p.id}`} {...attributsPersonne('interimaire', p.id)}>
-                  {p.nom}
-                </Lien>
+                <span className="personne">
+                  <Avatar nom={p.nom} taille={28} />
+                  <Lien to={`/interimaires/${p.id}`} {...attributsPersonne('interimaire', p.id)}>
+                    {p.nom}
+                  </Lien>
+                </span>
               </th>
               {jours.map((jour) => {
                 const creneaux = calendrier.creneaux.filter(
@@ -106,7 +110,14 @@ export function GrilleMois({ calendrier, debut }: { calendrier: Calendrier; debu
             </th>
             {validesParJour.map((n, i) => (
               <td key={jours[i].toISOString()} className="total-jour">
-                {n > 0 ? n : <span className="muted">·</span>}
+                {n > 0 ? (
+                  <>
+                    <span className="barre-total" style={{ height: `${Math.min(n * 8, 40)}px` }} aria-hidden="true" />
+                    <span>{n}</span>
+                  </>
+                ) : (
+                  <span className="muted">·</span>
+                )}
               </td>
             ))}
           </tr>

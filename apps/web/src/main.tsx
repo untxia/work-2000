@@ -9,6 +9,7 @@ import './styles/app.css'
 import './styles/relief.css'
 import './styles/accessibilite.css'
 import './styles/lancement.css'
+import './styles/planning.css'
 import './styles/fond.css'
 
 import { StrictMode } from 'react'
