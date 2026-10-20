@@ -9,7 +9,7 @@ Journal de ce qui est fait, décidé et reste à faire. **Règle de tenue :** à
 | Sourcing et matching (périmètres, scoring explicable, envois de profils) | Livré (API) |
 | Intérimaires, pièces, missions, planning | Livré (API) ; 71 tests API au total |
 | Interface web | **Livrée pour tous les domaines actuels** : à valider, messages, missions, intérimaires, candidats, entreprises, périmètres, envois, conformité, comptes, échéances, planning (80 tests) ; **recherche et pagination** sur candidats, intérimaires, entreprises et missions ; les autres listes restent limitées à 100 |
-| Messagerie (SMS, WhatsApp, mail) | **File à valider livrée** (API et écran Messages), **envoi à plusieurs en un clic avec suggestions de l'agent** ; **seuls les mails (SMTP) partent réellement**, SMS et WhatsApp à brancher ; pas de réponses reçues |
+| Messagerie (SMS, WhatsApp, mail) | **File à valider livrée** (API et écran Messages), **envoi à plusieurs en un clic avec suggestions de l'agent** ; **mails (SMTP) et mails, SMS, WhatsApp par Brevo** (testé avec de faux appels, pas encore avec un vrai compte) ; pas de réponses reçues |
 | Suppression à 2 ans avec prévenance | **Livré** (API, écran Conformité, commande) ; prévenance à envoyer à la main, entreprises non couvertes, purge à planifier |
 | DPAE et contrats | **Suivi livré** (échéances, validation humaine, transmission) ; documents non générés ni transmis |
 | Agent IA | **Première version à règles livrée** (propositions classées et expliquées, validation humaine) ; pas de modèle de langage |
@@ -24,13 +24,33 @@ Journal de ce qui est fait, décidé et reste à faire. **Règle de tenue :** à
 - Qu'est-ce qu'un « dernier contact » pour le délai de 2 ans (message, mission, appel) ?
 - La suppression à 2 ans touche-t-elle aussi les envois et messages déjà tracés ?
 - Un message peut-il partir sur plusieurs canaux à la fois, ou toujours sur un seul (aujourd'hui : un seul) ?
-- Quel fournisseur pour les SMS et WhatsApp (par exemple Twilio) ?
+- Compte Brevo à ouvrir (clé d'API, expéditeur SMS, WhatsApp Business) ; faut-il garder Brevo pour WhatsApp en production ?
 - Que « délègue » exactement Tempo à l'agent ?
 - Mission de dernière minute : faut-il aussi générer les documents (DPAE, contrat) tout de suite, et sous quel délai ?
 - Signification précise de **F11** (terme des RH de la société).
 - Durée de conservation des envois après suppression d'un candidat.
 
 ---
+
+## 2026-10-20 — Fournisseur Brevo : mails, SMS et WhatsApp
+
+**Fait**
+- `FournisseurBrevo` (`MESSAGERIE_FOURNISSEUR=brevo`) : mails (`/smtp/email`), SMS (`/transactionalSMS/send`) et WhatsApp (`/whatsapp/sendMessage`) avec une seule clé d'API. Un canal n'est proposé que si son réglage est rempli ; les numéros français sont convertis au format international.
+- Une seule règle pour la liste des canaux offerts (`canaux_disponibles()`), utilisée par `GET /messages/configuration`.
+- Variables `BREVO_*` dans `.env.example` et `docker-compose.yml` ; 8 nouveaux tests avec de faux appels HTTP (mail, SMS, WhatsApp texte ou modèle, canal non configuré, refus de Brevo, clé refusée sans jamais l'afficher, Brevo injoignable).
+
+**Décisions**
+- Aucune dépendance ajoutée (appels HTTP avec la bibliothèque standard).
+- Un refus de Brevo n'est jamais silencieux : le message passe en échec avec la raison.
+
+**Limites**
+- Pas encore essayé contre un vrai compte Brevo. Le point d'envoi WhatsApp est le moins documenté : à vérifier dès que le compte et le numéro sont prêts.
+- WhatsApp : le premier message à un contact doit passer par un modèle approuvé par Meta (`BREVO_MODELE_WHATSAPP`) ; avec un modèle, le texte du modèle part, pas le contenu écrit dans Vyra.
+- Les réponses reçues ne sont pas lues.
+
+**Questions ouvertes**
+- Les messages d'annonce de mission sont-ils « transactionnels » ou « marketing » pour Brevo et pour la réglementation (désinscription) ? Réglage `BREVO_TYPE_SMS`.
+- Règles d'expéditeur SMS en France (nom d'expéditeur autorisé) à vérifier à l'ouverture du compte.
 
 ## 2026-10-13 — Les douze améliorations de confort, salutation avec la date
 

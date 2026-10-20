@@ -220,7 +220,7 @@ postes descendait sous le nombre de personnes validées. Les créneaux qui couvr
 
 ## Messages — `/messages`
 
-Un message est **préparé**, relu, puis **validé d'un clic** pour partir. Cycle : `a_valider` → `envoye`, `refuse` ou `echec` ; un message en échec peut être renvoyé. L'envoi réel passe par un fournisseur choisi par `MESSAGERIE_FOURNISSEUR` (`aucun` par défaut, `journal` = simulation, `smtp` = mails). Règles : [services/messagerie.py](../apps/api/app/services/messagerie.py).
+Un message est **préparé**, relu, puis **validé d'un clic** pour partir. Cycle : `a_valider` → `envoye`, `refuse` ou `echec` ; un message en échec peut être renvoyé. L'envoi réel passe par un fournisseur choisi par `MESSAGERIE_FOURNISSEUR` (`aucun` par défaut, `journal` = simulation, `smtp` = mails, `brevo` = mails, SMS et WhatsApp). Règles : [services/messagerie.py](../apps/api/app/services/messagerie.py).
 
 | Méthode | Route | Description | Succès | Erreurs |
 |---|---|---|---|---|

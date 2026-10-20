@@ -18,13 +18,24 @@ class Settings:
     # Conservation des données personnelles (voir app/services/rgpd.py)
     rgpd_retention_jours: int = int(os.environ.get("RGPD_RETENTION_JOURS", "730"))
     rgpd_preavis_jours: int = int(os.environ.get("RGPD_PREAVIS_JOURS", "30"))
-    # Messagerie : aucun | journal (simulation, rien ne part) | smtp (mails seulement). Voir app/services/fournisseurs.py
+    # Messagerie : aucun | journal (simulation, rien ne part) | smtp (mails seulement) | brevo (mails, SMS, WhatsApp).
+    # Voir app/services/fournisseurs.py
     messagerie_fournisseur: str = os.environ.get("MESSAGERIE_FOURNISSEUR", "aucun")
     smtp_hote: str | None = os.environ.get("SMTP_HOTE") or None
     smtp_port: int = int(os.environ.get("SMTP_PORT", "587"))
     smtp_utilisateur: str | None = os.environ.get("SMTP_UTILISATEUR") or None
     smtp_mot_de_passe: str | None = os.environ.get("SMTP_MOT_DE_PASSE") or None
     smtp_expediteur: str | None = os.environ.get("SMTP_EXPEDITEUR") or None
+    # Brevo (mails, SMS, WhatsApp par une seule clé d'API). Voir app/services/fournisseurs.py
+    brevo_cle_api: str | None = os.environ.get("BREVO_CLE_API") or None
+    brevo_expediteur_email: str | None = os.environ.get("BREVO_EXPEDITEUR_EMAIL") or None
+    brevo_expediteur_nom: str = os.environ.get("BREVO_EXPEDITEUR_NOM", "Vyra")
+    brevo_expediteur_sms: str | None = os.environ.get("BREVO_EXPEDITEUR_SMS") or None
+    brevo_type_sms: str = os.environ.get("BREVO_TYPE_SMS", "transactional")
+    brevo_numero_whatsapp: str | None = os.environ.get("BREVO_NUMERO_WHATSAPP") or None
+    brevo_modele_whatsapp: int | None = (
+        int(os.environ["BREVO_MODELE_WHATSAPP"]) if os.environ.get("BREVO_MODELE_WHATSAPP") else None
+    )
     # Comptes : secret de signature des jetons de connexion (voir app/security.py et app/services/comptes.py)
     # Agent : propose automatiquement des intérimaires à la création d'une mission (jamais de validation)
     agent_proposition_auto: bool = os.environ.get("AGENT_PROPOSITION_AUTO", "false").lower() in ("1", "true", "oui")

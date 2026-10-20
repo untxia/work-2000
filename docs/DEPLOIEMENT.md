@@ -22,7 +22,7 @@ Copier `.env.example` en `.env`. Obligatoires en production :
 | `WORK2000_JWT_SECRET` | signe les jetons de connexion | le changer déconnecte tout le monde |
 | `WORK2000_ENCRYPTION_KEY` | chiffre RIB et numéro de sécurité sociale | **à sauvegarder à part de la base** : la perdre ou la changer rend ces données illisibles |
 
-Facultatifs : `WORK2000_API_KEY` (clé de service pour le serveur MCP), `MESSAGERIE_FOURNISSEUR` et `SMTP_*` (mails), `RGPD_RETENTION_JOURS`, `RGPD_PREAVIS_JOURS`, `SEUIL_ENVOI`, `AGENT_PROPOSITION_AUTO`. Générer un secret : `python -c "import secrets; print(secrets.token_urlsafe(32))"`.
+Facultatifs : `WORK2000_API_KEY` (clé de service pour le serveur MCP), `MESSAGERIE_FOURNISSEUR`, `SMTP_*` (mails) et `BREVO_*` (mails, SMS, WhatsApp : voir « Messagerie avec Brevo » dans ARCHITECTURE.md), `RGPD_RETENTION_JOURS`, `RGPD_PREAVIS_JOURS`, `SEUIL_ENVOI`, `AGENT_PROPOSITION_AUTO`. Générer un secret : `python -c "import secrets; print(secrets.token_urlsafe(32))"`.
 
 ## Première mise en service
 
@@ -95,5 +95,5 @@ Faire une sauvegarde avant. Les migrations descendent aussi (`alembic downgrade`
 - HTTPS en place ; sauvegardes testées ; clé de chiffrement sauvegardée à part.
 - Définition du « dernier contact » et durée de conservation des traces d'envoi confirmées ([cahier de bord](CAHIER_DE_BORD.md), questions ouvertes).
 - Délais légaux de la DPAE et des contrats confirmés par le service juridique.
-- Fournisseur de SMS et de WhatsApp choisi si ces canaux sont utilisés ; sinon seuls les mails (SMTP) partent.
+- Compte Brevo ouvert si SMS et WhatsApp sont utilisés (clé d'API, expéditeur SMS, numéro WhatsApp Business validé par Meta, modèles approuvés) ; sinon seuls les mails partent.
 - Registre de traitement RGPD et information des personnes : hors du périmètre de l'application.

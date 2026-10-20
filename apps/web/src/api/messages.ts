@@ -37,7 +37,7 @@ export interface Modele {
 }
 
 export interface ConfigurationMessagerie {
-  fournisseur: 'aucun' | 'journal' | 'smtp'
+  fournisseur: 'aucun' | 'journal' | 'smtp' | 'brevo'
   canaux: Canal[]
 }
 

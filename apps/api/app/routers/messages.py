@@ -14,8 +14,8 @@ from sqlalchemy.orm import Session
 from app import models as m
 from app.config import settings
 from app.database import get_db
-from app.services import agent, messagerie, templates
-from app.valeurs import CANAUX, Canal, StatutMessage, TypeDestinataire
+from app.services import agent, fournisseurs, messagerie, templates
+from app.valeurs import Canal, StatutMessage, TypeDestinataire
 
 router = APIRouter(prefix="/messages", tags=["messages"])
 
@@ -147,14 +147,7 @@ class ConfigurationOut(BaseModel):
 @router.get("/configuration", response_model=ConfigurationOut)
 def configuration():
     """Fournisseur d'envoi actif : indique si valider un message enverra vraiment, simulera ou échouera."""
-    reglage = settings.messagerie_fournisseur
-    if reglage == "smtp":
-        canaux = ["email"]
-    elif reglage == "journal":
-        canaux = list(CANAUX)
-    else:
-        canaux = []
-    return ConfigurationOut(fournisseur=reglage, canaux=canaux)
+    return ConfigurationOut(fournisseur=settings.messagerie_fournisseur, canaux=fournisseurs.canaux_disponibles())
 
 
 @router.get("/modeles", response_model=list[ModeleOut])

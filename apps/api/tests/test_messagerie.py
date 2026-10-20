@@ -1,12 +1,18 @@
 """Messagerie : préparer, valider d'un clic, envoyer (ou échouer avec une raison)."""
 
+import io
+import itertools
+import json
 import smtplib
+import urllib.error
+import urllib.request
 from datetime import datetime, timedelta
 
 import pytest
 
 from app import models as m
 from app.config import settings
+from app.services.fournisseurs import vers_international
 
 JOUR = timedelta(days=1)
 
@@ -232,3 +238,129 @@ def test_marquer_la_reponse_d_un_message_envoye(client, reglages):
 
     retire = client.post(f"/messages/{message['id_message']}/reponse", params={"recue": False}).json()
     assert retire["reponse_le"] is None
+
+
+# --- Brevo -------------------------------------------------------------------------------------------------
+
+CLE_BREVO = "cle-secrete-de-test"
+
+
+@pytest.fixture()
+def brevo(reglages, monkeypatch):
+    """Brevo configuré pour les trois canaux ; renvoie la liste des requêtes « envoyées » à Brevo."""
+    reglages(
+        messagerie_fournisseur="brevo",
+        brevo_cle_api=CLE_BREVO,
+        brevo_expediteur_email="contact@vyra.exemple",
+        brevo_expediteur_sms="Vyra",
+        brevo_numero_whatsapp="33700000000",
+    )
+    requetes: list[dict] = []
+
+    class Reponse:
+        def __enter__(self):
+            return self
+
+        def __exit__(self, *args):
+            return False
+
+    def faux_urlopen(requete, timeout):
+        requetes.append(
+            {"url": requete.full_url, "cle": requete.get_header("Api-key"), "corps": json.loads(requete.data)}
+        )
+        return Reponse()
+
+    monkeypatch.setattr(urllib.request, "urlopen", faux_urlopen)
+    return requetes
+
+
+_numero_destinataire = itertools.count(1)
+
+
+def _valider(client, canal, **extra):
+    """Prépare puis valide un message pour un nouvel intérimaire (adresse mail propre à chaque appel)."""
+    iid = _interimaire(client, email=f"personne{next(_numero_destinataire)}@exemple.fr")
+    message = _preparer(client, {"type": "interimaire", "id": iid}, contenu="Bonjour\nà demain", canal=canal, **extra)
+    return client.post(f"/messages/{message['id_message']}/valider").json()
+
+
+def test_numero_au_format_international():
+    assert vers_international("06 00 00 00 01") == "33600000001"
+    assert vers_international("+33 6 00 00 00 01") == "33600000001"
+    assert vers_international("0033600000001") == "33600000001"
+    assert vers_international("+44 7700 900123") == "447700900123"
+
+
+def test_brevo_envoie_un_mail(client, brevo):
+    resultat = _valider(client, "email", objet="Une mission")
+    assert resultat["statut"] == "envoye" and resultat["fournisseur"] == "brevo"
+    requete = brevo[0]
+    assert requete["url"] == "https://api.brevo.com/v3/smtp/email"
+    assert requete["cle"] == CLE_BREVO
+    assert requete["corps"]["to"][0]["email"].endswith("@exemple.fr")
+    assert requete["corps"]["subject"] == "Une mission"
+    assert requete["corps"]["sender"]["email"] == "contact@vyra.exemple"
+    assert requete["corps"]["htmlContent"] == "<p>Bonjour<br>à demain</p>"
+
+
+def test_brevo_envoie_un_sms_au_format_international(client, brevo):
+    assert _valider(client, "sms")["statut"] == "envoye"
+    assert brevo[0]["url"] == "https://api.brevo.com/v3/transactionalSMS/send"
+    assert brevo[0]["corps"] == {
+        "sender": "Vyra", "recipient": "33600000001", "content": "Bonjour\nà demain", "type": "transactional",
+    }
+
+
+def test_brevo_envoie_un_whatsapp_avec_le_texte_ou_avec_le_modele(client, brevo, reglages):
+    assert _valider(client, "whatsapp")["statut"] == "envoye"
+    assert brevo[0]["url"] == "https://api.brevo.com/v3/whatsapp/sendMessage"
+    assert brevo[0]["corps"]["text"] == "Bonjour\nà demain"
+    assert brevo[0]["corps"]["contactNumbers"] == ["33600000001"]
+
+    reglages(brevo_modele_whatsapp=42)
+    assert _valider(client, "whatsapp")["statut"] == "envoye"
+    assert brevo[1]["corps"]["templateId"] == 42 and "text" not in brevo[1]["corps"]
+
+
+def test_brevo_ne_propose_que_les_canaux_configures(client, brevo, reglages):
+    assert client.get("/messages/configuration").json() == {"fournisseur": "brevo", "canaux": ["email", "sms", "whatsapp"]}
+    reglages(brevo_expediteur_sms=None, brevo_numero_whatsapp=None)
+    assert client.get("/messages/configuration").json()["canaux"] == ["email"]
+
+    resultat = _valider(client, "sms")
+    assert resultat["statut"] == "echec" and "BREVO_EXPEDITEUR_SMS" in resultat["erreur"]
+    assert brevo == []  # rien n'a été envoyé à Brevo
+
+    reglages(brevo_cle_api=None)
+    assert client.get("/messages/configuration").json()["canaux"] == []
+    assert "BREVO_CLE_API" in _valider(client, "email")["erreur"]
+
+
+def _echec_http(monkeypatch, code, corps):
+    def faux_urlopen(requete, timeout):
+        raise urllib.error.HTTPError(requete.full_url, code, "erreur", {}, io.BytesIO(json.dumps(corps).encode()))
+
+    monkeypatch.setattr(urllib.request, "urlopen", faux_urlopen)
+
+
+def test_brevo_refuse_l_envoi_avec_sa_raison(client, brevo, monkeypatch):
+    _echec_http(monkeypatch, 400, {"code": "invalid_parameter", "message": "Numéro invalide"})
+    resultat = _valider(client, "sms")
+    assert resultat["statut"] == "echec"
+    assert resultat["erreur"] == "Brevo a refusé l'envoi : Numéro invalide"
+
+
+def test_brevo_cle_refusee_sans_jamais_montrer_la_cle(client, brevo, monkeypatch):
+    _echec_http(monkeypatch, 401, {"code": "unauthorized", "message": "Key not found"})
+    resultat = _valider(client, "email")
+    assert resultat["statut"] == "echec" and "clé d'API" in resultat["erreur"]
+    assert CLE_BREVO not in resultat["erreur"]
+
+
+def test_brevo_injoignable_est_un_echec_lisible(client, brevo, monkeypatch):
+    def coupe(requete, timeout):
+        raise urllib.error.URLError("pas de réseau")
+
+    monkeypatch.setattr(urllib.request, "urlopen", coupe)
+    resultat = _valider(client, "email")
+    assert resultat["statut"] == "echec" and "injoignable" in resultat["erreur"]

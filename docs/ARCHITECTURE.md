@@ -145,7 +145,10 @@ Suivre la procédure en tête de `valeurs.py` : ajouter la valeur, écrire la mi
 **Changer ou ajouter un critère de scoring**
 Voir le mode d'emploi en tête de `matching_ia.py`. Les tests vérifient que les poids totalisent 100.
 
-**Brancher un vrai fournisseur de messagerie (SMS, WhatsApp, mail)**
+**Messagerie avec Brevo (mails, SMS, WhatsApp)**
+`MESSAGERIE_FOURNISSEUR=brevo` et `BREVO_CLE_API` ; chaque canal a son réglage (`BREVO_EXPEDITEUR_EMAIL`, `BREVO_EXPEDITEUR_SMS`, `BREVO_NUMERO_WHATSAPP`, détail dans `.env.example`) et n'est proposé dans l'écran Messages que s'il est rempli. Code : `FournisseurBrevo` dans `services/fournisseurs.py` ; la liste des canaux offerts vient d'une seule règle, `canaux_disponibles()`. Testé avec de faux appels HTTP (`tests/test_messagerie.py`), pas encore contre un vrai compte.
+
+**Brancher un autre fournisseur de messagerie (SMS, WhatsApp, mail)**
 Écrire une classe dans `services/fournisseurs.py` (attributs `nom` et `canaux`, méthode `envoyer` qui lève `ErreurEnvoi` en cas d'échec) et l'ajouter dans `fournisseur_pour`, puis choisir sa valeur dans `MESSAGERIE_FOURNISSEUR`. La file de messages, la validation, les échecs et le suivi des envois n'ont pas à changer.
 
 **Brancher un modèle de langage à la place de l'agent à règles**
@@ -211,7 +214,8 @@ python -m app.services.comptes creer-admin --email x --nom "Nom"   # premier adm
 - **Réponses aux messages :** aucun canal entrant n'est branché ; « Marquer comme répondu » est une saisie manuelle (`message.reponse_le`), et « à relancer » en découle (3 jours, `lib/relance.ts`).
 - **Annulation après action :** la validation part après 6 s (`components/Notifications.tsx`) ; fermer l'onglet pendant ce délai abandonne l'action, rien n'a été envoyé à l'API.
 - **Glisser-déposer du planning :** souris seulement, et sur le calendrier du mois ; le déplacement décale toute la mission (toutes ses affectations). Au clavier, passer par la page de la mission. L'API refuse un déplacement en conflit avec le planning.
-- **Messagerie :** seuls les mails (SMTP) peuvent réellement partir ; SMS et WhatsApp n'ont pas de fournisseur. Sans fournisseur configuré, valider un message l'enregistre en échec avec la raison.
+- **Brevo :** non essayé contre un vrai compte (testé avec de faux appels). WhatsApp exige un modèle approuvé par Meta pour le premier message à un contact ; avec `BREVO_MODELE_WHATSAPP`, c'est le texte du modèle qui part, pas le contenu écrit dans Vyra ; sans modèle, Brevo peut refuser (échec visible avec sa raison). Les réponses reçues ne sont pas lues. Les SMS sont envoyés en type `transactional` (`BREVO_TYPE_SMS`).
+- **Messagerie :** sans Brevo, seuls les mails (SMTP) peuvent réellement partir ; SMS et WhatsApp n'ont alors pas de fournisseur. Sans fournisseur configuré, valider un message l'enregistre en échec avec la raison.
 - **SQLite et PostgreSQL :** le développement et les tests tournent sur SQLite ; la production sur PostgreSQL. Le test des migrations sur PostgreSQL est fait par la CI.
 - **Pièces :** seules les métadonnées sont stockées, pas les fichiers.
 
