@@ -1,0 +1,2 @@
+# Dépendances de la fonction Vercel (api/index.py) : les mêmes que l'API.
+-r apps/api/requirements.txt

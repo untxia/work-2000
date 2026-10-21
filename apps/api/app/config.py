@@ -8,6 +8,8 @@ from dataclasses import dataclass
 class Settings:
     env: str = os.environ.get("APP_ENV", "development")
     database_url: str = os.environ.get("DATABASE_URL", "sqlite:///./work2000.db")
+    # Hébergement sans processus durable (Vercel) : pas de pool de connexions côté API, le pooler de la base s'en charge
+    database_sans_pool: bool = os.environ.get("DATABASE_SANS_POOL", "false").lower() in ("1", "true", "oui")
     api_key: str | None = os.environ.get("WORK2000_API_KEY") or None
     cors_origins: tuple[str, ...] = tuple(
         o.strip() for o in os.environ.get("CORS_ORIGINS", "").split(",") if o.strip()
