@@ -290,3 +290,32 @@ def test_suppression_possible_avec_seulement_des_missions_passees(client, entrep
 def test_la_mission_renvoie_le_secteur_de_son_entreprise(client, entreprise):
     id_mission = _mission(client, entreprise)
     assert client.get(f"/missions/{id_mission}").json()["entreprise_secteur"] == "Boucherie"
+
+
+def test_un_creneau_garde_sa_pause_et_sa_note(client, entreprise):
+    iid = _interimaire(client, "Ana")
+    id_mission = _mission(client, entreprise)
+    r = client.post(f"/missions/{id_mission}/affectations", json={
+        "id_interimaire": iid, "debut": DEBUT.isoformat(), "fin": (DEBUT + timedelta(hours=8)).isoformat(),
+        "pause_minutes": 30, "note": "  Apporter ses chaussures de sécurité  ",
+    })
+    assert r.status_code == 201, r.text
+    assert r.json()["pause_minutes"] == 30 and r.json()["note"] == "Apporter ses chaussures de sécurité"
+
+
+def test_un_creneau_sans_pause_ni_note_a_les_valeurs_par_defaut(client, entreprise):
+    iid = _interimaire(client, "Ana")
+    r = client.post(f"/missions/{_mission(client, entreprise)}/affectations", json={"id_interimaire": iid})
+    assert r.json()["pause_minutes"] == 0 and r.json()["note"] is None
+
+
+def test_une_pause_aussi_longue_que_le_creneau_est_refusee(client, entreprise):
+    iid = _interimaire(client, "Ana")
+    r = client.post(f"/missions/{_mission(client, entreprise)}/affectations", json={
+        "id_interimaire": iid, "debut": DEBUT.isoformat(), "fin": (DEBUT + timedelta(hours=1)).isoformat(),
+        "pause_minutes": 60,
+    })
+    assert r.status_code == 422 and "pause" in r.json()["detail"]
+    id_mission = _mission(client, entreprise)
+    trop = client.post(f"/missions/{id_mission}/affectations", json={"id_interimaire": iid, "pause_minutes": 999})
+    assert trop.status_code == 422

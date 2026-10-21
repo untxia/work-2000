@@ -376,3 +376,34 @@ table.planning.grille-colonnes .groupe-entete th { border-left: 0; border-right:
 td:hover .plus-assigner, .plus-assigner:focus-visible, .plus-assigner:hover { opacity: 1; border-color: var(--w2k-primary); background: var(--w2k-primary-tint); color: var(--w2k-primary); }
 .liste-missions-ouvertes { list-style: none; margin: var(--w2k-space-3) 0 0; padding: 0; display: grid; gap: var(--w2k-space-2); max-height: 50vh; overflow: auto; }
 .liste-missions-ouvertes li { display: flex; align-items: center; justify-content: space-between; gap: var(--w2k-space-3); padding: var(--w2k-space-2) var(--w2k-space-3); border: 1px solid var(--w2k-border); border-left: 5px solid var(--couleur, var(--w2k-primary)); border-radius: var(--w2k-radius-sm); background: var(--w2k-surface); }
+
+/* Formulaire du « + » : onglets Créneau / Absence, blocs avec trait de couleur, répétition par jour */
+dialog.modal:has(.creneau-dialog) { width: min(680px, 100% - 2rem); max-height: 92vh; }
+.creneau-dialog { position: relative; }
+.fermer-dialogue { position: absolute; top: calc(-1 * var(--w2k-space-2)); right: 0; width: 36px; height: 36px; border: 0; border-radius: 999px; background: transparent; color: var(--w2k-text-muted); font-size: 1.6rem; line-height: 1; cursor: pointer; }
+.fermer-dialogue:hover { background: var(--w2k-primary-tint); color: var(--w2k-primary); }
+.onglets { display: flex; gap: var(--w2k-space-4); margin-bottom: var(--w2k-space-4); border-bottom: 1px solid var(--w2k-border); }
+.onglets button { padding: var(--w2k-space-2) 0; border: 0; border-bottom: 3px solid transparent; background: transparent; color: var(--w2k-text-muted); font: inherit; font-weight: 600; cursor: pointer; }
+.onglets button[aria-selected="true"] { color: var(--w2k-text); border-bottom-color: var(--w2k-primary); }
+.bloc-creneau { position: relative; display: grid; gap: var(--w2k-space-3); margin-bottom: var(--w2k-space-3); padding: var(--w2k-space-3) var(--w2k-space-4); border: 1px solid var(--w2k-border); border-left: 6px solid var(--couleur, var(--w2k-primary)); border-radius: var(--w2k-radius-md); }
+.bloc-absence { --couleur: var(--w2k-warning); }
+.ligne-creneau { display: grid; grid-template-columns: 78px 1fr; gap: var(--w2k-space-3); align-items: start; padding-bottom: var(--w2k-space-3); border-bottom: 1px solid var(--w2k-border); }
+.ligne-creneau:last-of-type { padding-bottom: 0; border-bottom: 0; }
+.ligne-creneau .etiquette { font-weight: 700; padding-top: var(--w2k-space-2); }
+.champs-horaires { display: flex; flex-wrap: wrap; align-items: center; gap: var(--w2k-space-2) var(--w2k-space-3); }
+.champs-horaires input[type="time"] { width: 116px; padding: 0 var(--w2k-space-2); }
+.champs-horaires input[type="date"] { width: 170px; }
+.champ-pause { display: grid; gap: 2px; font-size: var(--w2k-text-xs); color: var(--w2k-text-muted); }
+.champ-pause input { width: 80px; }
+.duree-creneau { display: grid; margin-left: auto; font-size: var(--w2k-text-xs); color: var(--w2k-text-muted); text-align: right; }
+.duree-creneau b { font-size: var(--w2k-text-base); color: var(--w2k-text); }
+.champ-poste { display: grid; gap: var(--w2k-space-2); }
+.supprimer-bloc { position: absolute; top: 4px; right: 6px; border: 0; background: transparent; color: var(--w2k-text-muted); font-size: 1.3rem; cursor: pointer; }
+.supprimer-bloc:hover { color: var(--w2k-danger); }
+.repeter { margin: var(--w2k-space-3) 0; padding: var(--w2k-space-3) var(--w2k-space-4); border: 1px solid var(--w2k-border); border-radius: var(--w2k-radius-md); }
+.repeter legend { padding: 0 var(--w2k-space-2); font-weight: 700; }
+.jours-repetes { display: flex; flex-wrap: wrap; gap: var(--w2k-space-2); }
+.puce-jour { min-width: 44px; height: 38px; padding: 0 var(--w2k-space-3); border: 1px solid var(--w2k-border); border-radius: 999px; background: var(--w2k-surface); color: var(--w2k-text); font: inherit; font-size: var(--w2k-text-sm); cursor: pointer; }
+.puce-jour[aria-pressed="true"] { border-color: var(--w2k-primary); background: var(--w2k-primary-tint); color: var(--w2k-primary); font-weight: 700; }
+.puce-jour:disabled { opacity: .55; cursor: default; }
+.puce-large { min-width: 0; }

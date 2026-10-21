@@ -191,7 +191,7 @@ Une affectation est **proposée** (par un humain ou par l'agent IA, champ `origi
 | POST | `/missions/{id}/propositions-automatiques` | **L'agent propose** des intérimaires pour les postes à pourvoir (`{"nombre": 2}` facultatif) ; propositions `origine=agent` avec leur `motif`, jamais validées | 201 | 404 |
 | POST | `/missions/{id}/annonce` | **L'agent prépare l'annonce** de la mission (`{"nombre": 20}` facultatif) : un message par personne proposable, à valider dans Messages ; personne n'est annoncé deux fois | 201 | 404 |
 | GET | `/missions/{id}/affectations` | Créneaux de la mission | 200 | 404 |
-| POST | `/missions/{id}/affectations` | Propose un intérimaire (`id_interimaire`, `debut` et `fin` facultatifs = toute la mission, `origine`) | 201 | 404, 409, 422 |
+| POST | `/missions/{id}/affectations` | Propose un intérimaire (`id_interimaire`, `debut` et `fin` facultatifs = toute la mission, `origine`, `pause_minutes` 0–480 plus courte que le créneau, `note` 500 caractères) | 201 | 404, 409, 422 |
 | GET | `/affectations/?statut&skip&limit` | Affectations de toutes les missions, par exemple `statut=propose` pour la file « À valider » (`limit` 1–100, défaut 50) | 200 | 422 |
 | GET | `/affectations/{id}` | Détail avec alertes de dossier | 200 | 404 |
 | POST | `/affectations/{id}/valider` | **Clic de validation** : occupe le planning, met à jour la date de dernier contact | 200 | 404, 409 |

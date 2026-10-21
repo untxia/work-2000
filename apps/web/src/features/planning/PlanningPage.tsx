@@ -7,8 +7,8 @@ import { planningEnCsv } from '../../lib/exportPlanning'
 import { useProfil } from '../../session/Session'
 import { useAsync } from '../../hooks/useAsync'
 import { ajouterJours, ajouterMois, debutDuMois, lundiDe, versIsoLocal } from '../../lib/calendrier'
-import { AssignerDialog } from './AssignerDialog'
 import { CalendrierMois } from './CalendrierMois'
+import { CreneauDialog } from './CreneauDialog'
 import { GrilleMois } from './GrilleMois'
 import { LegendePlanning } from './LegendePlanning'
 import { LigneNonAssignes } from './LigneNonAssignes'
@@ -228,16 +228,12 @@ export function PlanningPage() {
         ) : (
           <GrilleMois calendrier={data} debut={debut} />
         ))}
-      {aAssigner && data && (
-        <AssignerDialog
+      {aAssigner && (
+        <CreneauDialog
           interimaire={aAssigner.interimaire}
           jour={aAssigner.jour}
-          dejaSurMissions={new Set(data.creneaux.filter((c) => c.id_interimaire === aAssigner.interimaire.id).map((c) => c.id_mission))}
           onFermer={() => setAAssigner(undefined)}
-          onFait={() => {
-            setAAssigner(undefined)
-            reload()
-          }}
+          onChange={reload}
         />
       )}
     </>

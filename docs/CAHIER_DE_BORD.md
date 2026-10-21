@@ -32,6 +32,27 @@ Journal de ce qui est fait, décidé et reste à faire. **Règle de tenue :** à
 
 ---
 
+## 2026-10-21 — Le « + » du planning devient un vrai formulaire (Créneau / Absence)
+
+**Fait**
+- À la place de la simple liste de missions, le « + » ouvre un **formulaire à deux onglets**, d'après le modèle fourni, traduit en français : **Créneau** et **Absence**.
+  - **Créneau** : horaires de début et de fin, **pause (min.)**, **durée** calculée (« 8 h 30 »), **poste** (les missions ouvertes ce jour-là) avec **Créer un poste**, **notes**, **+ Ajouter un autre créneau**, **Répéter le créneau** sur les jours de la semaine (Lu…Di, « Tout sélectionner » ; les jours hors des dates du poste sont grisés), et « Valider tout de suite » (sinon le créneau est proposé et se valide dans « À valider »).
+  - **Absence** : période (du / au), journée entière ou heures, motif ; elle crée une indisponibilité de la personne.
+- **Données** : deux champs en plus sur un créneau, `pause_minutes` et `note` (migration 0012, appliquée aussi à la base de la démonstration en ligne ; dictionnaire, MLD et `schema.sql` à jour). L'API refuse une pause aussi longue que le créneau.
+- Un créneau de nuit (fin avant le début) est compris comme finissant le lendemain.
+
+**Décisions**
+- « Poste » désigne la mission, comme dans le modèle ; « Créer un poste » ouvre le formulaire de mission.
+- Le formulaire propose, il ne valide pas d'office : l'agent propose, un humain valide, y compris quand l'humain saisit lui-même.
+
+**Limites**
+- **Pas de « Fichiers »** (photos, documents) : il faut un espace de stockage de fichiers, avec ses règles RGPD, à décider avant.
+- Le « + » n'existe que dans la semaine, pas encore dans le calendrier du mois.
+
+**Questions ouvertes**
+- Où stocker les fichiers joints (et lesquels : photos, plans, consignes) ?
+- Faut-il que « Valider tout de suite » soit coché par défaut pour un recruteur ?
+
 ## 2026-10-21 — Liste par défaut, tout valider en un clic, planning en colonnes avec « + »
 
 **Fait**

@@ -421,6 +421,7 @@ class Affectation(Base):
     __table_args__ = (
         UniqueConstraint("id_mission", "id_interimaire", "debut", name="uq_affectation_creneau"),
         CheckConstraint("fin > debut", name="ck_affectation_creneau"),
+        CheckConstraint("pause_minutes >= 0", name="ck_affectation_pause"),
         CheckConstraint(en_liste("statut", STATUTS_AFFECTATION), name="ck_affectation_statut"),
         CheckConstraint(en_liste("origine", ORIGINES_AFFECTATION), name="ck_affectation_origine"),
         Index("ix_affectation_interimaire_debut", "id_interimaire", "debut"),
@@ -436,6 +437,8 @@ class Affectation(Base):
     valide_le: Mapped[Optional[datetime]] = mapped_column(DateTime)
     motif: Mapped[Optional[str]] = mapped_column(Text)  # pourquoi cette proposition (agent)
     motif_absence: Mapped[Optional[str]] = mapped_column(Text)  # renseigné quand l'intérimaire est absent
+    pause_minutes: Mapped[int] = mapped_column(Integer, default=0, server_default="0")  # pause non travaillée du créneau
+    note: Mapped[Optional[str]] = mapped_column(Text)  # consigne ou remarque libre sur le créneau
     cree_le: Mapped[datetime] = mapped_column(DateTime, server_default=func.now())
 
     mission: Mapped[Mission] = relationship(back_populates="affectations")

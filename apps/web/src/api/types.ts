@@ -230,6 +230,9 @@ export interface Affectation {
   motif: string | null
   /** Renseigné quand l'intérimaire a été déclaré absent. */
   motif_absence: string | null
+  /** Pause non travaillée du créneau, en minutes. */
+  pause_minutes: number
+  note: string | null
   /** Points d'attention sur le dossier de l'intérimaire ; ne bloquent pas la validation. */
   alertes: string[]
 }

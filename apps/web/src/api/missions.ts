@@ -16,8 +16,16 @@ export const affectationsDeMission = (id: number) => requete<Affectation[]>(`/mi
 export const interimairesDisponibles = (id: number) =>
   requete<Disponible[]>(`/missions/${id}/interimaires-disponibles`)
 
-/** Propose un intérimaire sur une mission ; sans `creneau`, c'est toute la période de la mission. */
-export const proposerAffectation = (idMission: number, idInterimaire: number, creneau?: { debut: string; fin: string }) =>
+/** Créneau d'une proposition : sans `debut` et `fin`, c'est toute la période de la mission. */
+export interface CreneauSaisie {
+  debut?: string
+  fin?: string
+  pause_minutes?: number
+  note?: string
+}
+
+/** Propose un intérimaire sur une mission (il reste à valider). */
+export const proposerAffectation = (idMission: number, idInterimaire: number, creneau?: CreneauSaisie) =>
   requete<Affectation>(`/missions/${idMission}/affectations`, {
     method: 'POST',
     body: { id_interimaire: idInterimaire, origine: 'manuel', ...creneau },

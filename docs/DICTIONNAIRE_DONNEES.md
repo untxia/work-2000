@@ -266,6 +266,8 @@ Créneau d'un intérimaire sur une mission, donc le **planning**. Proposée par 
 | valide_le | TIMESTAMP | | posé à la validation | Date du clic de validation |
 | motif | TEXT | | renseigné pour une proposition de l'agent : points et raisons | Pourquoi cette proposition |
 | motif_absence | TEXT | | renseigné quand l'intérimaire est déclaré absent ; la personne n'est alors pas reproposée sur cette mission | Motif de l'absence |
+| pause_minutes | INTEGER | ✓ | défaut 0, ≥ 0 (8 h au plus à la saisie) ; plus courte que le créneau | Pause non travaillée |
+| note | TEXT | | 500 caractères au plus à la saisie | Remarque libre sur le créneau |
 | cree_le | TIMESTAMP | ✓ | défaut `now()` | Date de création |
 
 Règle : un intérimaire n'a pas deux affectations `valide` qui se chevauchent. Index : `ix_affectation_interimaire_debut (id_interimaire, debut)`.

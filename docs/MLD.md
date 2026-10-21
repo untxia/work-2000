@@ -70,7 +70,7 @@ Le script SQL PostgreSQL complet est dans [schema.sql](schema.sql) ; en producti
 - `CK` date_fin ≥ date_debut ; nombre_postes ≥ 1 ; statut ∈ {ajoutee, en_cours, finie, annulee}
 - id_entreprise → entreprise_utilisatrice (pas de cascade) ; id_perimetre → perimetre_recherche (mis à NULL)
 
-**affectation** (**id_affectation**, #id_mission, #id_interimaire, debut, fin, statut, origine, valide_le, motif, motif_absence, cree_le)
+**affectation** (**id_affectation**, #id_mission, #id_interimaire, debut, fin, statut, origine, valide_le, motif, motif_absence, pause_minutes, note, cree_le)
 - `UQ` (id_mission, id_interimaire, debut)
 - `CK` fin > debut ; statut ∈ {propose, valide, annule} ; origine ∈ {manuel, agent}
 - id_mission → mission (cascade) ; id_interimaire → interimaire (pas de cascade : le planning garde sa trace)

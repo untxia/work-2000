@@ -326,83 +326,50 @@ describe('PlanningPage', () => {
     expect(dedans.queryByRole('link', { name: 'Boucherie Lafont' })).toBeNull()
   })
 
-  describe('assigner avec le « + »', () => {
+  describe('formulaire du « + » (créneau et absence)', () => {
     beforeEach(() => {
       HTMLDialogElement.prototype.showModal = function () {
         this.setAttribute('open', '')
       }
     })
 
-    /** Comme simulerApi, mais une proposition (POST) répond par une affectation. */
-    function simulerApiAvecProposition() {
+    const corpsDe = (adresse: string, donnees: unknown = calendrier) =>
+      adresse.includes('/interimaires/') ? interimaires : adresse.includes('/candidats/') ? candidats : adresse.includes('/missions/') ? missions : donnees
+
+    /** Comme simulerApi, mais les écritures (POST) répondent : une affectation, ou une absence. */
+    function simulerApiAvecEcritures(refuser: (url: string, corps: unknown) => string | undefined = () => undefined) {
       vi.mocked(fetch).mockImplementation((url, init) => {
         const adresse = String(url)
         if (init?.method === 'POST') {
-          return Promise.resolve(new Response(JSON.stringify({ id_affectation: 99, alertes: [] }), { status: 201 }))
+          const corps = JSON.parse(String(init.body ?? '{}'))
+          const refus = refuser(adresse, corps)
+          if (refus) return Promise.resolve(new Response(JSON.stringify({ detail: refus }), { status: 409 }))
+          return Promise.resolve(new Response(JSON.stringify({ id_affectation: 99, id_indisponibilite: 5, alertes: [] }), { status: 201 }))
         }
-        const corps = adresse.includes('/interimaires/') ? interimaires : adresse.includes('/candidats/') ? candidats : adresse.includes('/missions/') ? missions : calendrier
-        return Promise.resolve(new Response(JSON.stringify(corps), { status: 200 }))
+        return Promise.resolve(new Response(JSON.stringify(corpsDe(adresse)), { status: 200 }))
       })
     }
 
-    it('met un « + » dans chaque case d\u2019un intérimaire, pas dans celles d\u2019un candidat', async () => {
+    const ecritures = () => vi.mocked(fetch).mock.calls.filter(([, i]) => i?.method === 'POST')
+    const corpsEcrits = () => ecritures().map(([u, i]) => [String(u), i?.body ? JSON.parse(String(i.body)) : null] as const)
+
+    async function ouvrir(nom = 'Léa Roux') {
       localStorage.clear()
       afficher()
       await screen.findAllByRole('link', { name: 'Léa Roux' })
-      expect(dansLeTableau().getByRole('button', { name: /Assigner Léa Roux le mercredi 4 novembre/ })).toBeTruthy()
+      fireEvent.click(dansLeTableau().getByRole('button', { name: new RegExp(`Assigner ${nom} le mercredi 4 novembre`) }))
+      return await screen.findByRole('dialog', { hidden: true })
+    }
+
+    it('met un « + » dans chaque case d’un intérimaire, pas dans celles d’un candidat', async () => {
+      localStorage.clear()
+      afficher()
+      await screen.findAllByRole('link', { name: 'Léa Roux' })
       expect(dansLeTableau().queryByRole('button', { name: /Assigner Jean Dupont/ })).toBeNull()
-      // sept jours, une case chacun
-      expect(dansLeTableau().getAllByRole('button', { name: /Assigner Léa Roux/ })).toHaveLength(7)
+      expect(dansLeTableau().getAllByRole('button', { name: /Assigner Léa Roux/ })).toHaveLength(7) // sept jours
     })
 
-    it('propose l\u2019intérimaire sur une mission ouverte ce jour-là', async () => {
-      localStorage.clear()
-      simulerApiAvecProposition()
-      afficher()
-      await screen.findAllByRole('link', { name: 'Léa Roux' })
-      fireEvent.click(dansLeTableau().getByRole('button', { name: /Assigner Léa Roux le mercredi 4 novembre/ }))
-
-      // les deux missions ouvertes couvrent le 4 novembre ; on choisit celle de Café des Arts
-      const dialogue = await screen.findByRole('dialog', { hidden: true })
-      expect(await within(dialogue).findByText('Café des Arts', { exact: false })).toBeTruthy()
-      const ligne = within(dialogue).getByText('Serveur').closest('li') as HTMLElement
-      fireEvent.click(within(ligne).getByRole('button', { name: 'Proposer' }))
-
-      await vi.waitFor(() => expect(vi.mocked(fetch).mock.calls.some(([, i]) => i?.method === 'POST')).toBe(true))
-      const [url, options] = vi.mocked(fetch).mock.calls.find(([, i]) => i?.method === 'POST')!
-      expect(String(url)).toBe('/api/missions/9/affectations')
-      expect(JSON.parse(String(options?.body))).toEqual({ id_interimaire: 12, origine: 'manuel' }) // toute la mission
-    })
-
-    it('peut ne proposer que le jour choisi', async () => {
-      localStorage.clear()
-      simulerApiAvecProposition()
-      afficher()
-      await screen.findAllByRole('link', { name: 'Léa Roux' })
-      fireEvent.click(dansLeTableau().getByRole('button', { name: /Assigner Léa Roux le mercredi 4 novembre/ }))
-      const dialogue = await screen.findByRole('dialog', { hidden: true })
-      fireEvent.click(await within(dialogue).findByRole('checkbox', { name: /Seulement ce jour/ }))
-      const ligne = within(dialogue).getByText('Serveur').closest('li') as HTMLElement
-      fireEvent.click(within(ligne).getByRole('button', { name: 'Proposer' }))
-
-      await vi.waitFor(() => expect(vi.mocked(fetch).mock.calls.some(([, i]) => i?.method === 'POST')).toBe(true))
-      const corps = JSON.parse(String(vi.mocked(fetch).mock.calls.find(([, i]) => i?.method === 'POST')![1]?.body))
-      expect(corps.debut).toBe('2026-11-04T10:00:00') // le début de la mission ce jour-là
-      expect(corps.fin).toBe('2026-11-05T00:00:00') // la fin du jour
-    })
-
-    it('ne propose pas une mission où la personne a déjà un créneau, et le dit quand il n\u2019y en a plus', async () => {
-      localStorage.clear()
-      afficher()
-      await screen.findAllByRole('link', { name: 'Léa Roux' })
-      // Nadia est déjà sur la mission 7 : seule la mission 9 reste proposable
-      fireEvent.click(dansLeTableau().getByRole('button', { name: /Assigner Nadia Benali le mercredi 4 novembre/ }))
-      const dialogue = await screen.findByRole('dialog', { hidden: true })
-      expect(await within(dialogue).findByText('Café des Arts', { exact: false })).toBeTruthy()
-      expect(within(dialogue).queryByText('Boucher')).toBeNull()
-    })
-
-    it('n\u2019offre pas le « + » en lecture seule', async () => {
+    it('n’offre pas le « + » en lecture seule', async () => {
       localStorage.clear()
       render(
         <ProfilProvider value={{ ...recruteur, role: 'lecteur' }}>
@@ -411,8 +378,141 @@ describe('PlanningPage', () => {
           </MemoryRouter>
         </ProfilProvider>,
       )
-      await screen.findAllByRole('link', { name: 'Léa Roux' })
+      await screen.findByRole('link', { name: 'Nadia Benali' })
       expect(screen.queryByRole('button', { name: /Assigner/ })).toBeNull()
+    })
+
+    it('s’ouvre avec le titre, la date, les onglets et les horaires par défaut', async () => {
+      simulerApiAvecEcritures()
+      const dialogue = await ouvrir()
+      expect(within(dialogue).getByRole('heading', { name: 'Ajouter un créneau de travail pour Léa Roux' })).toBeTruthy()
+      expect(within(dialogue).getByText('Mercredi 4 novembre 2026')).toBeTruthy()
+      expect(within(dialogue).getByRole('tab', { name: 'Créneau' }).getAttribute('aria-selected')).toBe('true')
+      expect(within(dialogue).getByRole('tab', { name: 'Absence' })).toBeTruthy()
+      expect((within(dialogue).getByLabelText('Début') as HTMLInputElement).value).toBe('08:00')
+      expect((within(dialogue).getByLabelText('Fin') as HTMLInputElement).value).toBe('17:00')
+      expect(within(dialogue).getByText('9 h')).toBeTruthy() // durée du créneau
+      // les deux missions ouvertes le 4 novembre sont les postes proposés
+      const poste = within(dialogue).getByLabelText('Poste') as HTMLSelectElement
+      expect([...poste.options].map((o) => o.textContent)).toEqual(['Choisir un poste…', 'Boucher · Boucherie Lafont', 'Serveur · Café des Arts'])
+    })
+
+    it('calcule la durée avec la pause et refuse une pause trop longue', async () => {
+      simulerApiAvecEcritures()
+      const dialogue = await ouvrir()
+      fireEvent.change(within(dialogue).getByLabelText('Pause (min.)'), { target: { value: '30' } })
+      expect(within(dialogue).getByText('8 h 30')).toBeTruthy()
+      fireEvent.change(within(dialogue).getByLabelText('Pause (min.)'), { target: { value: '600' } })
+      expect(within(dialogue).getByText(/la pause doit être plus courte/)).toBeTruthy()
+    })
+
+    it('demande un poste avant de créer', async () => {
+      simulerApiAvecEcritures()
+      const dialogue = await ouvrir()
+      fireEvent.click(within(dialogue).getByRole('button', { name: 'Créer' }))
+      expect(await within(dialogue).findByText('Choisissez un poste pour chaque créneau.')).toBeTruthy()
+      expect(ecritures()).toHaveLength(0)
+    })
+
+    it('crée un créneau proposé avec ses horaires, sa pause et sa note', async () => {
+      simulerApiAvecEcritures()
+      const dialogue = await ouvrir()
+      fireEvent.change(within(dialogue).getByLabelText('Poste'), { target: { value: '9' } })
+      fireEvent.change(within(dialogue).getByLabelText('Début'), { target: { value: '09:00' } })
+      fireEvent.change(within(dialogue).getByLabelText('Pause (min.)'), { target: { value: '30' } })
+      fireEvent.change(within(dialogue).getByLabelText('Notes'), { target: { value: 'Apporter ses chaussures' } })
+      fireEvent.click(within(dialogue).getByRole('button', { name: 'Créer' }))
+
+      await vi.waitFor(() => expect(ecritures()).toHaveLength(1))
+      expect(corpsEcrits()[0]).toEqual([
+        '/api/missions/9/affectations',
+        {
+          id_interimaire: 12, origine: 'manuel', debut: '2026-11-04T09:00:00', fin: '2026-11-04T17:00:00',
+          pause_minutes: 30, note: 'Apporter ses chaussures',
+        },
+      ])
+    })
+
+    it('répète le créneau sur les jours choisis, seulement ceux couverts par le poste', async () => {
+      simulerApiAvecEcritures()
+      const dialogue = await ouvrir()
+      fireEvent.change(within(dialogue).getByLabelText('Poste'), { target: { value: '9' } }) // du 4 au 6 novembre
+      // lundi, mardi, samedi, dimanche sont hors du poste ; le mercredi est le jour choisi
+      expect((within(dialogue).getByRole('button', { name: /^Lu/ }) as HTMLButtonElement).disabled).toBe(true)
+      expect((within(dialogue).getByRole('button', { name: /^Me/ }) as HTMLButtonElement).disabled).toBe(true)
+      fireEvent.click(within(dialogue).getByRole('button', { name: 'Tout sélectionner' }))
+      fireEvent.click(within(dialogue).getByRole('button', { name: 'Créer' }))
+
+      await vi.waitFor(() => expect(ecritures()).toHaveLength(3))
+      expect(corpsEcrits().map(([, c]) => (c as { debut: string }).debut)).toEqual([
+        '2026-11-04T08:00:00', '2026-11-05T08:00:00', '2026-11-06T08:00:00',
+      ])
+    })
+
+    it('ajoute un autre créneau dans le même formulaire', async () => {
+      simulerApiAvecEcritures()
+      const dialogue = await ouvrir()
+      fireEvent.click(within(dialogue).getByRole('button', { name: '+ Ajouter un autre créneau' }))
+      expect(within(dialogue).getAllByLabelText('Poste')).toHaveLength(2)
+      const postes = within(dialogue).getAllByLabelText('Poste')
+      fireEvent.change(postes[0], { target: { value: '7' } })
+      fireEvent.change(postes[1], { target: { value: '9' } })
+      fireEvent.click(within(dialogue).getByRole('button', { name: 'Créer' }))
+      await vi.waitFor(() => expect(ecritures()).toHaveLength(2))
+      expect(corpsEcrits().map(([u]) => u)).toEqual(['/api/missions/7/affectations', '/api/missions/9/affectations'])
+    })
+
+    it('valide tout de suite quand on le demande', async () => {
+      simulerApiAvecEcritures()
+      const dialogue = await ouvrir()
+      fireEvent.change(within(dialogue).getByLabelText('Poste'), { target: { value: '9' } })
+      fireEvent.click(within(dialogue).getByRole('checkbox', { name: /Valider tout de suite/ }))
+      fireEvent.click(within(dialogue).getByRole('button', { name: 'Créer' }))
+      await vi.waitFor(() => expect(ecritures()).toHaveLength(2))
+      expect(corpsEcrits().map(([u]) => u)).toEqual(['/api/missions/9/affectations', '/api/affectations/99/valider'])
+    })
+
+    it('dit quels créneaux ont été refusés, et pourquoi, sans fermer', async () => {
+      simulerApiAvecEcritures((_url, corps) =>
+        (corps as { debut?: string }).debut === '2026-11-05T08:00:00' ? 'L’intérimaire est déjà pris sur ce créneau' : undefined,
+      )
+      const dialogue = await ouvrir()
+      fireEvent.change(within(dialogue).getByLabelText('Poste'), { target: { value: '9' } })
+      fireEvent.click(within(dialogue).getByRole('button', { name: 'Tout sélectionner' }))
+      fireEvent.click(within(dialogue).getByRole('button', { name: 'Créer' }))
+
+      expect(await within(dialogue).findByText(/Certains créneaux n'ont pas pu être créés/)).toBeTruthy()
+      expect(within(dialogue).getByText(/Serveur : L’intérimaire est déjà pris sur ce créneau/)).toBeTruthy()
+      expect(ecritures()).toHaveLength(3) // les deux autres sont créés
+    })
+
+    it('déclare une absence (journée entière par défaut)', async () => {
+      simulerApiAvecEcritures()
+      const dialogue = await ouvrir()
+      fireEvent.click(within(dialogue).getByRole('tab', { name: 'Absence' }))
+      expect((within(dialogue).getByRole('checkbox', { name: 'Journée entière' }) as HTMLInputElement).checked).toBe(true)
+      fireEvent.change(within(dialogue).getByLabelText('Motif'), { target: { value: 'Congés' } })
+      fireEvent.click(within(dialogue).getByRole('button', { name: 'Créer' }))
+
+      await vi.waitFor(() => expect(ecritures()).toHaveLength(1))
+      expect(corpsEcrits()[0]).toEqual([
+        '/api/interimaires/12/indisponibilites',
+        { debut: '2026-11-04T00:00:00', fin: '2026-11-05T00:00:00', motif: 'Congés' },
+      ])
+    })
+
+    it('permet de déclarer une absence de quelques heures sur plusieurs jours', async () => {
+      simulerApiAvecEcritures()
+      const dialogue = await ouvrir()
+      fireEvent.click(within(dialogue).getByRole('tab', { name: 'Absence' }))
+      fireEvent.change(within(dialogue).getByLabelText('Au'), { target: { value: '2026-11-06' } })
+      fireEvent.click(within(dialogue).getByRole('checkbox', { name: 'Journée entière' }))
+      fireEvent.change(within(dialogue).getByLabelText("Début de l'absence"), { target: { value: '14:00' } })
+      fireEvent.change(within(dialogue).getByLabelText("Fin de l'absence"), { target: { value: '18:30' } })
+      fireEvent.click(within(dialogue).getByRole('button', { name: 'Créer' }))
+
+      await vi.waitFor(() => expect(ecritures()).toHaveLength(1))
+      expect(corpsEcrits()[0][1]).toEqual({ debut: '2026-11-04T14:00:00', fin: '2026-11-06T18:30:00', motif: null })
     })
   })
 })

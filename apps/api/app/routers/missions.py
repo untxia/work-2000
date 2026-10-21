@@ -82,6 +82,9 @@ class AffectationCreate(BaseModel):
     debut: Optional[datetime] = None
     fin: Optional[datetime] = None
     origine: OrigineAffectation = "manuel"
+    #: Pause non travaillée du créneau, en minutes (8 h au plus) : la durée travaillée = créneau - pause.
+    pause_minutes: int = Field(default=0, ge=0, le=480)
+    note: Optional[str] = Field(default=None, max_length=500)
 
 
 class AffectationOut(BaseModel):
@@ -96,6 +99,8 @@ class AffectationOut(BaseModel):
     valide_le: Optional[datetime]
     motif: Optional[str] = None
     motif_absence: Optional[str] = None
+    pause_minutes: int = 0
+    note: Optional[str] = None
     interimaire_nom: str = ""
     mission_metier: str = ""
     mission_debut: Optional[datetime] = None
@@ -355,6 +360,8 @@ def proposer_affectation(id_mission: int, body: AffectationCreate, db: Session =
         raise HTTPException(status_code=422, detail="Le créneau doit finir après son début")
     if debut < mission.date_debut or fin > mission.date_fin:
         raise HTTPException(status_code=422, detail="Le créneau sort des dates de la mission")
+    if body.pause_minutes * 60 >= (fin - debut).total_seconds():
+        raise HTTPException(status_code=422, detail="La pause doit être plus courte que le créneau")
     doublon = (
         db.query(m.Affectation)
         .filter(
@@ -371,6 +378,7 @@ def proposer_affectation(id_mission: int, body: AffectationCreate, db: Session =
     a = m.Affectation(
         id_mission=id_mission, id_interimaire=interimaire.id_interimaire,
         debut=debut, fin=fin, origine=body.origine,
+        pause_minutes=body.pause_minutes, note=(body.note or "").strip() or None,
     )
     db.add(a)
     db.commit()
