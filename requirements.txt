@@ -1,2 +1,10 @@
-# Dépendances de la fonction Vercel (api/index.py) : les mêmes que l'API.
--r apps/api/requirements.txt
+# Copie de apps/api/requirements.txt pour la fonction Vercel (api/index.py) : Vercel ne suit pas les « -r ».
+# Un test (tests/test_deploiement.py) vérifie que les deux fichiers restent identiques.
+fastapi>=0.115,<1
+uvicorn[standard]>=0.30,<1
+sqlalchemy>=2.0,<3
+pydantic[email]>=2.7,<3
+psycopg[binary]>=3.1,<4
+alembic>=1.13,<2
+cryptography>=42,<51
+pyjwt>=2.8,<3

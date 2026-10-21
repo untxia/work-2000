@@ -32,6 +32,21 @@ Journal de ce qui est fait, décidé et reste à faire. **Règle de tenue :** à
 
 ---
 
+## 2026-10-21 — Démonstration en ligne (Vercel + Supabase)
+
+**Fait**
+- Projet Vercel `vyra-demo` relié à GitHub : interface et API sous la même adresse (`/api`), fonction à Paris. Point d'entrée `api/index.py`, `vercel.json`, `requirements.txt` à la racine.
+- Base Supabase `vyra-demo` (Paris) : schéma de `schema.sql`, rôle dédié `vyra_api`, sécurité par ligne activée. Un compte administrateur créé ; 30 entreprises, 50 intérimaires, 50 candidats et 80 missions fictifs.
+- `database.py` : options du moteur selon la base (pas de requêtes préparées derrière le pooler, pas de pool en hébergement sans état) ; tests ajoutés.
+
+**Décisions**
+- Démonstration seulement, données fictives : l'hébergeur de production reste à choisir plus tard.
+- Pour libérer une place gratuite chez Supabase, le projet « untxia's Project » a été mis en pause (à la demande de l'utilisateur) ; il peut être relancé depuis le tableau de bord.
+
+**Limites**
+- Les migrations ne se jouent pas au démarrage : à appliquer à la main avant un déploiement qui change le schéma.
+- Les messages restent en simulation ; pas de purge RGPD planifiée.
+
 ## 2026-10-20 — Fournisseur Brevo : mails, SMS et WhatsApp
 
 **Fait**

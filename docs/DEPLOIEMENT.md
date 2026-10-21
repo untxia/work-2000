@@ -88,6 +88,19 @@ Faire une sauvegarde avant. Les migrations descendent aussi (`alembic downgrade`
 - Journaux : `docker compose logs -f api`.
 - Dans l'application : compteurs « À valider », « Messages » et « Échéances » du menu, écran **Conformité**.
 
+## Démonstration en ligne (Vercel + Supabase)
+
+Une démonstration tourne sur `https://vyra-demo.vercel.app`, avec des **données fictives** uniquement. Ce n'est pas la mise en production : les vraies données personnelles attendent le choix de l'hébergeur final.
+
+- **Interface et API** : un seul projet Vercel (`vyra-demo`, relié au dépôt GitHub, chaque envoi sur `main` redéploie). `vercel.json` construit l'interface (`apps/web`) et l'API (`api/index.py`, qui monte l'API sous `/api`). La fonction est placée à Paris (`cdg1`), à côté de la base.
+- **Base** : projet Supabase `vyra-demo` (Paris). L'API s'y connecte par le pooler en mode transaction (port 6543) avec un rôle dédié `vyra_api` ; le schéma vient de `schema.sql`, `alembic_version` est à `0011`, et la sécurité par ligne est activée sur toutes les tables (seul `vyra_api` y a accès, la clé publique de Supabase ne lit rien).
+- **Réglages** (variables Vercel, type secret) : `APP_ENV`, `DATABASE_URL`, `DATABASE_SANS_POOL=1`, `WORK2000_JWT_SECRET`, `WORK2000_ENCRYPTION_KEY`, `MESSAGERIE_FOURNISSEUR=journal` (rien ne part).
+- **Migrations** : pas appliquées au démarrage (fonction sans état). Après un changement de schéma, appliquer la nouvelle migration à la base avant le déploiement (`alembic upgrade head` avec `DATABASE_URL` de la base).
+- **Données de démonstration** : `apps/api/scripts/peupler_demo.py --url https://vyra-demo.vercel.app/api --cle <jeton de connexion>`.
+- **Dépendances** : `requirements.txt` à la racine est une copie de celui de l'API (Vercel ne suit pas les `-r`) ; un test vérifie qu'ils restent identiques.
+
+Limites : démarrage à froid d'environ 2 secondes sur la première requête ; pas de tâche planifiée (purge RGPD) ; messages en simulation.
+
 ## Avant de saisir de vraies données personnelles
 
 À faire ou décider (détail dans [SECURITY.md](../SECURITY.md)) :
