@@ -22,6 +22,7 @@ import logging
 import os
 import secrets
 import time
+from dataclasses import dataclass
 from datetime import datetime, timedelta, timezone
 
 import jwt
@@ -35,6 +36,8 @@ logger = logging.getLogger(__name__)
 
 LONGUEUR_MINIMALE = 10
 DUREE_LIEN_REINITIALISATION = timedelta(hours=1)
+#: Un lien d'invitation laisse le temps de lire le message et de créer son mot de passe.
+DUREE_INVITATION = timedelta(days=7)
 _DEMANDES_MAX = 3
 _FENETRE_DEMANDES_SECONDES = 3600
 #: Adresse de l'interface en développement, quand APP_URL_PUBLIQUE n'est pas définie.
@@ -166,8 +169,8 @@ def _empreinte(utilisateur: m.Utilisateur) -> str:
     return hashlib.sha256(utilisateur.mot_de_passe_hash.encode()).hexdigest()[:16]
 
 
-def creer_lien_reinitialisation(utilisateur: m.Utilisateur) -> str:
-    expire = datetime.now(timezone.utc) + DUREE_LIEN_REINITIALISATION
+def creer_lien_reinitialisation(utilisateur: m.Utilisateur, duree: timedelta = DUREE_LIEN_REINITIALISATION) -> str:
+    expire = datetime.now(timezone.utc) + duree
     charge = {"sub": str(utilisateur.id_utilisateur), "exp": expire, "e": _empreinte(utilisateur)}
     return jwt.encode(charge, _cle_liens(), algorithm="HS256")
 
@@ -182,6 +185,12 @@ def _utilisateur_du_lien(db: Session, jeton: str) -> m.Utilisateur:
     if utilisateur is None or not utilisateur.actif or not hmac.compare_digest(empreinte, _empreinte(utilisateur)):
         raise LienInvalide()
     return utilisateur
+
+
+def _base_des_liens() -> str | None:
+    """Adresse de l'interface pour les liens envoyés (sans « / » final) ; `None` si elle n'est pas connue."""
+    base = settings.url_publique or (None if settings.is_production else _URL_DEVELOPPEMENT)
+    return base.rstrip("/") if base else None
 
 
 def demander_reinitialisation(db: Session, email: str) -> None:
@@ -199,11 +208,11 @@ def demander_reinitialisation(db: Session, email: str) -> None:
     utilisateur = db.query(m.Utilisateur).filter(m.Utilisateur.email == email).first()
     if utilisateur is None or not utilisateur.actif:
         return
-    base = settings.url_publique or (None if settings.is_production else _URL_DEVELOPPEMENT)
+    base = _base_des_liens()
     if base is None:
         logger.warning("Mot de passe oublié : APP_URL_PUBLIQUE n'est pas définie, aucun lien n'a pu être envoyé")
         return
-    lien = f"{base.rstrip('/')}/reinitialiser?jeton={creer_lien_reinitialisation(utilisateur)}"
+    lien = f"{base}/reinitialiser?jeton={creer_lien_reinitialisation(utilisateur)}"
     texte = (
         f"Bonjour {utilisateur.nom},\n\n"
         "Vous avez demandé à réinitialiser votre mot de passe Vyra. Ouvrez ce lien pour en choisir un nouveau "
@@ -225,6 +234,82 @@ def reinitialiser_mot_de_passe(db: Session, jeton: str, nouveau: str) -> None:
     utilisateur.mot_de_passe_hash = hacher_mot_de_passe(nouveau)
     _echecs.pop(utilisateur.email, None)  # un compte bloqué par des échecs est libéré
     db.commit()
+
+
+@dataclass(frozen=True)
+class Invitation:
+    utilisateur: m.Utilisateur
+    #: Lien pour créer son mot de passe (absolu si l'adresse publique est connue, sinon « /reinitialiser?jeton=... »).
+    lien: str
+    cree: bool
+    mail_envoye: bool
+    #: Pourquoi aucun mail n'est parti (consentement absent, pas de fournisseur…) ; `None` si le mail est parti.
+    raison_mail: str | None
+
+
+def _compte_de(db: Session, personne: m.Interimaire | m.Candidat) -> m.Utilisateur | None:
+    if isinstance(personne, m.Interimaire):
+        return db.query(m.Utilisateur).filter(m.Utilisateur.id_interimaire == personne.id_interimaire).first()
+    return db.query(m.Utilisateur).filter(m.Utilisateur.id_candidat == personne.id_candidat).first()
+
+
+def compte_de(db: Session, personne: m.Interimaire | m.Candidat) -> m.Utilisateur | None:
+    """Compte d'espace personnel de cette personne, s'il existe."""
+    return _compte_de(db, personne)
+
+
+def inviter(db: Session, personne: m.Interimaire | m.Candidat) -> Invitation:
+    """Invite une personne à créer son espace personnel : crée son compte (sans mot de passe utilisable) et un lien
+    de 7 jours pour en choisir un ; envoie ce lien par mail si le consentement et un fournisseur le permettent.
+
+    Réinviter une personne qui a déjà un compte donne un nouveau lien (l'ancien reste valable jusqu'à son expiration
+    tant que le mot de passe n'a pas changé). Le lien est aussi rendu à l'agent, qui peut le transmettre lui-même.
+    """
+    utilisateur = _compte_de(db, personne)
+    cree = utilisateur is None
+    if utilisateur is None:
+        email = personne.email.strip().lower()
+        if db.query(m.Utilisateur).filter(m.Utilisateur.email == email).first():
+            raise CompteExistant("Un compte existe déjà avec cet email")
+        est_interimaire = isinstance(personne, m.Interimaire)
+        utilisateur = m.Utilisateur(
+            email=email,
+            nom=f"{personne.prenom} {personne.nom}",
+            role="interimaire" if est_interimaire else "candidat",
+            mot_de_passe_hash=hacher_mot_de_passe(secrets.token_urlsafe(32)),  # inutilisable : la personne choisit le sien
+            id_interimaire=personne.id_interimaire if est_interimaire else None,
+            id_candidat=None if est_interimaire else personne.id_candidat,
+        )
+        db.add(utilisateur)
+        db.commit()
+    jeton = creer_lien_reinitialisation(utilisateur, DUREE_INVITATION)
+    chemin = f"/reinitialiser?jeton={jeton}"
+    base = _base_des_liens()
+    lien = f"{base}{chemin}" if base else chemin
+    envoye, raison = _envoyer_invitation(personne, utilisateur, lien if base else None)
+    return Invitation(utilisateur, lien, cree, envoye, raison)
+
+
+def _envoyer_invitation(
+    personne: m.Interimaire | m.Candidat, utilisateur: m.Utilisateur, lien: str | None
+) -> tuple[bool, str | None]:
+    consentement = personne.consentement_contact if isinstance(personne, m.Interimaire) else personne.consentement_envoi
+    if not consentement:
+        return False, "Consentement de contact absent : transmettez le lien vous-même"
+    if lien is None:
+        return False, "Adresse publique non configurée (APP_URL_PUBLIQUE) : transmettez le lien vous-même"
+    texte = (
+        f"Bonjour {personne.prenom},\n\n"
+        "Votre agence vous invite à créer votre espace personnel Vyra : vous pourrez y déposer vos pièces, voir votre "
+        "planning et déclarer vos absences. Ouvrez ce lien pour choisir votre mot de passe (valable 7 jours) :\n\n"
+        f"{lien}\n\n"
+        "Si vous ne connaissez pas cette agence, ignorez ce message."
+    )
+    try:
+        fournisseurs.fournisseur_pour("email").envoyer("email", utilisateur.email, "Votre espace personnel Vyra", texte)
+    except fournisseurs.ErreurEnvoi as e:
+        return False, str(e)
+    return True, None
 
 
 def main() -> None:

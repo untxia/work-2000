@@ -53,3 +53,15 @@ class EncryptedString(TypeDecorator):
             return _fernet().decrypt(value.encode()).decode()
         except InvalidToken as e:
             raise DonneeIllisible("Donnée chiffrée illisible : la clé de chiffrement a changé") from e
+
+
+def chiffrer_octets(contenu: bytes) -> bytes:
+    """Fichier chiffré avec la même clé que le RIB et le numéro de sécu (pièces d'identité déposées en ligne)."""
+    return _fernet().encrypt(contenu)
+
+
+def dechiffrer_octets(contenu: bytes) -> bytes:
+    try:
+        return _fernet().decrypt(contenu)
+    except InvalidToken as e:
+        raise DonneeIllisible("Fichier illisible : la clé de chiffrement a changé") from e

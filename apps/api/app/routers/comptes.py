@@ -1,7 +1,7 @@
 """Connexion, profil et gestion des comptes (règles dans app/services/comptes.py)."""
 
 from datetime import datetime
-from typing import Optional
+from typing import Literal, Optional
 
 from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel, ConfigDict, EmailStr
@@ -9,14 +9,16 @@ from sqlalchemy.orm import Session
 
 from app import models as m
 from app.database import get_db
-from app.security import Acteur, authentifier, exiger_admin
+from app.security import Acteur, authentifier, authentifier_tout_compte, exiger_admin
 from app.services import comptes
-from app.valeurs import Role
+from app.valeurs import ROLES_AGENCE, RoleAgence
 
 # Connexion : seule route publique de l'application, avec /health.
 connexion_router = APIRouter(prefix="/auth", tags=["auth"])
-# Profil : ouvert à tout compte authentifié.
-profil_router = APIRouter(prefix="/auth", tags=["auth"], dependencies=[Depends(authentifier)])
+# Profil : ouvert à tout compte authentifié, de l'agence ou du personnel.
+profil_router = APIRouter(prefix="/auth", tags=["auth"], dependencies=[Depends(authentifier_tout_compte)])
+# Invitations à l'espace personnel : comptes de l'agence.
+invitations_router = APIRouter(prefix="/invitations", tags=["comptes"], dependencies=[Depends(authentifier)])
 # Gestion des comptes : administrateurs seulement.
 utilisateurs_router = APIRouter(prefix="/utilisateurs", tags=["utilisateurs"], dependencies=[Depends(exiger_admin)])
 
@@ -63,12 +65,12 @@ class UtilisateurCreate(BaseModel):
     email: EmailStr
     nom: str
     mot_de_passe: str
-    role: Role = "recruteur"
+    role: RoleAgence = "recruteur"
 
 
 class UtilisateurUpdate(BaseModel):
     nom: Optional[str] = None
-    role: Optional[Role] = None
+    role: Optional[RoleAgence] = None
     actif: Optional[bool] = None
     mot_de_passe: Optional[str] = None
 
@@ -117,13 +119,13 @@ def reinitialiser_mot_de_passe(body: Reinitialisation, db: Session = Depends(get
 
 
 @profil_router.get("/moi", response_model=ProfilOut)
-def mon_profil(acteur: Acteur = Depends(authentifier)):
+def mon_profil(acteur: Acteur = Depends(authentifier_tout_compte)):
     return ProfilOut(email=acteur.email, nom=acteur.nom, role=acteur.role, via=acteur.via)
 
 
 @profil_router.post("/mot-de-passe", status_code=204)
 def changer_mon_mot_de_passe(
-    body: ChangementMotDePasse, acteur: Acteur = Depends(authentifier), db: Session = Depends(get_db)
+    body: ChangementMotDePasse, acteur: Acteur = Depends(authentifier_tout_compte), db: Session = Depends(get_db)
 ):
     if acteur.via != "jeton":
         raise HTTPException(status_code=400, detail="Seul un compte utilisateur a un mot de passe")
@@ -140,7 +142,8 @@ def changer_mon_mot_de_passe(
 
 @utilisateurs_router.get("/", response_model=list[UtilisateurOut])
 def lister_utilisateurs(db: Session = Depends(get_db)):
-    return db.query(m.Utilisateur).order_by(m.Utilisateur.nom).all()
+    """Comptes de l'agence (ceux du personnel se gèrent depuis la fiche de la personne)."""
+    return db.query(m.Utilisateur).filter(m.Utilisateur.role.in_(ROLES_AGENCE)).order_by(m.Utilisateur.nom).all()
 
 
 @utilisateurs_router.post("/", response_model=UtilisateurOut, status_code=201)
@@ -161,7 +164,7 @@ def modifier_utilisateur(
 ):
     """Rôle, activation, nom ou nouveau mot de passe. Un compte ne peut pas retirer ses propres droits."""
     utilisateur = db.get(m.Utilisateur, id_utilisateur)
-    if utilisateur is None:
+    if utilisateur is None or utilisateur.role not in ROLES_AGENCE:
         raise HTTPException(status_code=404, detail="Compte non trouvé")
     modifications = body.model_dump(exclude_unset=True)
 
@@ -182,3 +185,80 @@ def modifier_utilisateur(
             setattr(utilisateur, champ, valeur)
     db.commit()
     return utilisateur
+
+
+# --- Invitations à l'espace personnel ---------------------------------------------------------------------------
+
+
+class AccesOut(BaseModel):
+    """État de l'espace personnel d'une personne."""
+
+    existe: bool
+    actif: bool = False
+    #: Dernière connexion ; `None` tant que la personne n'a pas créé son mot de passe et ouvert son espace.
+    derniere_connexion: Optional[datetime] = None
+    email: Optional[str] = None
+
+
+class InvitationOut(BaseModel):
+    email: str
+    #: Lien pour créer son mot de passe, valable 7 jours : à transmettre si le mail n'est pas parti.
+    lien: str
+    compte_cree: bool
+    mail_envoye: bool
+    raison_mail: Optional[str] = None
+
+
+class AccesUpdate(BaseModel):
+    actif: bool
+
+
+def _personne(db: Session, type_: str, identifiant: int) -> m.Interimaire | m.Candidat:
+    modele, nom = (m.Interimaire, "Intérimaire") if type_ == "interimaires" else (m.Candidat, "Candidat")
+    personne = db.get(modele, identifiant)
+    if personne is None or personne.supprime_le:
+        raise HTTPException(status_code=404, detail=f"{nom} non trouvé")
+    return personne
+
+
+def _acces(utilisateur: Optional[m.Utilisateur]) -> AccesOut:
+    if utilisateur is None:
+        return AccesOut(existe=False)
+    return AccesOut(
+        existe=True, actif=utilisateur.actif, derniere_connexion=utilisateur.derniere_connexion, email=utilisateur.email
+    )
+
+
+@invitations_router.get("/{type_}/{identifiant}", response_model=AccesOut)
+def acces_de_la_personne(type_: Literal["interimaires", "candidats"], identifiant: int, db: Session = Depends(get_db)):
+    """L'espace personnel de la personne : créé ou non, actif ou non, dernière connexion."""
+    return _acces(comptes.compte_de(db, _personne(db, type_, identifiant)))
+
+
+@invitations_router.post("/{type_}/{identifiant}", response_model=InvitationOut, status_code=201)
+def inviter_la_personne(type_: Literal["interimaires", "candidats"], identifiant: int, db: Session = Depends(get_db)):
+    """Invite la personne à créer son espace personnel : compte créé si besoin, lien de 7 jours, mail envoyé si possible."""
+    try:
+        invitation = comptes.inviter(db, _personne(db, type_, identifiant))
+    except comptes.CompteExistant as e:
+        raise HTTPException(status_code=409, detail=str(e)) from e
+    return InvitationOut(
+        email=invitation.utilisateur.email,
+        lien=invitation.lien,
+        compte_cree=invitation.cree,
+        mail_envoye=invitation.mail_envoye,
+        raison_mail=invitation.raison_mail,
+    )
+
+
+@invitations_router.patch("/{type_}/{identifiant}", response_model=AccesOut)
+def activer_ou_couper_l_acces(
+    type_: Literal["interimaires", "candidats"], identifiant: int, body: AccesUpdate, db: Session = Depends(get_db)
+):
+    """Coupe ou rétablit l'accès à l'espace personnel (par exemple en fin de collaboration)."""
+    utilisateur = comptes.compte_de(db, _personne(db, type_, identifiant))
+    if utilisateur is None:
+        raise HTTPException(status_code=404, detail="Cette personne n'a pas d'espace personnel")
+    utilisateur.actif = body.actif
+    db.commit()
+    return _acces(utilisateur)

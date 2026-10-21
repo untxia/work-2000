@@ -20,12 +20,14 @@ from app.routers import (
     interimaires,
     messages,
     missions,
+    moi,
     obligations,
     perimetres,
     planning,
     rgpd,
+    signalements,
 )
-from app.routers.comptes import connexion_router, profil_router, utilisateurs_router
+from app.routers.comptes import connexion_router, invitations_router, profil_router, utilisateurs_router
 from app.security import authentifier
 
 if settings.is_production and not settings.jwt_secret:
@@ -78,12 +80,13 @@ async def _donnee_illisible(request: Request, exc: DonneeIllisible):
 for r in (
     perimetres.router, candidats.router, competences.router, entreprises.router, envois.router,
     interimaires.router, missions.router, missions.affectations_router, rgpd.router,
-    messages.router, obligations.router, planning.router, planning.indisponibilites_router,
+    messages.router, obligations.router, planning.router, planning.indisponibilites_router, signalements.router,
 ):
     app.include_router(r, dependencies=[Depends(authentifier)])
 
 # La connexion est publique ; le profil exige un compte ; les comptes exigent un administrateur.
-for r in (connexion_router, profil_router, utilisateurs_router):
+# L'espace personnel a sa propre règle d'accès (comptes du personnel seulement : voir routers/moi.py).
+for r in (connexion_router, profil_router, invitations_router, utilisateurs_router, moi.router):
     app.include_router(r)
 
 

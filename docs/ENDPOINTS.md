@@ -221,6 +221,36 @@ postes descendait sous le nombre de personnes validées. Les créneaux qui couvr
 
 `canal_prefere` (`email`, `sms`, `whatsapp`, facultatif) existe sur les candidats, les entreprises et les intérimaires. C'est le canal proposé par défaut ; il reste modifiable à chaque envoi.
 
+## Espace personnel — `/moi` et `/invitations`
+
+Les intérimaires et les candidats ont leur **propre compte** (rôles `interimaire` et `candidat`) et un espace où ils font eux-mêmes ce qui les concerne. **Cloisonnement strict** : un compte du personnel est refusé (403) sur toutes les routes de l'agence ; les routes `/moi` refusent l'agence, et ne servent que les données de la personne connectée (l'identifiant vient du compte, jamais de l'adresse).
+
+**Invitation (agence)** — la personne reçoit un lien de 7 jours pour choisir son mot de passe (`POST /auth/reinitialiser`) :
+
+| Méthode | Route | Rôle | Codes |
+|---|---|---|---|
+| GET | `/invitations/{interimaires\|candidats}/{id}` | État de l'espace : `existe`, `actif`, `derniere_connexion`, `email` | 200, 404 |
+| POST | `/invitations/{interimaires\|candidats}/{id}` | Crée le compte si besoin et renvoie `lien`, `mail_envoye`, `raison_mail` (le mail part si le consentement et un fournisseur le permettent ; sinon l'agent transmet le lien) | 201, 404, 409 (email déjà pris par un compte de l'agence) |
+| PATCH | `/invitations/{interimaires\|candidats}/{id}` | `{"actif": false}` coupe l'accès, `true` le rétablit | 200, 404 |
+
+**Espace de la personne** (compte du personnel) :
+
+| Méthode | Route | Description | Codes |
+|---|---|---|---|
+| GET | `/moi` | Mon profil (RIB et numéro de sécu masqués) et `a_completer` : ce qui manque à mon dossier | 200, 401, 403 |
+| PATCH | `/moi/profil` | Coordonnées, consentement, canal ; intérimaires : `rib`, `numero_secu`, `permis_conduire` ; candidats : `statut_disponibilite` | 200, 422 |
+| GET | `/moi/planning?du&au` | **Mes** créneaux (proposés ou validés) et absences sur la période (93 jours au plus) — intérimaires | 200, 422 |
+| POST | `/moi/creneaux/{id}/reponse` | `{"reponse": "accepte" \| "refuse", "motif"?}` : « je suis là » ou « je ne peux pas ». C'est un avis : l'agence valide ; un refus sur un créneau validé n'annule rien, il la prévient | 200, 404, 409, 422 |
+| GET | `/moi/absences` | Mes absences en cours ou à venir | 200 |
+| POST | `/moi/absences` | Déclare une absence (366 jours au plus) ; renvoie aussi `creneaux_concernes` (missions validées sur la période, non annulées) | 201, 422 |
+| DELETE | `/moi/absences/{id}` | Retire une absence que j'ai déclarée (pas celles de l'agence) | 204, 404, 409 |
+| GET | `/moi/documents` | `requis` (pièces demandées et leur état : `manquant`, `a_verifier`, `verifie`, `refuse`, `expire`) et `documents` déposés | 200 |
+| POST | `/moi/documents` | Dépose une pièce : `{type_document, nom_fichier, contenu (base64), date_expiration?}`. PDF, JPEG ou PNG reconnus à leur contenu, 3 Mo, 20 pièces au plus ; conservée **chiffrée** et « à vérifier » | 201, 409, 422 |
+| GET | `/moi/documents/{id}/fichier` | Retélécharge ma pièce (téléchargement seulement) | 200, 404 |
+| DELETE | `/moi/documents/{id}` | Retire une pièce pas encore validée | 204, 404, 409 |
+
+**Côté agence**, pour ce que la personne dépose : `GET /interimaires/{id}/documents/{doc}/fichier` (téléchargement), `PATCH /interimaires/{id}/documents/{doc}/verification` (`{"verification": "verifie" | "refuse", "commentaire"}` ; un refus s'explique), et `reponse_interimaire`, `reponse_le`, `reponse_motif` sur les affectations ; les absences du calendrier portent `origine` (`agence` ou `interimaire`).
+
 ## Messages — `/messages`
 
 Un message est **préparé**, relu, puis **validé d'un clic** pour partir. Cycle : `a_valider` → `envoye`, `refuse` ou `echec` ; un message en échec peut être renvoyé. L'envoi réel passe par un fournisseur choisi par `MESSAGERIE_FOURNISSEUR` (`aucun` par défaut, `journal` = simulation, `smtp` = mails, `brevo` = mails, SMS et WhatsApp). Règles : [services/messagerie.py](../apps/api/app/services/messagerie.py).

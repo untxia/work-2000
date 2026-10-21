@@ -63,20 +63,6 @@ CREATE TABLE perimetre_recherche (
 	PRIMARY KEY (id_perimetre)
 );
 
-CREATE TABLE utilisateur (
-	id_utilisateur SERIAL NOT NULL, 
-	email VARCHAR(254) NOT NULL, 
-	nom VARCHAR(150) NOT NULL, 
-	mot_de_passe_hash VARCHAR(255) NOT NULL, 
-	role VARCHAR(20) NOT NULL, 
-	actif BOOLEAN NOT NULL, 
-	cree_le TIMESTAMP WITHOUT TIME ZONE DEFAULT now() NOT NULL, 
-	derniere_connexion TIMESTAMP WITHOUT TIME ZONE, 
-	PRIMARY KEY (id_utilisateur), 
-	CONSTRAINT ck_utilisateur_role CHECK (role IN ('admin','recruteur','lecteur')), 
-	UNIQUE (email)
-);
-
 CREATE TABLE candidat_competence (
 	id_candidat INTEGER NOT NULL, 
 	id_competence INTEGER NOT NULL, 
@@ -142,6 +128,27 @@ CREATE TABLE interimaire (
 	UNIQUE (email)
 );
 
+CREATE TABLE utilisateur (
+	id_utilisateur SERIAL NOT NULL,
+	email VARCHAR(254) NOT NULL,
+	nom VARCHAR(150) NOT NULL,
+	mot_de_passe_hash VARCHAR(255) NOT NULL,
+	role VARCHAR(20) NOT NULL,
+	actif BOOLEAN NOT NULL,
+	cree_le TIMESTAMP WITHOUT TIME ZONE DEFAULT now() NOT NULL,
+	derniere_connexion TIMESTAMP WITHOUT TIME ZONE,
+	id_interimaire INTEGER,
+	id_candidat INTEGER,
+	PRIMARY KEY (id_utilisateur),
+	CONSTRAINT ck_utilisateur_role CHECK (role IN ('admin','recruteur','lecteur','interimaire','candidat')),
+	CONSTRAINT ck_utilisateur_lien CHECK ((role = 'interimaire' AND id_interimaire IS NOT NULL AND id_candidat IS NULL) OR (role = 'candidat' AND id_candidat IS NOT NULL AND id_interimaire IS NULL) OR (role IN ('admin','recruteur','lecteur') AND id_interimaire IS NULL AND id_candidat IS NULL)),
+	UNIQUE (email),
+	UNIQUE (id_interimaire),
+	UNIQUE (id_candidat),
+	FOREIGN KEY(id_interimaire) REFERENCES interimaire (id_interimaire) ON DELETE CASCADE,
+	FOREIGN KEY(id_candidat) REFERENCES candidat (id_candidat) ON DELETE CASCADE
+);
+
 CREATE TABLE matching (
 	id_matching SERIAL NOT NULL, 
 	id_candidat INTEGER NOT NULL, 
@@ -198,11 +205,15 @@ CREATE TABLE affectation (
 	motif_absence TEXT, 
 	pause_minutes INTEGER DEFAULT '0' NOT NULL, 
 	note TEXT, 
+	reponse_interimaire VARCHAR(20) DEFAULT 'en_attente' NOT NULL, 
+	reponse_le TIMESTAMP WITHOUT TIME ZONE, 
+	reponse_motif VARCHAR(200), 
 	cree_le TIMESTAMP WITHOUT TIME ZONE DEFAULT now() NOT NULL, 
 	PRIMARY KEY (id_affectation), 
 	CONSTRAINT uq_affectation_creneau UNIQUE (id_mission, id_interimaire, debut), 
 	CONSTRAINT ck_affectation_creneau CHECK (fin > debut), 
 	CONSTRAINT ck_affectation_pause CHECK (pause_minutes >= 0), 
+	CONSTRAINT ck_affectation_reponse CHECK (reponse_interimaire IN ('en_attente','accepte','refuse')), 
 	CONSTRAINT ck_affectation_statut CHECK (statut IN ('propose','valide','annule')), 
 	CONSTRAINT ck_affectation_origine CHECK (origine IN ('manuel','agent')), 
 	FOREIGN KEY(id_mission) REFERENCES mission (id_mission) ON DELETE CASCADE, 
@@ -217,8 +228,14 @@ CREATE TABLE document_interimaire (
 	date_reception TIMESTAMP WITHOUT TIME ZONE NOT NULL, 
 	date_expiration TIMESTAMP WITHOUT TIME ZONE, 
 	commentaire TEXT, 
+	verification VARCHAR(20) DEFAULT 'verifie' NOT NULL, 
+	nom_fichier VARCHAR(255), 
+	type_mime VARCHAR(100), 
+	taille INTEGER, 
+	contenu BYTEA, 
 	PRIMARY KEY (id_document), 
 	CONSTRAINT ck_document_type CHECK (type_document IN ('piece_identite','justificatif_rib','attestation_secu','permis_conduire')), 
+	CONSTRAINT ck_document_verification CHECK (verification IN ('verifie','a_verifier','refuse')), 
 	FOREIGN KEY(id_interimaire) REFERENCES interimaire (id_interimaire) ON DELETE CASCADE
 );
 
@@ -228,9 +245,11 @@ CREATE TABLE indisponibilite (
 	debut TIMESTAMP WITHOUT TIME ZONE NOT NULL, 
 	fin TIMESTAMP WITHOUT TIME ZONE NOT NULL, 
 	motif VARCHAR(200), 
+	origine VARCHAR(20) DEFAULT 'agence' NOT NULL, 
 	cree_le TIMESTAMP WITHOUT TIME ZONE DEFAULT now() NOT NULL, 
 	PRIMARY KEY (id_indisponibilite), 
 	CONSTRAINT ck_indisponibilite_periode CHECK (fin > debut), 
+	CONSTRAINT ck_indisponibilite_origine CHECK (origine IN ('agence','interimaire')), 
 	FOREIGN KEY(id_interimaire) REFERENCES interimaire (id_interimaire) ON DELETE CASCADE
 );
 CREATE INDEX ix_indisponibilite_interimaire_debut ON indisponibilite (id_interimaire, debut);

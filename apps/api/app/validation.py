@@ -42,3 +42,21 @@ def naif(dt):
     if dt.tzinfo is not None:
         dt = dt.astimezone(timezone.utc).replace(tzinfo=None)
     return dt
+
+
+def rib_ou_erreur(valeur: str | None) -> str | None:
+    """IBAN normalisé, `None` si absent ; `ValueError` (message prêt à afficher) s'il est incorrect."""
+    if valeur is None:
+        return None
+    if not iban_valide(valeur):
+        raise ValueError("RIB invalide : l'IBAN est incorrect")
+    return normaliser(valeur)
+
+
+def secu_ou_erreur(valeur: str | None) -> str | None:
+    """Numéro de sécurité sociale normalisé, `None` si absent ; `ValueError` s'il est incorrect."""
+    if valeur is None:
+        return None
+    if not nir_valide(valeur):
+        raise ValueError("Numéro de sécurité sociale invalide")
+    return normaliser(valeur)

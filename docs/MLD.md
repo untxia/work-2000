@@ -55,14 +55,14 @@ Le script SQL PostgreSQL complet est dans [schema.sql](schema.sql) ; en producti
 - `CK` canal_prefere ∈ {email, sms, whatsapp} ou NULL
 - rib et numero_secu : **chiffrés** par l'application, la base ne voit que des jetons
 
-**document_interimaire** (**id_document**, #id_interimaire, type_document, date_reception, date_expiration, commentaire)
+**document_interimaire** (**id_document**, #id_interimaire, type_document, date_reception, date_expiration, commentaire, verification, nom_fichier, type_mime, taille, contenu)
 - `CK` type_document ∈ {piece_identite, justificatif_rib, attestation_secu, permis_conduire}
 - id_interimaire → interimaire (cascade)
 
 **lot_message** (**id_lot**, objet, contenu, modele, #id_mission, cree_le)
 - id_mission → mission (`SET NULL`)
 
-**indisponibilite** (**id_indisponibilite**, #id_interimaire, debut, fin, motif, cree_le)
+**indisponibilite** (**id_indisponibilite**, #id_interimaire, debut, fin, motif, origine, cree_le)
 - `CK` fin > debut
 - id_interimaire → interimaire (cascade) ; index (id_interimaire, debut)
 
@@ -70,7 +70,7 @@ Le script SQL PostgreSQL complet est dans [schema.sql](schema.sql) ; en producti
 - `CK` date_fin ≥ date_debut ; nombre_postes ≥ 1 ; statut ∈ {ajoutee, en_cours, finie, annulee}
 - id_entreprise → entreprise_utilisatrice (pas de cascade) ; id_perimetre → perimetre_recherche (mis à NULL)
 
-**affectation** (**id_affectation**, #id_mission, #id_interimaire, debut, fin, statut, origine, valide_le, motif, motif_absence, pause_minutes, note, cree_le)
+**affectation** (**id_affectation**, #id_mission, #id_interimaire, debut, fin, statut, origine, valide_le, motif, motif_absence, pause_minutes, note, reponse_interimaire, reponse_le, reponse_motif, cree_le)
 - `UQ` (id_mission, id_interimaire, debut)
 - `CK` fin > debut ; statut ∈ {propose, valide, annule} ; origine ∈ {manuel, agent}
 - id_mission → mission (cascade) ; id_interimaire → interimaire (pas de cascade : le planning garde sa trace)

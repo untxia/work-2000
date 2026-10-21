@@ -193,7 +193,7 @@ Personne placée ou à placer en mission. Suppression **logique** et anonymisati
 
 ## document_interimaire
 
-Pièce reçue. Seules les **métadonnées** sont stockées ; le fichier lui-même n'est pas conservé par l'application.
+Pièce reçue. Une pièce saisie par l'agence n'a que ses **métadonnées**. Une pièce **déposée par la personne** (espace personnel) a aussi son fichier, conservé **chiffré** dans la base (même clé que le RIB) : PDF, JPEG ou PNG, 3 Mo au plus.
 
 | Champ | Type | Obl. | Règle / valeurs | Description |
 |---|---|---|---|---|
@@ -202,7 +202,12 @@ Pièce reçue. Seules les **métadonnées** sont stockées ; le fichier lui-mêm
 | type_document | VARCHAR(30) | ✓ | `piece_identite`, `justificatif_rib`, `attestation_secu`, `permis_conduire` | Type de pièce |
 | date_reception | TIMESTAMP | ✓ | défaut maintenant | Date de réception |
 | date_expiration | TIMESTAMP | | NULL = sans échéance ; pièce expirée = considérée comme à renouveler | Échéance |
-| commentaire | TEXT | | | Note libre |
+| commentaire | TEXT | | note libre ; pour une pièce refusée, la raison montrée à la personne | Note |
+| verification | VARCHAR(20) | ✓ | `verifie` (défaut), `a_verifier` (déposée par la personne), `refuse` (à redéposer) | Contrôle par l'agence |
+| nom_fichier | VARCHAR(255) | | nom nettoyé, extension du vrai format | Nom du fichier déposé |
+| type_mime | VARCHAR(100) | | `application/pdf`, `image/jpeg`, `image/png` (reconnu au contenu) | Type du fichier |
+| taille | INTEGER | | octets | Taille du fichier |
+| contenu | BYTEA | | chiffré (Fernet) ; jamais renvoyé dans une liste, seulement en téléchargement | Fichier |
 
 ## lot_message
 
@@ -231,6 +236,7 @@ affectation déjà validée.
 | debut | TIMESTAMP | ✓ | | Début de la période | |
 | fin | TIMESTAMP | ✓ | `fin > debut` | Fin de la période (exclue) | |
 | motif | VARCHAR(200) | | court ; **ne pas y inscrire de donnée de santé** ; effacé avec la personne | Motif facultatif | ⚠ à surveiller |
+| origine | VARCHAR(20) | ✓ | `agence` (défaut) ou `interimaire` (déclarée par la personne, qui peut la retirer) | Qui l'a déclarée | |
 | cree_le | TIMESTAMP | ✓ | défaut `now()` | Date de saisie | |
 
 ## mission
@@ -266,6 +272,9 @@ Créneau d'un intérimaire sur une mission, donc le **planning**. Proposée par 
 | valide_le | TIMESTAMP | | posé à la validation | Date du clic de validation |
 | motif | TEXT | | renseigné pour une proposition de l'agent : points et raisons | Pourquoi cette proposition |
 | motif_absence | TEXT | | renseigné quand l'intérimaire est déclaré absent ; la personne n'est alors pas reproposée sur cette mission | Motif de l'absence |
+| reponse_interimaire | VARCHAR(20) | ✓ | `en_attente` (défaut), `accepte`, `refuse` | Avis de l'intérimaire depuis son espace personnel |
+| reponse_le | TIMESTAMP | | posé à la réponse | Date de la réponse |
+| reponse_motif | VARCHAR(200) | | pour un refus | Raison donnée par l'intérimaire |
 | pause_minutes | INTEGER | ✓ | défaut 0, ≥ 0 (8 h au plus à la saisie) ; plus courte que le créneau | Pause non travaillée |
 | note | TEXT | | 500 caractères au plus à la saisie | Remarque libre sur le créneau |
 | cree_le | TIMESTAMP | ✓ | défaut `now()` | Date de création |
@@ -293,7 +302,7 @@ Index : `ix_obligation_statut_echeance (statut, echeance)`.
 
 ## utilisateur
 
-Compte de connexion à l'application.
+Compte de connexion à l'application. Un compte de l'**agence** (`admin`, `recruteur`, `lecteur`) n'est lié à personne ; un compte du **personnel** (`interimaire`, `candidat`) est lié à une fiche (`id_interimaire` ou `id_candidat`) et supprimé avec elle. Les comptes du personnel n'ont accès qu'à leur espace (`/moi`).
 
 | Champ | Type | Obl. | Règle / valeurs | Description | Perso |
 |---|---|---|---|---|---|
@@ -301,10 +310,12 @@ Compte de connexion à l'application.
 | email | VARCHAR(254) | ✓ | UQ, en minuscules | Identifiant de connexion | ✓ |
 | nom | VARCHAR(150) | ✓ | | Nom affiché | ✓ |
 | mot_de_passe_hash | VARCHAR(255) | ✓ | `scrypt$sel$empreinte` ; jamais renvoyé par l'API | Mot de passe haché | ✓ sensible |
-| role | VARCHAR(20) | ✓ | `admin`, `recruteur` (défaut), `lecteur` | Droits | |
+| role | VARCHAR(20) | ✓ | `admin`, `recruteur` (défaut), `lecteur`, `interimaire`, `candidat` | Droits | |
 | actif | BOOLEAN | ✓ | défaut vrai ; faux = connexion et jeton refusés immédiatement | Compte actif | |
 | cree_le | TIMESTAMP | ✓ | défaut `now()` | Date de création | |
 | derniere_connexion | TIMESTAMP | | NULL = jamais connecté | Dernière connexion réussie | |
+| id_interimaire | INTEGER | | FK → interimaire, cascade, UQ ; renseigné pour le rôle `interimaire` seulement | Fiche de l'intérimaire | |
+| id_candidat | INTEGER | | FK → candidat, cascade, UQ ; renseigné pour le rôle `candidat` seulement | Fiche du candidat | |
 
 ## Valeurs de référence
 
@@ -314,7 +325,7 @@ Compte de connexion à l'application.
 | Statut d'envoi | `en_attente`, `envoye`, `lu`, `accepte`, `rejete` |
 | Statut de formalité | `a_faire`, `valide`, `transmis`, `annule` |
 | Type de formalité | `dpae`, `contrat_mission`, `contrat_mise_a_disposition` |
-| Rôle | `admin`, `recruteur`, `lecteur` |
+| Rôle | `admin`, `recruteur`, `lecteur` (agence) ; `interimaire`, `candidat` (personnel) |
 | Statut de message | `a_valider`, `envoye`, `echec`, `refuse` |
 | Type de destinataire | `candidat`, `interimaire`, `entreprise` |
 | Statut de mission | `ajoutee`, `en_cours`, `finie`, `annulee` |

@@ -101,6 +101,10 @@ class AffectationOut(BaseModel):
     motif_absence: Optional[str] = None
     pause_minutes: int = 0
     note: Optional[str] = None
+    #: Avis de l'intérimaire depuis son espace personnel : `en_attente`, `accepte` ou `refuse` (avec `reponse_motif`).
+    reponse_interimaire: str = "en_attente"
+    reponse_le: Optional[datetime] = None
+    reponse_motif: Optional[str] = None
     interimaire_nom: str = ""
     mission_metier: str = ""
     mission_debut: Optional[datetime] = None

@@ -11,6 +11,7 @@ from sqlalchemy import (
     ForeignKey,
     Index,
     Integer,
+    LargeBinary,
     String,
     Text,
     UniqueConstraint,
@@ -23,6 +24,8 @@ from app.database import Base
 from app.valeurs import (
     CANAUX,
     ORIGINES_AFFECTATION,
+    ORIGINES_INDISPONIBILITE,
+    REPONSES_INTERIMAIRE,
     ROLES,
     STATUTS_AFFECTATION,
     STATUTS_ENVOI,
@@ -32,6 +35,7 @@ from app.valeurs import (
     TYPES_DESTINATAIRE,
     TYPES_DOCUMENT,
     TYPES_OBLIGATION,
+    VERIFICATIONS_DOCUMENT,
     en_liste,
 )
 
@@ -347,6 +351,7 @@ class Indisponibilite(Base):
     __tablename__ = "indisponibilite"
     __table_args__ = (
         CheckConstraint("fin > debut", name="ck_indisponibilite_periode"),
+        CheckConstraint(en_liste("origine", ORIGINES_INDISPONIBILITE), name="ck_indisponibilite_origine"),
         Index("ix_indisponibilite_interimaire_debut", "id_interimaire", "debut"),
     )
 
@@ -357,17 +362,21 @@ class Indisponibilite(Base):
     debut: Mapped[datetime] = mapped_column(DateTime)
     fin: Mapped[datetime] = mapped_column(DateTime)
     motif: Mapped[Optional[str]] = mapped_column(String(200))
+    #: `interimaire` : déclarée par la personne dans son espace (elle peut la retirer) ; `agence` : saisie par l'agence.
+    origine: Mapped[str] = mapped_column(String(20), default="agence", server_default="agence")
     cree_le: Mapped[datetime] = mapped_column(DateTime, server_default=func.now())
 
     interimaire: Mapped[Interimaire] = relationship(back_populates="indisponibilites")
 
 
 class DocumentInterimaire(Base):
-    """Pièce reçue (métadonnées seulement : le fichier n'est pas stocké ici)."""
+    """Pièce reçue. Le fichier, quand il a été déposé par la personne, est conservé **chiffré** (`contenu`) ; une pièce
+    enregistrée par l'agence sans fichier n'a que ses métadonnées."""
 
     __tablename__ = "document_interimaire"
     __table_args__ = (
         CheckConstraint(en_liste("type_document", TYPES_DOCUMENT), name="ck_document_type"),
+        CheckConstraint(en_liste("verification", VERIFICATIONS_DOCUMENT), name="ck_document_verification"),
     )
 
     id_document: Mapped[int] = mapped_column(primary_key=True)
@@ -378,6 +387,12 @@ class DocumentInterimaire(Base):
     date_reception: Mapped[datetime] = mapped_column(DateTime, default=datetime.now)
     date_expiration: Mapped[Optional[datetime]] = mapped_column(DateTime)
     commentaire: Mapped[Optional[str]] = mapped_column(Text)
+    #: Pièce déposée par la personne : `a_verifier` jusqu'au contrôle de l'agence ; `refuse` demande un nouveau dépôt.
+    verification: Mapped[str] = mapped_column(String(20), default="verifie", server_default="verifie")
+    nom_fichier: Mapped[Optional[str]] = mapped_column(String(255))
+    type_mime: Mapped[Optional[str]] = mapped_column(String(100))
+    taille: Mapped[Optional[int]] = mapped_column(Integer)
+    contenu: Mapped[Optional[bytes]] = mapped_column(LargeBinary)
 
     interimaire: Mapped[Interimaire] = relationship(back_populates="documents")
 
@@ -422,6 +437,7 @@ class Affectation(Base):
         UniqueConstraint("id_mission", "id_interimaire", "debut", name="uq_affectation_creneau"),
         CheckConstraint("fin > debut", name="ck_affectation_creneau"),
         CheckConstraint("pause_minutes >= 0", name="ck_affectation_pause"),
+        CheckConstraint(en_liste("reponse_interimaire", REPONSES_INTERIMAIRE), name="ck_affectation_reponse"),
         CheckConstraint(en_liste("statut", STATUTS_AFFECTATION), name="ck_affectation_statut"),
         CheckConstraint(en_liste("origine", ORIGINES_AFFECTATION), name="ck_affectation_origine"),
         Index("ix_affectation_interimaire_debut", "id_interimaire", "debut"),
@@ -439,6 +455,10 @@ class Affectation(Base):
     motif_absence: Mapped[Optional[str]] = mapped_column(Text)  # renseigné quand l'intérimaire est absent
     pause_minutes: Mapped[int] = mapped_column(Integer, default=0, server_default="0")  # pause non travaillée du créneau
     note: Mapped[Optional[str]] = mapped_column(Text)  # consigne ou remarque libre sur le créneau
+    #: Réponse de l'intérimaire depuis son espace personnel : elle n'engage pas l'agence, qui valide ensuite.
+    reponse_interimaire: Mapped[str] = mapped_column(String(20), default="en_attente", server_default="en_attente")
+    reponse_le: Mapped[Optional[datetime]] = mapped_column(DateTime)
+    reponse_motif: Mapped[Optional[str]] = mapped_column(String(200))
     cree_le: Mapped[datetime] = mapped_column(DateTime, server_default=func.now())
 
     mission: Mapped[Mission] = relationship(back_populates="affectations")
@@ -449,10 +469,22 @@ class Affectation(Base):
 
 
 class Utilisateur(Base):
-    """Compte de connexion. Le mot de passe n'est conservé que sous forme hachée (scrypt)."""
+    """Compte de connexion. Le mot de passe n'est conservé que sous forme hachée (scrypt).
+
+    Un compte d'agence (admin, recruteur, lecteur) n'est lié à personne. Un compte du personnel est lié à **une**
+    fiche : `interimaire` à un intérimaire, `candidat` à un candidat ; supprimer la fiche supprime le compte.
+    """
 
     __tablename__ = "utilisateur"
-    __table_args__ = (CheckConstraint(en_liste("role", ROLES), name="ck_utilisateur_role"),)
+    __table_args__ = (
+        CheckConstraint(en_liste("role", ROLES), name="ck_utilisateur_role"),
+        CheckConstraint(
+            "(role = 'interimaire' AND id_interimaire IS NOT NULL AND id_candidat IS NULL)"
+            " OR (role = 'candidat' AND id_candidat IS NOT NULL AND id_interimaire IS NULL)"
+            " OR (role IN ('admin','recruteur','lecteur') AND id_interimaire IS NULL AND id_candidat IS NULL)",
+            name="ck_utilisateur_lien",
+        ),
+    )
 
     id_utilisateur: Mapped[int] = mapped_column(primary_key=True)
     email: Mapped[str] = mapped_column(String(254), unique=True)
@@ -462,6 +494,12 @@ class Utilisateur(Base):
     actif: Mapped[bool] = mapped_column(Boolean, default=True)
     cree_le: Mapped[datetime] = mapped_column(DateTime, server_default=func.now())
     derniere_connexion: Mapped[Optional[datetime]] = mapped_column(DateTime)
+    id_interimaire: Mapped[Optional[int]] = mapped_column(
+        ForeignKey("interimaire.id_interimaire", ondelete="CASCADE"), unique=True
+    )
+    id_candidat: Mapped[Optional[int]] = mapped_column(
+        ForeignKey("candidat.id_candidat", ondelete="CASCADE"), unique=True
+    )
 
 
 class ObligationContrat(Base):

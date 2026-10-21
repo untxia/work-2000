@@ -8,36 +8,24 @@ La suppression est logique et anonymise les données personnelles (droit à l'ou
 from datetime import datetime
 from typing import Optional
 
-from fastapi import APIRouter, Depends, HTTPException, Query
-from pydantic import BaseModel, ConfigDict, EmailStr, field_validator
+from fastapi import APIRouter, Depends, HTTPException, Query, Response
+from pydantic import BaseModel, ConfigDict, EmailStr, Field, field_validator
 from sqlalchemy.orm import Session
 
+from app import crypto, validation
 from app import models as m
-from app import validation
 from app.database import get_db
 from app.recherche import filtrer_par_texte
 from app.services import dossier
 from app.services.rgpd import anonymiser_interimaire
-from app.valeurs import Canal, TypeDocument
+from app.valeurs import Canal, TypeDocument, VerificationDocument
 
 router = APIRouter(prefix="/interimaires", tags=["interimaires"])
 
 
 
-def _verifier_rib(v: Optional[str]) -> Optional[str]:
-    if v is None:
-        return None
-    if not validation.iban_valide(v):
-        raise ValueError("RIB invalide : l'IBAN est incorrect")
-    return validation.normaliser(v)
-
-
-def _verifier_secu(v: Optional[str]) -> Optional[str]:
-    if v is None:
-        return None
-    if not validation.nir_valide(v):
-        raise ValueError("Numéro de sécurité sociale invalide")
-    return validation.normaliser(v)
+_verifier_rib = validation.rib_ou_erreur
+_verifier_secu = validation.secu_ou_erreur
 
 
 class InterimaireCreate(BaseModel):
@@ -103,6 +91,16 @@ class DocumentOut(BaseModel):
     date_reception: datetime
     date_expiration: Optional[datetime]
     commentaire: Optional[str]
+    #: `verifie`, `a_verifier` (déposée par la personne, à contrôler) ou `refuse` (à redéposer).
+    verification: str = "verifie"
+    nom_fichier: Optional[str] = None
+    taille: Optional[int] = None
+
+
+class VerificationIn(BaseModel):
+    verification: VerificationDocument
+    #: Raison d'un refus, montrée à la personne pour qu'elle redépose la bonne pièce.
+    commentaire: Optional[str] = Field(default=None, max_length=300)
 
 
 class DossierOut(BaseModel):
@@ -111,6 +109,8 @@ class DossierOut(BaseModel):
     donnees_manquantes: list[str]
     documents_manquants: list[str]
     documents_expires: list[str]
+    documents_refuses: list[str] = []
+    documents_a_verifier: list[str] = []
 
 
 class PlanningItem(BaseModel):
@@ -235,6 +235,44 @@ def ajouter_document(id_interimaire: int, body: DocumentCreate, db: Session = De
         commentaire=body.commentaire,
     )
     db.add(doc)
+    db.commit()
+    return doc
+
+
+def _document(db: Session, id_interimaire: int, id_document: int) -> m.DocumentInterimaire:
+    trouver(db, id_interimaire)
+    doc = db.get(m.DocumentInterimaire, id_document)
+    if not doc or doc.id_interimaire != id_interimaire:
+        raise HTTPException(status_code=404, detail="Document non trouvé")
+    return doc
+
+
+@router.get("/{id_interimaire}/documents/{id_document}/fichier")
+def telecharger_document(id_interimaire: int, id_document: int, db: Session = Depends(get_db)):
+    """Fichier déposé par la personne, en téléchargement seulement (jamais affiché dans une page)."""
+    doc = _document(db, id_interimaire, id_document)
+    if doc.contenu is None:
+        raise HTTPException(status_code=404, detail="Aucun fichier pour ce document")
+    return Response(
+        content=crypto.dechiffrer_octets(doc.contenu),
+        media_type=doc.type_mime or "application/octet-stream",
+        headers={
+            "Content-Disposition": f'attachment; filename="{doc.nom_fichier or "piece"}"',
+            "X-Content-Type-Options": "nosniff",
+            "Cache-Control": "private, no-store",
+        },
+    )
+
+
+@router.patch("/{id_interimaire}/documents/{id_document}/verification", response_model=DocumentOut)
+def verifier_document(id_interimaire: int, id_document: int, body: VerificationIn, db: Session = Depends(get_db)):
+    """Contrôle d'une pièce déposée : la valider, ou la refuser avec la raison pour que la personne la redépose."""
+    doc = _document(db, id_interimaire, id_document)
+    if body.verification == "refuse" and not (body.commentaire or "").strip():
+        raise HTTPException(status_code=422, detail="Indiquez pourquoi la pièce est refusée")
+    doc.verification = body.verification
+    if body.verification == "refuse":
+        doc.commentaire = body.commentaire.strip()
     db.commit()
     return doc
 

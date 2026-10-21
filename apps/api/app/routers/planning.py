@@ -43,6 +43,8 @@ class IndisponibiliteOut(BaseModel):
     debut: datetime
     fin: datetime
     motif: Optional[str]
+    #: `agence` ou `interimaire` (déclarée par la personne dans son espace).
+    origine: str = "agence"
 
 
 class CreneauCalendrier(BaseModel):
@@ -69,6 +71,8 @@ class IndisponibiliteCalendrier(BaseModel):
     debut: datetime
     fin: datetime
     motif: Optional[str]
+    #: `agence` ou `interimaire` (déclarée par la personne dans son espace).
+    origine: str = "agence"
 
 
 class Calendrier(BaseModel):
@@ -130,6 +134,7 @@ def calendrier(
                 debut=x.debut,
                 fin=x.fin,
                 motif=x.motif,
+                origine=x.origine,
             )
             for x in indispos.order_by(m.Indisponibilite.debut, m.Indisponibilite.id_indisponibilite)
             if not x.interimaire.supprime_le
