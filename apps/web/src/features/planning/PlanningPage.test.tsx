@@ -44,11 +44,23 @@ const candidats = [
   { id_candidat: 2, prenom: 'Paul', nom: 'Girard', metier: null, statut_disponibilite: 'indisponible' },
 ]
 
-/** Simule l'API selon l'adresse : calendrier, intérimaires ou candidats. */
+// Missions de l'agence : celle de Nadia (validée) et une mission chez Café des Arts sans personne dessus.
+const missions = [
+  { id_mission: 7, id_entreprise: 1, entreprise_nom: 'Boucherie Lafont', metier: 'Boucher', date_debut: '2026-11-03T08:00:00', date_fin: '2026-11-04T17:00:00', statut: 'en_cours' },
+  { id_mission: 9, id_entreprise: 3, entreprise_nom: 'Café des Arts', metier: 'Serveur', date_debut: '2026-11-04T10:00:00', date_fin: '2026-11-06T22:00:00', statut: 'ajoutee' },
+]
+
+/** Simule l'API selon l'adresse : calendrier, intérimaires, candidats ou missions. */
 function simulerApi(donnees: unknown = calendrier) {
   vi.mocked(fetch).mockImplementation((url) => {
     const adresse = String(url)
-    const corps = adresse.includes('/interimaires/') ? interimaires : adresse.includes('/candidats/') ? candidats : donnees
+    const corps = adresse.includes('/interimaires/')
+      ? interimaires
+      : adresse.includes('/candidats/')
+        ? candidats
+        : adresse.includes('/missions/')
+          ? missions
+          : donnees
     return Promise.resolve(new Response(JSON.stringify(corps), { status: 200 }))
   })
 }
@@ -62,6 +74,8 @@ function afficher() {
     </ProfilProvider>,
   )
 }
+
+const dansLeTableau = () => within(document.querySelector('table.planning-semaine') as HTMLElement)
 
 describe('PlanningPage', () => {
   beforeEach(() => {
@@ -177,8 +191,9 @@ describe('PlanningPage', () => {
     simulerApi({ ...calendrier, creneaux: [], indisponibilites: [] })
     afficher()
     // en grille de semaine, les personnes restent listées même sans créneau
-    expect(await screen.findByRole('link', { name: 'Léa Roux' })).toBeTruthy()
-    expect(screen.queryByText('Boucherie Lafont')).toBeNull()
+    // dans la grille et dans la ligne « non assignés » (elle n'a aucune mission)
+    expect(await screen.findAllByRole('link', { name: 'Léa Roux' })).toHaveLength(2)
+    expect(dansLeTableau().queryByText('Boucherie Lafont')).toBeNull()
   })
 
   it('donne une couleur par entreprise et la rappelle dans une légende', async () => {
@@ -223,7 +238,8 @@ describe('PlanningPage', () => {
     expect(screen.getByText(/du 2 novembre au 8 novembre 2026/)).toBeTruthy()
 
     // intérimaires (dont Léa Roux, sans créneau) et candidats, chacun dans son groupe
-    expect(await screen.findByRole('link', { name: 'Léa Roux' })).toBeTruthy()
+    // dans la grille et dans la ligne « non assignés » (elle n'a aucune mission)
+    expect(await screen.findAllByRole('link', { name: 'Léa Roux' })).toHaveLength(2)
     expect(screen.getByRole('link', { name: 'Jean Dupont' })).toBeTruthy()
     expect(screen.getByRole('button', { name: /Intérimaires\s*3/ })).toBeTruthy()
     expect(screen.getByRole('button', { name: /Candidats\s*2/ })).toBeTruthy()
@@ -254,14 +270,57 @@ describe('PlanningPage', () => {
     afficher()
     await screen.findByRole('link', { name: 'Nadia Benali' })
 
-    fireEvent.change(screen.getByLabelText('Rechercher une personne ou une société'), { target: { value: 'perret' } })
-    await vi.waitFor(() => expect(screen.queryByRole('link', { name: 'Nadia Benali' })).toBeNull())
-    expect(screen.getByRole('link', { name: 'Hugo Perret' })).toBeTruthy()
+    fireEvent.change(screen.getByLabelText('Rechercher'), { target: { value: 'perret' } })
+    await vi.waitFor(() => expect(dansLeTableau().queryByRole('link', { name: 'Nadia Benali' })).toBeNull())
+    expect(dansLeTableau().getByRole('link', { name: 'Hugo Perret' })).toBeTruthy()
 
     // une société : les personnes qui y travaillent cette semaine (sans tenir compte des accents ni de la casse)
-    fireEvent.change(screen.getByLabelText('Rechercher une personne ou une société'), { target: { value: 'GARAGE' } })
-    await vi.waitFor(() => expect(screen.getByRole('link', { name: 'Hugo Perret' })).toBeTruthy())
-    expect(screen.queryByRole('link', { name: 'Nadia Benali' })).toBeNull()
-    expect(screen.queryByRole('link', { name: 'Jean Dupont' })).toBeNull()
+    fireEvent.change(screen.getByLabelText('Rechercher'), { target: { value: 'GARAGE' } })
+    await vi.waitFor(() => expect(dansLeTableau().getByRole('link', { name: 'Hugo Perret' })).toBeTruthy())
+    expect(dansLeTableau().queryByRole('link', { name: 'Nadia Benali' })).toBeNull()
+    expect(dansLeTableau().queryByRole('link', { name: 'Jean Dupont' })).toBeNull()
+  })
+
+  it('cherche seulement dans les intérimaires, les candidats ou les sociétés', async () => {
+    localStorage.clear()
+    afficher()
+    await screen.findByRole('link', { name: 'Nadia Benali' })
+    const chercher = (texte: string) => fireEvent.change(screen.getByLabelText('Rechercher'), { target: { value: texte } })
+
+    // un candidat n'apparaît plus quand on ne cherche que dans les intérimaires
+    fireEvent.change(screen.getByLabelText('Chercher dans'), { target: { value: 'interimaires' } })
+    chercher('dupont')
+    await vi.waitFor(() => expect(dansLeTableau().queryByRole('link', { name: 'Jean Dupont' })).toBeNull())
+    expect(dansLeTableau().queryByText('Candidats')).toBeNull()
+
+    // et seul le candidat apparaît dans « Candidats »
+    fireEvent.change(screen.getByLabelText('Chercher dans'), { target: { value: 'candidats' } })
+    await vi.waitFor(() => expect(dansLeTableau().getByRole('link', { name: 'Jean Dupont' })).toBeTruthy())
+    expect(dansLeTableau().queryByText('Intérimaires')).toBeNull()
+
+    // une société : ses intérimaires seulement, jamais un nom de personne
+    fireEvent.change(screen.getByLabelText('Chercher dans'), { target: { value: 'societes' } })
+    chercher('garage')
+    await vi.waitFor(() => expect(dansLeTableau().queryByRole('link', { name: 'Nadia Benali' })).toBeNull())
+    expect(dansLeTableau().getByRole('link', { name: 'Hugo Perret' })).toBeTruthy()
+    chercher('perret')
+    await vi.waitFor(() => expect(dansLeTableau().queryByRole('link', { name: 'Hugo Perret' })).toBeNull())
+  })
+
+  it('affiche au-dessus du planning les intérimaires et les sociétés non assignés', async () => {
+    localStorage.clear()
+    afficher()
+    const ligne = await screen.findByRole('region', { name: 'Non assignés' })
+    const dedans = within(ligne)
+
+    // Léa n'a aucune mission, Hugo n'a qu'une proposition : ni l'un ni l'autre n'est assigné ; Nadia l'est
+    expect(await dedans.findByRole('link', { name: 'Léa Roux' })).toBeTruthy()
+    expect(dedans.getByRole('link', { name: 'Hugo Perret' })).toBeTruthy()
+    expect(dedans.getAllByText(/proposé/).length).toBeGreaterThan(0)
+    expect(dedans.queryByRole('link', { name: 'Nadia Benali' })).toBeNull()
+
+    // une mission ouverte sans intérimaire validé : la société est non assignée ; celle de Nadia ne l'est pas
+    expect(dedans.getByRole('link', { name: 'Café des Arts' })).toBeTruthy()
+    expect(dedans.queryByRole('link', { name: 'Boucherie Lafont' })).toBeNull()
   })
 })

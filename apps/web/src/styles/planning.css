@@ -351,3 +351,16 @@ table.planning-semaine tbody.groupe-personnes { display: table-row-group; }
 }
 .societe { font-weight: 700; color: var(--couleur, var(--w2k-primary)); filter: brightness(0.82); }
 .creneau .societe::before { content: ""; display: inline-block; width: 9px; height: 9px; border-radius: 3px; margin-right: 6px; background: var(--couleur); }
+
+/* Recherche du planning : menu « chercher dans » + champ */
+.recherche-planning { display: flex; flex-wrap: wrap; gap: var(--w2k-space-3); align-items: flex-end; }
+
+/* Ligne « non assignés » au-dessus du planning */
+.non-assignes { display: flex; flex-direction: column; gap: var(--w2k-space-2); margin: var(--w2k-space-3) 0; padding: var(--w2k-space-3) var(--w2k-space-4); border: 1px dashed var(--w2k-border); border-radius: var(--w2k-radius-md); background: color-mix(in srgb, var(--w2k-surface) 85%, transparent); }
+.non-assignes-rang { display: flex; flex-wrap: wrap; align-items: center; gap: var(--w2k-space-3); }
+.non-assignes-titre { min-width: 230px; font-weight: 600; }
+.non-assignes-titre b { margin-left: var(--w2k-space-1); padding: 0 8px; border-radius: 999px; background: var(--w2k-primary-tint); color: var(--w2k-primary); }
+.pastilles { display: flex; flex-wrap: wrap; align-items: center; gap: var(--w2k-space-2); margin: 0; padding: 0; list-style: none; }
+.pastille-na { display: inline-flex; align-items: center; gap: 6px; padding: 2px 10px 2px 4px; border: 1px solid var(--w2k-border); border-radius: 999px; background: var(--w2k-surface); font-size: var(--w2k-text-sm); }
+.pastille-na[style*="--couleur"] { border-color: var(--couleur); padding-left: 10px; }
+.lien-bouton { border: 0; background: transparent; color: var(--w2k-primary); font: inherit; font-size: var(--w2k-text-sm); text-decoration: underline; cursor: pointer; }

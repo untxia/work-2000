@@ -10,6 +10,7 @@ import { ajouterJours, ajouterMois, debutDuMois, lundiDe, versIsoLocal } from '.
 import { CalendrierMois } from './CalendrierMois'
 import { GrilleMois } from './GrilleMois'
 import { LegendePlanning } from './LegendePlanning'
+import { LigneNonAssignes } from './LigneNonAssignes'
 import { PlanningSemaine } from './PlanningSemaine'
 import { useDeplacerMission } from './useDeplacerMission'
 import { personnesDuCalendrier } from './personnes'
@@ -190,6 +191,7 @@ export function PlanningPage() {
         </p>
       )}
 
+      {data && <LigneNonAssignes calendrier={data} />}
       {data && (personnes.length > 0 || semaineEnGrille) && <LegendePlanning calendrier={data} />}
 
       {error && <ErrorBanner error={error} />}

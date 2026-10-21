@@ -41,6 +41,16 @@ function groupesOuverts(): Record<TypeGroupe, boolean> {
   return { interimaire: true, candidat: true }
 }
 
+/** Où porte la recherche : partout, ou seulement les intérimaires, les candidats ou les sociétés. */
+type CibleRecherche = 'tout' | 'interimaires' | 'candidats' | 'societes'
+
+const CIBLES: { valeur: CibleRecherche; libelle: string; placeholder: string }[] = [
+  { valeur: 'tout', libelle: 'Tout', placeholder: 'Nom, prénom, société…' },
+  { valeur: 'interimaires', libelle: 'Intérimaires', placeholder: 'Nom ou prénom d\u2019un intérimaire…' },
+  { valeur: 'candidats', libelle: 'Candidats', placeholder: 'Nom ou prénom d\u2019un candidat…' },
+  { valeur: 'societes', libelle: 'Sociétés', placeholder: 'Nom d\u2019une société (ses intérimaires)…' },
+]
+
 const sansAccent = (s: string) => s.normalize('NFD').replace(/\p{Diacritic}/gu, '').toLowerCase()
 
 /**
@@ -48,13 +58,14 @@ const sansAccent = (s: string) => s.normalize('NFD').replace(/\p{Diacritic}/gu, 
  * dessous, puis à gauche **toutes les personnes** (intérimaires et candidats de l'agence), groupées dans deux
  * menus qui se replient. Dans chaque jour : les **sociétés** où la personne travaille (couleur, métier, horaire).
  *
- * La recherche porte sur le nom de la personne ou sur le nom d'une société (les personnes qui y travaillent
- * cette semaine). Les personnes importées de Tempo apparaîtront ici dès que la liaison existera.
+ * La recherche porte, au choix, sur tout (nom de la personne ou d'une société), sur les intérimaires, sur les
+ * candidats ou sur les sociétés (les personnes qui y travaillent cette semaine). Les personnes importées de Tempo apparaîtront ici dès que la liaison existera.
  */
 export function PlanningSemaine({ calendrier, lundi }: { calendrier: Calendrier; lundi: Date }) {
   const intérimaires = useAsync(() => listerInterimaires({ limit: 100 }), [])
   const candidats = useAsync(() => listerCandidats({ limit: 100 }), [])
   const [recherche, setRecherche] = useState('')
+  const [cible, setCible] = useState<CibleRecherche>('tout')
   const [ouverts, setOuverts] = useState(groupesOuverts)
 
   const jours = joursDeLaSemaine(lundi)
@@ -97,11 +108,19 @@ export function PlanningSemaine({ calendrier, lundi }: { calendrier: Calendrier;
   const indisposDe = (l: Ligne): IndisponibiliteCalendrier[] =>
     l.type === 'interimaire' ? calendrier.indisponibilites.filter((x) => x.id_interimaire === l.id) : []
 
+  const nomCorrespond = (l: Ligne) => sansAccent(l.nom).includes(requete)
+  const societeCorrespond = (l: Ligne) => creneauxDe(l).some((c) => sansAccent(c.entreprise).includes(requete))
   const visibles = lignes.filter((l) => {
-    if (!requete) return true
-    if (sansAccent(l.nom).includes(requete)) return true
-    return creneauxDe(l).some((c) => sansAccent(c.entreprise).includes(requete))
+    if (cible === 'interimaires' && l.type !== 'interimaire') return false
+    if (cible === 'candidats' && l.type !== 'candidat') return false
+    if (!requete) return cible !== 'societes' || l.type === 'interimaire'
+    if (cible === 'societes') return societeCorrespond(l)
+    return nomCorrespond(l) || (cible === 'tout' && societeCorrespond(l))
   })
+  // Un groupe sans rapport avec le choix (les candidats quand on cherche une société) n'est pas affiché.
+  const groupesAffiches = GROUPES.filter(
+    (g) => cible === 'tout' || (cible === 'candidats' ? g.type === 'candidat' : g.type === 'interimaire'),
+  )
 
   function basculer(type: TypeGroupe) {
     const suivant = { ...ouverts, [type]: !ouverts[type] }
@@ -126,12 +145,24 @@ export function PlanningSemaine({ calendrier, lundi }: { calendrier: Calendrier;
             du {plage.format(lundi)} au {plage.format(dimanche)} {dimanche.getFullYear()}
           </span>
         </div>
-        <ChampRecherche
-          id="recherche-planning"
-          libelle="Rechercher une personne ou une société"
-          placeholder="Nom, prénom, société…"
-          onChange={setRecherche}
-        />
+        <div className="recherche-planning">
+          <div className="champ">
+            <label htmlFor="cible-planning">Chercher dans</label>
+            <select id="cible-planning" value={cible} onChange={(e) => setCible(e.target.value as CibleRecherche)}>
+              {CIBLES.map((c) => (
+                <option key={c.valeur} value={c.valeur}>
+                  {c.libelle}
+                </option>
+              ))}
+            </select>
+          </div>
+          <ChampRecherche
+            id="recherche-planning"
+            libelle="Rechercher"
+            placeholder={CIBLES.find((c) => c.valeur === cible)?.placeholder}
+            onChange={setRecherche}
+          />
+        </div>
       </div>
 
       {erreur && <ErrorBanner error={erreur} />}
@@ -156,7 +187,7 @@ export function PlanningSemaine({ calendrier, lundi }: { calendrier: Calendrier;
             ))}
           </tr>
         </thead>
-        {GROUPES.map((g) => {
+        {groupesAffiches.map((g) => {
           const membres = visibles.filter((l) => l.type === g.type)
           const total = lignes.filter((l) => l.type === g.type).length
           const ouvert = ouverts[g.type]

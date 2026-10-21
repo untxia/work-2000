@@ -32,6 +32,21 @@ Journal de ce qui est fait, décidé et reste à faire. **Règle de tenue :** à
 
 ---
 
+## 2026-10-21 — Planning : « non assignés » et recherche par type
+
+**Fait**
+- Ligne **« non assignés »** au-dessus du planning (semaine, mois, toutes les vues) : les intérimaires sans aucun créneau validé sur la période, et les sociétés dont une mission ouverte n'a aucun intérimaire validé. Une proposition en attente est signalée (« ○ proposé »), une indisponibilité aussi (⛔). Au-delà de 12 pastilles, « Voir tout ». Un clic ouvre la fiche ou la mission.
+- Recherche de la semaine : menu **« Chercher dans »** (Tout, Intérimaires, Candidats, Sociétés) à côté du champ ; le groupe sans rapport avec le choix est masqué.
+- Règle de calcul dans `nonAssignes.ts` avec ses tests (3), plus 2 tests de page.
+
+**Décisions**
+- « Non assigné » = pas de créneau validé (une proposition n'assigne pas) ; les candidats ne figurent pas dans la ligne.
+- « Contacts » du menu de recherche compris comme les candidats du vivier.
+
+**Questions ouvertes**
+- Faut-il aussi lister les sociétés qui n'ont aucune mission sur la période ?
+- La recherche par type doit-elle aussi exister sur les vues du mois ?
+
 ## 2026-10-21 — Œil du mot de passe et « Mot de passe oublié »
 
 **Fait**
