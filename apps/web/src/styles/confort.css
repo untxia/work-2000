@@ -97,3 +97,18 @@
 /* Liste serrée (choix « Liste » des écrans de liste, échéances) : défilement horizontal si l'écran est étroit */
 .zone-liste { overflow-x: auto; }
 .liste-dense { min-width: 640px; }
+
+/* Liste « une ligne par personne » (À valider) : rien ne passe à la ligne, interlignes réduits, texte long coupé */
+.liste-dense.une-ligne { min-width: 0; }
+.liste-dense.une-ligne th, .liste-dense.une-ligne td { padding-top: 3px; padding-bottom: 3px; white-space: nowrap; vertical-align: middle; }
+.liste-dense.une-ligne td.tronque { max-width: 280px; overflow: hidden; text-overflow: ellipsis; }
+.liste-dense.une-ligne td.actions-ligne { text-align: right; }
+.liste-dense.une-ligne .btn.petit { height: 30px; padding: 0 var(--w2k-space-3); }
+.liste-dense.une-ligne .col-selection { width: 36px; }
+.nom-detail { font-weight: 700; color: var(--w2k-text); text-decoration: none; }
+.nom-detail:hover { color: var(--w2k-primary); text-decoration: underline; }
+.pastille-alerte { margin-left: var(--w2k-space-2); border: 1px solid currentColor; font: inherit; font-size: var(--w2k-text-xs); cursor: pointer; }
+
+/* Un écran qui porte le repère `.pleine-largeur` prend toute la largeur (comme le planning) */
+.contenu:has(.pleine-largeur) { max-width: none; }
+.liste-dense.une-ligne td.tronque { max-width: 24vw; }

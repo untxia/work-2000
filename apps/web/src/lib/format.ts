@@ -16,6 +16,22 @@ export function formatPeriode(debut: string, fin: string): string {
   return `${formatDateHeure(debut)} → ${formatDateHeure(fin)}`
 }
 
+const jourMois = new Intl.DateTimeFormat('fr-FR', { day: '2-digit', month: '2-digit' })
+const heureSeule = new Intl.DateTimeFormat('fr-FR', { hour: '2-digit', minute: '2-digit' })
+
+/**
+ * Période courte, pour une ligne de liste : « 06/10 07:00 → 10/10 09:00 ». L'année n'est écrite que si une des dates
+ * n'est pas dans l'année en cours (« 06/10/2027 07:00 → … »).
+ */
+export function formatPeriodeCourte(debut: string, fin: string, maintenant = new Date()): string {
+  const d = new Date(debut)
+  const f = new Date(fin)
+  const annee = maintenant.getFullYear()
+  if (d.getFullYear() !== annee || f.getFullYear() !== annee) return formatPeriode(debut, fin)
+  const court = (x: Date) => `${jourMois.format(x)} ${heureSeule.format(x)}`
+  return `${court(d)} → ${court(f)}`
+}
+
 /** Convertit une saisie de formulaire en nombre entier, ou null si elle est vide. */
 export function enEntier(saisie: string): number | null {
   const texte = saisie.trim()

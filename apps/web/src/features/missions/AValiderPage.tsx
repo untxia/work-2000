@@ -10,38 +10,18 @@ import { Tableau } from '../../components/Tableau'
 import { useAsync } from '../../hooks/useAsync'
 import { usePresentation } from '../../hooks/usePresentation'
 import { useSelection } from '../../hooks/useSelection'
-import { formatPeriode } from '../../lib/format'
+import { formatPeriode, formatPeriodeCourte } from '../../lib/format'
 import { LIBELLES_ORIGINE } from '../../lib/libelles'
 import { attributsPersonne } from '../apercu/carte'
+import { DetailProposition } from './DetailProposition'
+import { Precisions } from './Precisions'
 import { useActionsAffectation } from './useActionsAffectation'
-
-/** Ce qui justifie la proposition et ce qui reste à régulariser, en texte court. */
-function Precisions({ a }: { a: Affectation }) {
-  return (
-    <>
-      {a.motif && (
-        <p className="small muted" style={{ margin: 0 }}>
-          <b>Pourquoi cette proposition : </b>
-          {a.motif}
-        </p>
-      )}
-      {a.alertes.length > 0 && (
-        <ul className="verifs">
-          {a.alertes.map((texte) => (
-            <li key={texte} className="ko">
-              <span aria-hidden="true">⚠</span> {texte}
-            </li>
-          ))}
-        </ul>
-      )}
-    </>
-  )
-}
 
 /**
  * File des propositions à valider : l'agent IA ou un recruteur propose, un humain décide d'un clic.
- * En liste (par défaut) ou en cartes ; on peut tout cocher et tout valider d'un coup, avec une seule confirmation.
- * Les points d'attention sur le dossier sont affichés mais ne bloquent pas la validation.
+ * En liste (par défaut, **une seule ligne par personne**) ou en cartes ; on peut tout cocher et tout valider d'un coup,
+ * avec une seule confirmation. Ce qui manque au dossier et le motif de la proposition s'ouvrent dans une petite carte au
+ * clic sur la personne (ils ne bloquent pas la validation).
  */
 export function AValiderPage() {
   const { data: propositions, error, loading, reload } = useAsync(() => listerAffectations('propose'), [])
@@ -52,6 +32,7 @@ export function AValiderPage() {
   const [info, setInfo] = useState<string>()
   const [refusees, setRefusees] = useState<string[]>([])
   const [erreurLot, setErreurLot] = useState<Error>()
+  const [detail, setDetail] = useState<Affectation>()
 
   const liste = propositions ?? []
   const cochees = liste.filter((a) => selection.ids.has(a.id_affectation))
@@ -135,6 +116,7 @@ export function AValiderPage() {
       {loading && !propositions && <p className="muted">Chargement…</p>}
       {propositions?.length === 0 && <div className="card vide">Aucune proposition en attente.</div>}
 
+      {presentation === 'liste' && <span className="pleine-largeur" hidden />}
       <BarreToutCocher
         total={liste.length}
         cochees={cochees.length}
@@ -145,7 +127,8 @@ export function AValiderPage() {
       />
 
       {liste.length > 0 && presentation === 'liste' && (
-        <Tableau presentation="liste">
+        <Tableau presentation="liste" uneLigne>
+          {/* repère : cet écran prend toute la largeur pour que la ligne tienne (styles/confort.css) */}
           <thead>
             <tr>
               <th className="col-selection">
@@ -155,7 +138,6 @@ export function AValiderPage() {
               <th>Mission</th>
               <th>Période</th>
               <th>Proposé par</th>
-              <th>Précisions</th>
               <th>
                 <span className="sr-only">Actions</span>
               </th>
@@ -165,19 +147,34 @@ export function AValiderPage() {
             {liste.map((a) => (
               <tr key={a.id_affectation} className={selection.ids.has(a.id_affectation) ? 'cochee' : undefined}>
                 <td className="col-selection">{caseA(a)}</td>
-                <td>
-                  <b>{personne(a)}</b>
+                <td className="tronque">
+                  <button
+                    type="button"
+                    className="lien-bouton nom-detail"
+                    aria-label={`Détail de la proposition pour ${a.interimaire_nom}`}
+                    onClick={() => setDetail(a)}
+                  >
+                    {a.interimaire_nom}
+                  </button>
+                  {a.alertes.length > 0 && (
+                    <button
+                      type="button"
+                      className="badge warn pastille-alerte"
+                      title={`${a.alertes.length} point${pluriel(a.alertes.length)} à régulariser : cliquez pour voir`}
+                      aria-label={`${a.alertes.length} point${pluriel(a.alertes.length)} à régulariser pour ${a.interimaire_nom}`}
+                      onClick={() => setDetail(a)}
+                    >
+                      <span aria-hidden="true">⚠ </span>
+                      {a.alertes.length}
+                    </button>
+                  )}
                 </td>
-                <td>
-                  <Lien to={`/missions/${a.id_mission}`}>{a.mission_metier}</Lien>
-                  <div className="small muted">{a.entreprise_nom}</div>
+                <td className="tronque">
+                  <Lien to={`/missions/${a.id_mission}`}>{a.mission_metier}</Lien> · {a.entreprise_nom}
                 </td>
-                <td>{formatPeriode(a.debut, a.fin)}</td>
+                <td>{formatPeriodeCourte(a.debut, a.fin)}</td>
                 <td>{LIBELLES_ORIGINE[a.origine]}</td>
-                <td>
-                  <Precisions a={a} />
-                </td>
-                <td>{boutons(a)}</td>
+                <td className="actions-ligne">{boutons(a)}</td>
               </tr>
             ))}
           </tbody>
@@ -206,6 +203,21 @@ export function AValiderPage() {
             )}
           </article>
         ))}
+
+      {detail && (
+        <DetailProposition
+          proposition={detail}
+          onFermer={() => setDetail(undefined)}
+          onValider={() => {
+            actions.valider(detail)
+            setDetail(undefined)
+          }}
+          onRefuser={() => {
+            actions.annuler(detail)
+            setDetail(undefined)
+          }}
+        />
+      )}
 
       {confirmation && (
         <ConfirmDialog

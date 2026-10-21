@@ -32,6 +32,19 @@ Journal de ce qui est fait, décidé et reste à faire. **Règle de tenue :** à
 
 ---
 
+## 2026-10-21 — « À valider » : une seule ligne par personne
+
+**Fait**
+- La liste des propositions tient sur **une ligne par personne** : intérimaire, mission · société, période courte (« 06/10 07:00 → 10/10 09:00 »), proposé par, **Valider** et **Refuser** côte à côte. Interlignes réduits, texte long coupé par « … », écran en pleine largeur pour que tout tienne sans défiler.
+- Ce qui manque au dossier et le motif de la proposition ne sont plus écrits dans la ligne : un repère **⚠ N** (nombre de points à régulariser) à côté du nom, et **un clic sur la personne ou sur le repère** ouvre une petite carte avec le motif, ce qui manque, le lien vers la fiche, et Valider / Refuser.
+- Le mode « Cartes » est inchangé. L'option est générique (`<Tableau uneLigne>`) : elle peut servir aux autres listes.
+
+**Décisions**
+- La période s'écrit sans l'année quand elle est dans l'année en cours.
+
+**Question ouverte**
+- Même présentation sur une seule ligne pour les Échéances (la description de chaque formalité y est encore sur une seconde ligne) ?
+
 ## 2026-10-21 — Aperçu au survol : fiche complète lisible
 
 **Problème** : l'aperçu agrandi d'une personne (au survol d'une ligne) était coupé en bas, et la molette faisait défiler la page derrière, donc on changeait de personne au lieu de lire.

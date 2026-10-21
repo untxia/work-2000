@@ -95,7 +95,45 @@ describe('AValiderPage', () => {
     afficher()
     expect(await screen.findByText('Léa Roux')).toBeTruthy()
     expect(screen.getByText('Agent IA')).toBeTruthy()
-    expect(screen.getByText('Donnée manquante : RIB')).toBeTruthy()
+    // la ligne ne montre qu'un repère ; le détail s'ouvre au clic sur la personne
+    expect(screen.getByRole('button', { name: '2 points à régulariser pour Léa Roux' })).toBeTruthy()
+    expect(screen.queryByText('Donnée manquante : RIB')).toBeNull()
+    fireEvent.click(screen.getByRole('button', { name: 'Détail de la proposition pour Léa Roux' }))
+    const carte = await screen.findByRole('dialog', { hidden: true })
+    expect(within(carte).getByText('Donnée manquante : RIB')).toBeTruthy()
+    expect(within(carte).getByText("Pièce expirée : pièce d'identité")).toBeTruthy()
+  })
+
+  it('met chaque proposition sur une seule ligne, avec Valider et Refuser dans la même ligne', async () => {
+    vi.mocked(fetch).mockReturnValue(json([proposition]))
+    afficher()
+    await screen.findByText('Léa Roux')
+    expect(document.querySelector('table.liste-dense.une-ligne')).toBeTruthy()
+    const ligne = screen.getByText('Léa Roux').closest('tr') as HTMLElement
+    expect(within(ligne).getByRole('button', { name: 'Valider' })).toBeTruthy()
+    expect(within(ligne).getByRole('button', { name: 'Refuser' })).toBeTruthy()
+    // rien d'autre qu'un repère n'allonge la ligne : ni motif, ni liste d'alertes
+    expect(ligne.querySelectorAll('ul, p, br')).toHaveLength(0)
+  })
+
+  it('ouvre une petite carte au clic sur le repère, avec la fiche et les décisions', async () => {
+    vi.mocked(fetch).mockImplementation((_url, init) => (init?.method === 'POST' ? json({ ...proposition, statut: 'valide' }) : json([proposition])))
+    afficher()
+    fireEvent.click(await screen.findByRole('button', { name: '2 points à régulariser pour Léa Roux' }))
+    const carte = await screen.findByRole('dialog', { hidden: true })
+    expect(within(carte).getByRole('link', { name: 'Ouvrir la fiche de la personne' }).getAttribute('href')).toBe('/interimaires/9')
+
+    fireEvent.click(within(carte).getByRole('button', { name: 'Valider' }))
+    await vi.waitFor(() => expect(vi.mocked(fetch).mock.calls.some(([u, i]) => i?.method === 'POST' && String(u).endsWith('/affectations/5/valider'))).toBe(true))
+  })
+
+  it('dit qu\u2019il n\u2019y a rien à régulariser quand le dossier est complet', async () => {
+    vi.mocked(fetch).mockReturnValue(json([{ ...proposition, alertes: [], motif: null }]))
+    afficher()
+    fireEvent.click(await screen.findByRole('button', { name: 'Détail de la proposition pour Léa Roux' }))
+    expect(await within(await screen.findByRole('dialog', { hidden: true })).findByText(/Rien à régulariser/)).toBeTruthy()
+    // et pas de repère d'alerte sur la ligne
+    expect(screen.queryByRole('button', { name: /à régulariser pour Léa Roux/ })).toBeNull()
   })
 
   it('indique quand il n\'y a rien à valider', async () => {
@@ -140,7 +178,9 @@ describe('AValiderPage — explicabilité', () => {
   it('explique pourquoi l\'agent a fait cette proposition', async () => {
     vi.mocked(fetch).mockReturnValue(json([proposition]))
     afficher()
-    expect(await screen.findByText(/Pourquoi cette proposition/)).toBeTruthy()
-    expect(screen.getByText(/habite Pau ; dossier complet/)).toBeTruthy()
+    fireEvent.click(await screen.findByRole('button', { name: 'Détail de la proposition pour Léa Roux' }))
+    const carte = await screen.findByRole('dialog', { hidden: true })
+    expect(within(carte).getByText(/Pourquoi cette proposition/)).toBeTruthy()
+    expect(within(carte).getByText(/habite Pau ; dossier complet/)).toBeTruthy()
   })
 })
