@@ -1,18 +1,70 @@
 import { useState, type FormEvent } from 'react'
-import { ajouterDocument, dossierInterimaire, listerDocuments, retirerDocument } from '../../api/interimaires'
-import type { TypeDocument } from '../../api/types'
+import {
+  ajouterDocument,
+  dossierInterimaire,
+  listerDocuments,
+  retirerDocument,
+  telechargerDocument,
+  verifierDocument,
+} from '../../api/interimaires'
+import type { DocumentInterimaire, TypeDocument } from '../../api/types'
 import { ErrorBanner } from '../../components/ErrorBanner'
+import { Modal } from '../../components/Modal'
 import { useAsync } from '../../hooks/useAsync'
 import { formatDate } from '../../lib/format'
 import { LIBELLES_DOCUMENT, LIBELLES_DONNEE, TYPES_DOCUMENT } from '../../lib/libelles'
 
-/** Complétude du dossier : données et pièces manquantes ou expirées, et pièces reçues. */
+/** État de contrôle d'une pièce, en toutes lettres. */
+function EtatVerification({ doc }: { doc: DocumentInterimaire }) {
+  if (doc.verification === 'a_verifier') return <span className="badge warn">○ À vérifier</span>
+  if (doc.verification === 'refuse') return <span className="badge ko">✖ Refusée</span>
+  return <span className="badge ok">✔ Validée</span>
+}
+
+/** Refus d'une pièce : la raison est obligatoire, la personne la lit dans son espace pour redéposer. */
+function RefusDialog({
+  document,
+  onFermer,
+  onRefuser,
+}: {
+  document: DocumentInterimaire
+  onFermer: () => void
+  onRefuser: (raison: string) => void
+}) {
+  const [raison, setRaison] = useState('')
+  return (
+    <Modal titre={`Refuser : ${LIBELLES_DOCUMENT[document.type_document]}`} onFermer={onFermer}>
+      <form
+        onSubmit={(e) => {
+          e.preventDefault()
+          onRefuser(raison.trim())
+        }}
+      >
+        <div className="champ">
+          <label htmlFor="raison-refus">Pourquoi ? (la personne le lira)</label>
+          <input id="raison-refus" type="text" required maxLength={200} value={raison} onChange={(e) => setRaison(e.target.value)} />
+        </div>
+        <div className="modal-actions">
+          <button type="button" className="btn secondaire" onClick={onFermer}>
+            Annuler
+          </button>
+          <button type="submit" className="btn danger" disabled={raison.trim() === ''}>
+            Refuser la pièce
+          </button>
+        </div>
+      </form>
+    </Modal>
+  )
+}
+
+/** Complétude du dossier : données et pièces manquantes ou expirées, pièces reçues, et contrôle des pièces déposées. */
 export function DossierInterimaire({ idInterimaire, onChange }: { idInterimaire: number; onChange: () => void }) {
   const dossier = useAsync(() => dossierInterimaire(idInterimaire), [idInterimaire])
   const documents = useAsync(() => listerDocuments(idInterimaire), [idInterimaire])
   const [type, setType] = useState<TypeDocument>('piece_identite')
   const [expiration, setExpiration] = useState('')
   const [erreur, setErreur] = useState<Error>()
+  const [aRefuser, setARefuser] = useState<DocumentInterimaire>()
 
   async function agir(action: () => Promise<unknown>) {
     setErreur(undefined)
@@ -56,6 +108,16 @@ export function DossierInterimaire({ idInterimaire, onChange }: { idInterimaire:
                 <span aria-hidden="true">✖</span> Pièce manquante : {LIBELLES_DOCUMENT[t]}
               </li>
             ))}
+            {d.documents_a_verifier.map((t) => (
+              <li key={`v${t}`} className="warn">
+                <span aria-hidden="true">○</span> Pièce à vérifier : {LIBELLES_DOCUMENT[t]}
+              </li>
+            ))}
+            {d.documents_refuses.map((t) => (
+              <li key={`r${t}`} className="ko">
+                <span aria-hidden="true">✖</span> Pièce refusée, à redéposer : {LIBELLES_DOCUMENT[t]}
+              </li>
+            ))}
             {d.documents_expires.map((t) => (
               <li key={t} className="ko">
                 <span aria-hidden="true">⚠</span> Pièce expirée : {LIBELLES_DOCUMENT[t]}
@@ -79,10 +141,39 @@ export function DossierInterimaire({ idInterimaire, onChange }: { idInterimaire:
           <tbody>
             {documents.data.map((doc) => (
               <tr key={doc.id_document}>
-                <td>{LIBELLES_DOCUMENT[doc.type_document]}</td>
+                <td>
+                  {LIBELLES_DOCUMENT[doc.type_document]}
+                  <div className="small">
+                    <EtatVerification doc={doc} />
+                  </div>
+                  {doc.verification === 'refuse' && doc.commentaire && <div className="small muted">Raison : {doc.commentaire}</div>}
+                </td>
                 <td>{formatDate(doc.date_reception)}</td>
                 <td>{doc.date_expiration ? formatDate(doc.date_expiration) : '—'}</td>
-                <td>
+                <td className="actions-ligne">
+                  {doc.nom_fichier && (
+                    <button
+                      type="button"
+                      className="btn secondaire petit"
+                      onClick={() => agir(() => telechargerDocument(idInterimaire, doc.id_document, doc.nom_fichier ?? 'piece'))}
+                    >
+                      Ouvrir {doc.nom_fichier}
+                    </button>
+                  )}
+                  {doc.verification === 'a_verifier' && (
+                    <>
+                      <button
+                        type="button"
+                        className="btn petit"
+                        onClick={() => agir(() => verifierDocument(idInterimaire, doc.id_document, 'verifie'))}
+                      >
+                        Valider
+                      </button>
+                      <button type="button" className="btn secondaire petit" onClick={() => setARefuser(doc)}>
+                        Refuser…
+                      </button>
+                    </>
+                  )}
                   <button
                     type="button"
                     className="btn secondaire petit"
@@ -96,7 +187,19 @@ export function DossierInterimaire({ idInterimaire, onChange }: { idInterimaire:
           </tbody>
         </table>
       )}
-      <p className="small muted">Seules les informations de la pièce sont conservées, pas le fichier.</p>
+      <p className="small muted">
+        Les fichiers déposés par la personne sont conservés chiffrés ; une pièce notée à la main n'a pas de fichier.
+      </p>
+      {aRefuser && (
+        <RefusDialog
+          document={aRefuser}
+          onFermer={() => setARefuser(undefined)}
+          onRefuser={(raison) => {
+            setARefuser(undefined)
+            return agir(() => verifierDocument(idInterimaire, aRefuser.id_document, 'refuse', raison))
+          }}
+        />
+      )}
 
       <form onSubmit={ajouter} className="filtres">
         <div className="champ">

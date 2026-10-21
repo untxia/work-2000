@@ -1,4 +1,4 @@
-import { parametresListe, requete, type ParametresListe } from './client'
+import { parametresListe, requete, telecharger, type ParametresListe } from './client'
 import type { DocumentInterimaire, Dossier, Interimaire, InterimaireSaisie, PlanningItem, TypeDocument } from './types'
 
 export const listerInterimaires = (liste: ParametresListe = {}) =>
@@ -25,6 +25,16 @@ export const ajouterDocument = (id: number, typeDocument: TypeDocument, dateExpi
 
 export const retirerDocument = (id: number, idDocument: number) =>
   requete<void>(`/interimaires/${id}/documents/${idDocument}`, { method: 'DELETE' })
+
+/** Contrôle d'une pièce déposée par la personne : la valider, ou la refuser en disant pourquoi. */
+export const verifierDocument = (id: number, idDocument: number, verification: 'verifie' | 'refuse', commentaire?: string) =>
+  requete<DocumentInterimaire>(`/interimaires/${id}/documents/${idDocument}/verification`, {
+    method: 'PATCH',
+    body: { verification, commentaire },
+  })
+
+export const telechargerDocument = (id: number, idDocument: number, nom: string) =>
+  telecharger(`/interimaires/${id}/documents/${idDocument}/fichier`, nom)
 
 /** Modification partielle : seuls les champs fournis changent. */
 export const modifierInterimaire = (id: number, saisie: Partial<InterimaireSaisie>) =>

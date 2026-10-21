@@ -169,6 +169,13 @@ export interface DocumentInterimaire {
   type_document: TypeDocument
   date_reception: string
   date_expiration: string | null
+  /** `a_verifier` : déposée par la personne, en attente de contrôle ; `refuse` : à redéposer. */
+  verification: 'verifie' | 'a_verifier' | 'refuse'
+  /** Raison du refus. */
+  commentaire: string | null
+  /** Renseignés quand la personne a déposé un fichier (sinon la pièce a été notée à la main). */
+  nom_fichier: string | null
+  taille: number | null
 }
 
 export interface Dossier {
@@ -176,6 +183,8 @@ export interface Dossier {
   donnees_manquantes: string[]
   documents_manquants: TypeDocument[]
   documents_expires: TypeDocument[]
+  documents_refuses: TypeDocument[]
+  documents_a_verifier: TypeDocument[]
 }
 
 export interface PlanningItem {
@@ -235,6 +244,9 @@ export interface Affectation {
   note: string | null
   /** Points d'attention sur le dossier de l'intérimaire ; ne bloquent pas la validation. */
   alertes: string[]
+  /** Avis donné par la personne dans son espace personnel : un avis, jamais une validation ni une annulation. */
+  reponse_interimaire: 'en_attente' | 'accepte' | 'refuse'
+  reponse_motif: string | null
 }
 
 export interface Disponible {

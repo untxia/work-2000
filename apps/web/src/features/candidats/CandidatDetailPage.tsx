@@ -20,6 +20,7 @@ import { StatutBadge } from '../../components/StatutBadge'
 import { useAsync } from '../../hooks/useAsync'
 import { formatDate } from '../../lib/format'
 import { LIBELLES_CANAL } from '../../lib/libelles'
+import { CarteAcces } from '../espace/CarteAcces'
 import { CandidatForm } from './CandidatForm'
 
 /** Fiche candidat : identité, consentement, compétences, interdictions et envois reçus. */
@@ -125,6 +126,8 @@ export function CandidatDetailPage() {
           )}
         </p>
       </section>
+
+      <CarteAcces type="candidats" id={id} />
 
       <section className="card" aria-labelledby="titre-comp">
         <h2 id="titre-comp">Compétences</h2>

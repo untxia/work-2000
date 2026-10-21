@@ -13,6 +13,7 @@ import {
 } from '../../api/missions'
 import type { Affectation, StatutMission } from '../../api/types'
 import { AffectationBadge } from '../../components/AffectationBadge'
+import { ReponseInterimaire } from '../../components/ReponseInterimaire'
 import { ErrorBanner } from '../../components/ErrorBanner'
 import { useAsync } from '../../hooks/useAsync'
 import { formatPeriode } from '../../lib/format'
@@ -138,6 +139,7 @@ export function MissionDetailPage() {
                       {a.interimaire_nom}
                     </Lien>
                     {a.motif && <div className="small muted">{a.motif}</div>}
+                    <ReponseInterimaire affectation={a} />
                     {a.statut === 'propose' && a.alertes.length > 0 && (
                       <div className="small muted">⚠ {a.alertes.join(' ; ')}</div>
                     )}

@@ -1,6 +1,7 @@
 import { cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { MemoryRouter } from 'react-router-dom'
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
+import { AUCUN_SIGNALEMENT } from '../api/signalements'
 import { BarreSelection } from './BarreSelection'
 import { CentreNotifications } from './CentreNotifications'
 import { VisiteGuidee, visiteAFaire } from './VisiteGuidee'
@@ -56,7 +57,10 @@ describe('VuesEnregistrees', () => {
 })
 
 describe('CentreNotifications', () => {
-  const vide = { propositions: [], messages: [], echeances: [], relances: [] }
+  const vide = {
+    propositions: [], messages: [], echeances: [], relances: [],
+    signalements: AUCUN_SIGNALEMENT, nombreDeSignalements: 0,
+  }
 
   it('dit qu’il n’y a rien à traiter', () => {
     render(

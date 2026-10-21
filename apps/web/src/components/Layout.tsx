@@ -1,5 +1,6 @@
 import { useCallback, useRef, useState } from 'react'
 import { NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom'
+import type { RoleCompte } from '../api/auth'
 import { effacerJeton } from '../api/client'
 import { useATraiter } from '../hooks/useATraiter'
 import { useEtiquettesTableaux } from '../hooks/useEtiquettesTableaux'
@@ -21,7 +22,13 @@ import { FournisseurNotifications } from './Notifications'
 import { PaletteRecherche } from './PaletteRecherche'
 import { VisiteGuidee, visiteAFaire } from './VisiteGuidee'
 
-const LIBELLES_ROLE = { admin: 'Administrateur', recruteur: 'Recruteur', lecteur: 'Lecture seule' } as const
+const LIBELLES_ROLE: Record<RoleCompte, string> = {
+  admin: 'Administrateur',
+  recruteur: 'Recruteur',
+  lecteur: 'Lecture seule',
+  interimaire: 'Intérimaire',
+  candidat: 'Candidat',
+}
 
 /** Indicateurs du haut de page : ce qui attend l'utilisateur, un clic pour y aller. */
 const INDICATEURS: { compteur: Compteur; vers: string; libelle: string; icone: string }[] = [
@@ -47,6 +54,7 @@ export function Layout() {
     propositions: aTraiter.propositions.length,
     messages: aTraiter.messages.length,
     echeances: aTraiter.echeances.length,
+    signalements: aTraiter.nombreDeSignalements,
   }
   const [recherche, setRecherche] = useState(false)
   // Première ouverture, ou « Revoir la visite guidée » des Paramètres (adresse ?visite=1).

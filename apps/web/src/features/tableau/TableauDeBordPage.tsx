@@ -19,6 +19,7 @@ function Compteurs({ donnees }: { donnees: Donnees }) {
     { n: donnees.messages.length, libelle: 'message(s) à valider', vers: '/messages' },
     { n: donnees.echeances.length, libelle: 'échéance(s) à faire', vers: '/echeances' },
     { n: donnees.relances.length, libelle: 'message(s) à relancer', vers: '/messages' },
+    { n: donnees.nombreDeSignalements, libelle: 'signalement(s) des intérimaires', vers: '/signalements' },
   ]
   if (lignes.every((l) => l.n === 0)) return <p>✔ Rien à traiter : tout est à jour.</p>
   return (

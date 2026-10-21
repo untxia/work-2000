@@ -8,6 +8,7 @@ import { ErrorBanner } from '../../components/ErrorBanner'
 import { useAsync } from '../../hooks/useAsync'
 import { formatDate, formatPeriode } from '../../lib/format'
 import { LIBELLES_CANAL, LIBELLES_ORIGINE } from '../../lib/libelles'
+import { CarteAcces } from '../espace/CarteAcces'
 import { DossierInterimaire } from './DossierInterimaire'
 import { IndisponibilitesInterimaire } from './IndisponibilitesInterimaire'
 import { InterimaireForm } from './InterimaireForm'
@@ -79,6 +80,8 @@ export function InterimaireDetailPage() {
           )}
         </p>
       </section>
+
+      <CarteAcces type="interimaires" id={id} />
 
       <DossierInterimaire idInterimaire={id} onChange={reload} />
 

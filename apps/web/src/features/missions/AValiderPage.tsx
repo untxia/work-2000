@@ -6,6 +6,7 @@ import { ChoixPresentation } from '../../components/ChoixPresentation'
 import { ConfirmDialog } from '../../components/ConfirmDialog'
 import { ErrorBanner } from '../../components/ErrorBanner'
 import { Lien } from '../../components/Lien'
+import { ReponseInterimaire } from '../../components/ReponseInterimaire'
 import { Tableau } from '../../components/Tableau'
 import { useAsync } from '../../hooks/useAsync'
 import { usePresentation } from '../../hooks/usePresentation'
@@ -167,7 +168,8 @@ export function AValiderPage() {
                       <span aria-hidden="true">⚠ </span>
                       {a.alertes.length}
                     </button>
-                  )}
+                  )}{' '}
+                  <ReponseInterimaire affectation={a} />
                 </td>
                 <td className="tronque">
                   <Lien to={`/missions/${a.id_mission}`}>{a.mission_metier}</Lien> · {a.entreprise_nom}
@@ -193,6 +195,7 @@ export function AValiderPage() {
                   <br />
                   {formatPeriode(a.debut, a.fin)} · proposé par {LIBELLES_ORIGINE[a.origine]}
                 </span>
+                <ReponseInterimaire affectation={a} />
               </div>
               {boutons(a)}
             </div>

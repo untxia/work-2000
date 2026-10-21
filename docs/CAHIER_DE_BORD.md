@@ -2,7 +2,7 @@
 
 Journal de ce qui est fait, décidé et reste à faire. **Règle de tenue :** à chaque lot de travail, ajouter une entrée en haut (la plus récente d'abord) avec la date, ce qui a été fait, les décisions prises, ce qui reste ouvert, et les commits concernés. L'entrée se rédige avant le commit.
 
-## État actuel (13 octobre 2026)
+## État actuel (21 octobre 2026)
 
 | Domaine | État |
 |---|---|
@@ -13,11 +13,15 @@ Journal de ce qui est fait, décidé et reste à faire. **Règle de tenue :** à
 | Suppression à 2 ans avec prévenance | **Livré** (API, écran Conformité, commande) ; prévenance à envoyer à la main, entreprises non couvertes, purge à planifier |
 | DPAE et contrats | **Suivi livré** (échéances, validation humaine, transmission) ; documents non générés ni transmis |
 | Agent IA | **Première version à règles livrée** (propositions classées et expliquées, validation humaine) ; pas de modèle de langage |
+| **Espace personnel** (intérimaires, candidats) | **Livré** (API et interface) : invitation par lien, connexion, planning de la semaine avec « Je suis là / Je ne peux pas », déclaration et retrait des absences, dépôt de pièces (RIB, numéro de sécu, fichiers chiffrés) contrôlées par l'agence, profil et consentement ; **Signalements** côté agence ; pas encore essayé par de vraies personnes |
 | Branchement Tempo | À cadrer |
 | CVLink | Mis de côté |
 
 ## Questions ouvertes
 
+- Où stocker les fichiers des pièces quand le volume montera (aujourd'hui chiffrés en base, 3 Mo, 20 par personne) ?
+- Un candidat doit-il voir autre chose que son profil (offres, suivi de candidature) ?
+- Parmi les idées inspirées de Skello (pointage et relevé d'heures validé par le client, compteurs d'heures et alertes légales, congés avec validation, échange de créneaux, export paie), lesquelles en premier ?
 - Le doublon d'envoi doit-il être détecté par entreprise (comportement actuel) ou par entreprise et périmètre (ce que la base impose) ?
 - Faut-il calculer la distance réelle entre villes pour la localisation et le rayon (aujourd'hui : comparaison de noms) ?
 - Une compétence obligatoire manquante doit-elle exclure le candidat (score global à 0) ou seulement baisser le critère ?
@@ -31,6 +35,24 @@ Journal de ce qui est fait, décidé et reste à faire. **Règle de tenue :** à
 - Durée de conservation des envois après suppression d'un candidat.
 
 ---
+
+## 2026-10-21 — Espace personnel des intérimaires et des candidats
+
+**Fait**
+- **Comptes du personnel** : l'agence invite une personne depuis sa fiche (carte « Espace personnel »). Un lien de 7 jours lui permet de créer son mot de passe (par mail si elle a consenti et qu'un fournisseur est configuré, sinon l'agence copie le lien). L'agence peut couper et rétablir l'accès sans rien supprimer.
+- **Isolement strict** : un compte du personnel ne voit que sa propre fiche (l'identité vient du compte, jamais de l'adresse) et l'API de l'agence lui est fermée (403) ; à l'inverse l'agence n'entre pas dans `/mon-espace` (redirection par rôle).
+- **Pour l'intérimaire** : planning de la semaine (missions proposées ou validées), « Je suis là » / « Je ne peux pas » avec motif, déclaration d'absence (journées entières ou heures, motif, avertissement si une mission validée est touchée) et retrait de ses propres absences, dépôt de pièces (PDF, JPEG, PNG, 3 Mo) avec état en toutes lettres et raison d'un refus, saisie du RIB et du numéro de sécu (jamais réaffichés en clair), profil, consentement et mot de passe. Un **candidat** n'a que son profil.
+- **Pour l'agence** : l'avis de la personne apparaît dans « À valider » et sur la mission ; les pièces déposées se contrôlent dans le Dossier (ouvrir, valider, refuser avec raison) ; nouvel écran **Signalements** (pièces à vérifier, empêchements sur mission validée, absences touchant une mission validée) avec compteur dans le menu, la cloche et le tableau de bord. Rien n'est annulé ou validé automatiquement.
+- Migrations 0013 (comptes du personnel) et 0014 (espace personnel), déjà appliquées à Supabase ; documentation des données, endpoints et architecture mise à jour.
+- Tests : API 243, interface 296.
+
+**Décisions**
+- Fichiers chiffrés **en base** (pas de service de stockage en plus pour l'instant) ; limites 3 Mo et 20 pièces par personne.
+- Un avis de la personne est un **avis** : l'agence décide.
+
+**Questions ouvertes** : stockage des fichiers quand le volume montera ; espace du candidat limité au profil ; idées inspirées de Skello à prioriser (voir « Questions ouvertes » en tête).
+
+**Commits** : 60787d8 (API) et le commit de l'interface qui suit.
 
 ## 2026-10-21 — Menu de gauche : il suit la lecture et se range
 

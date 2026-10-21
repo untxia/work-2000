@@ -87,6 +87,7 @@ tr.selection { background: var(--w2k-primary-tint); }
 .verifs li { display: flex; gap: var(--w2k-space-2); padding: var(--w2k-space-1) 0; }
 .verifs .ok { color: var(--w2k-success); }
 .verifs .ko { color: var(--w2k-danger); font-weight: 600; }
+.verifs .warn { color: var(--w2k-warning); font-weight: 600; }
 .journal { background: var(--w2k-bg); border: 1px solid var(--w2k-border); border-radius: var(--w2k-radius-sm); padding: var(--w2k-space-3); white-space: pre-wrap; font-family: var(--w2k-font-mono); font-size: var(--w2k-text-sm); margin: 0; }
 
 /* Dialogue (élément <dialog> natif : piège le focus et se ferme avec Échap) */

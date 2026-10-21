@@ -13,7 +13,8 @@ const affectation = (surcharge: Partial<Affectation> = {}): Affectation => ({
   id_affectation: 5, id_mission: 1, id_interimaire: 9, interimaire_nom: 'Marc Lacaze', mission_metier: 'Boucher',
   mission_debut: mission.date_debut, mission_fin: mission.date_fin, entreprise_nom: 'Boucherie Lafont',
   debut: mission.date_debut, fin: mission.date_fin, statut: 'valide', origine: 'manuel', valide_le: '2026-10-12T10:00:00',
-  motif: null, motif_absence: null, pause_minutes: 0, note: null, alertes: [], ...surcharge,
+  motif: null, motif_absence: null, pause_minutes: 0, note: null, alertes: [],
+  reponse_interimaire: 'en_attente', reponse_motif: null, ...surcharge,
 })
 
 const json = (corps: unknown, statut = 200) =>

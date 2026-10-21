@@ -1,11 +1,17 @@
 import { requete } from './client'
 
+/** Rôles de l'agence : ils utilisent tout Vyra selon leurs droits. */
 export type Role = 'admin' | 'recruteur' | 'lecteur'
+/** Rôles du personnel : ils n'ont accès qu'à leur espace personnel. */
+export type RolePersonnel = 'interimaire' | 'candidat'
+export type RoleCompte = Role | RolePersonnel
+
+export const estPersonnel = (role: RoleCompte): role is RolePersonnel => role === 'interimaire' || role === 'candidat'
 
 export interface Profil {
   email: string
   nom: string
-  role: Role
+  role: RoleCompte
   /** `jeton` (compte), `cle_service` ou `acces_ouvert` (développement sans compte). */
   via: 'jeton' | 'cle_service' | 'acces_ouvert'
 }
@@ -14,7 +20,7 @@ export interface Connexion {
   jeton: string
   nom: string
   email: string
-  role: Role
+  role: RoleCompte
 }
 
 export interface Utilisateur {

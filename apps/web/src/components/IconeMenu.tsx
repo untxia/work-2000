@@ -86,6 +86,18 @@ const DESSINS: Record<string, { de: string; a: string; dessin: Dessin }> = {
       </>
     ),
   },
+  // Signalements : un panneau d'alerte rose
+  '/signalements': {
+    de: '#ff9bc0',
+    a: '#be185d',
+    dessin: (fond) => (
+      <>
+        <path d="M16 3.5 29.5 27.5h-27z" fill={fond} strokeLinejoin="round" />
+        <path d="M16 12v7" fill="none" stroke={BLANC} strokeWidth="2.8" strokeLinecap="round" />
+        <circle cx="16" cy="23" r="1.7" fill={BLANC} />
+      </>
+    ),
+  },
   // Missions : une mallette
   '/missions': {
     de: '#ffb27a',

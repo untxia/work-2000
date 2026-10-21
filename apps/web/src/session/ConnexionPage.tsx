@@ -1,6 +1,6 @@
 import { useState, type FormEvent } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
-import { seConnecter } from '../api/auth'
+import { estPersonnel, seConnecter } from '../api/auth'
 import { enregistrerJeton } from '../api/client'
 import { ChampMotDePasse } from '../components/ChampMotDePasse'
 import { ErrorBanner } from '../components/ErrorBanner'
@@ -26,7 +26,7 @@ export function ConnexionPage() {
     try {
       const connexion = await seConnecter(email, motDePasse)
       enregistrerJeton(connexion.jeton)
-      navigate('/', { replace: true })
+      navigate(estPersonnel(connexion.role) ? '/mon-espace' : '/', { replace: true })
     } catch (e) {
       setErreur(e as Error)
       setEnCours(false)

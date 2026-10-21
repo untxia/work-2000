@@ -16,7 +16,7 @@ interface Rubrique {
   total: number
 }
 
-function rubriques({ propositions, messages, echeances, relances }: ATraiter): Rubrique[] {
+function rubriques({ propositions, messages, echeances, relances, signalements, nombreDeSignalements }: ATraiter): Rubrique[] {
   return [
     {
       cle: 'propositions',
@@ -38,6 +38,17 @@ function rubriques({ propositions, messages, echeances, relances }: ATraiter): R
       vers: '/echeances',
       lignes: echeances.map((o) => o.libelle),
       total: echeances.length,
+    },
+    {
+      cle: 'signalements',
+      titre: 'Signalements des intérimaires',
+      vers: '/signalements',
+      lignes: [
+        ...signalements.pieces_a_verifier.map((p) => `${p.interimaire_nom} a déposé une pièce`),
+        ...signalements.empechements.map((e) => `${e.interimaire_nom} ne peut pas venir : ${e.metier} chez ${e.entreprise}`),
+        ...signalements.absences_a_traiter.map((x) => `${x.interimaire_nom} est absent·e sur une mission validée`),
+      ],
+      total: nombreDeSignalements,
     },
     {
       cle: 'relances',

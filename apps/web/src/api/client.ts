@@ -91,6 +91,33 @@ export async function requete<T>(chemin: string, { method = 'GET', body, params 
   return corps as T
 }
 
+/**
+ * Télécharge un fichier protégé : la requête porte le jeton de connexion (un simple lien ne le pourrait pas), puis le
+ * navigateur propose d'enregistrer le fichier. Le fichier n'est jamais affiché dans la page.
+ */
+export async function telecharger(chemin: string, nomParDefaut: string): Promise<void> {
+  const entetes: Record<string, string> = {}
+  const jeton = lireJeton()
+  if (jeton) entetes.Authorization = `Bearer ${jeton}`
+  let reponse: Response
+  try {
+    reponse = await fetch(construireUrl(chemin), { headers: entetes })
+  } catch {
+    throw new ApiError(0, "L'API est injoignable. Vérifiez qu'elle est démarrée.")
+  }
+  if (!reponse.ok) {
+    const corps: unknown = await reponse.json().catch(() => null)
+    throw new ApiError(reponse.status, messageErreur(corps, reponse.status))
+  }
+  const nomRecu = /filename="([^"]+)"/.exec(reponse.headers.get('Content-Disposition') ?? '')?.[1]
+  const adresse = URL.createObjectURL(await reponse.blob())
+  const lien = document.createElement('a')
+  lien.href = adresse
+  lien.download = nomRecu ?? nomParDefaut
+  lien.click()
+  URL.revokeObjectURL(adresse)
+}
+
 /** Paramètres communs des listes : recherche texte et page demandée (`limit` par défaut : 100, le maximum de l'API). */
 export interface ParametresListe {
   recherche?: string

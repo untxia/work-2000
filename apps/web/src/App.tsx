@@ -1,5 +1,6 @@
 import { Navigate, Route, Routes } from 'react-router-dom'
 import { Layout } from './components/Layout'
+import { LayoutPersonnel } from './components/LayoutPersonnel'
 import { CandidatDetailPage } from './features/candidats/CandidatDetailPage'
 import { CandidatsPage } from './features/candidats/CandidatsPage'
 import { ConformitePage } from './features/conformite/ConformitePage'
@@ -7,6 +8,11 @@ import { ExperiencePage } from './features/experience/ExperiencePage'
 import { EntrepriseDetailPage } from './features/entreprises/EntrepriseDetailPage'
 import { EntreprisesPage } from './features/entreprises/EntreprisesPage'
 import { EnvoisPage } from './features/envois/EnvoisPage'
+import { AccueilEspace } from './features/espace/AccueilEspace'
+import { MesAbsencesPage } from './features/espace/MesAbsencesPage'
+import { MesPiecesPage } from './features/espace/MesPiecesPage'
+import { MonPlanningPage } from './features/espace/MonPlanningPage'
+import { MonProfilPage } from './features/espace/MonProfilPage'
 import { InterimaireDetailPage } from './features/interimaires/InterimaireDetailPage'
 import { InterimairesPage } from './features/interimaires/InterimairesPage'
 import { MessagesPage } from './features/messages/MessagesPage'
@@ -18,6 +24,7 @@ import { ParametresPage } from './features/parametres/ParametresPage'
 import { PerimetreDetailPage } from './features/perimetres/PerimetreDetailPage'
 import { PerimetresPage } from './features/perimetres/PerimetresPage'
 import { PlanningPage } from './features/planning/PlanningPage'
+import { SignalementsPage } from './features/signalements/SignalementsPage'
 import { TableauDeBordPage } from './features/tableau/TableauDeBordPage'
 import { UtilisateursPage } from './features/utilisateurs/UtilisateursPage'
 import { ConnexionPage } from './session/ConnexionPage'
@@ -36,6 +43,21 @@ export function App() {
       <Route path="/mot-de-passe-oublie" element={<MotDePasseOubliePage />} />
       <Route path="/reinitialiser" element={<ReinitialisationPage />} />
       <Route
+        path="/mon-espace"
+        element={
+          <Session espace>
+            <LayoutPersonnel />
+          </Session>
+        }
+      >
+        <Route index element={<AccueilEspace />} />
+        <Route path="planning" element={<MonPlanningPage />} />
+        <Route path="absences" element={<MesAbsencesPage />} />
+        <Route path="pieces" element={<MesPiecesPage />} />
+        <Route path="profil" element={<MonProfilPage />} />
+        <Route path="*" element={<p>Page introuvable.</p>} />
+      </Route>
+      <Route
         element={
           <Session>
             <Layout />
@@ -46,6 +68,7 @@ export function App() {
         <Route path="/a-valider" element={<AValiderPage />} />
         <Route path="/messages" element={<MessagesPage />} />
         <Route path="/echeances" element={<ObligationsPage />} />
+        <Route path="/signalements" element={<SignalementsPage />} />
         <Route path="/planning" element={<PlanningPage />} />
         <Route path="/tableau-de-bord" element={<TableauDeBordPage />} />
         <Route path="/missions" element={<MissionsPage />} />
