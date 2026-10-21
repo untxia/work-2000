@@ -32,6 +32,20 @@ Journal de ce qui est fait, décidé et reste à faire. **Règle de tenue :** à
 
 ---
 
+## 2026-10-21 — Cartes ou liste, au choix, sur les écrans de liste
+
+**Fait**
+- Sur **Missions, Intérimaires, Candidats et Entreprises**, une bascule **« Cartes / Liste »** à côté du bouton de création. « Cartes » est l'affichage actuel ; « Liste » est un tableau serré, une ligne par élément (défilement horizontal sur téléphone). Le choix est retenu **écran par écran** dans le navigateur.
+- Composants partagés : `usePresentation`, `ChoixPresentation`, `Tableau`. Les échéances utilisent la même classe de liste serrée.
+
+**Décisions**
+- Par défaut : cartes (rien ne change tant qu'on ne choisit pas).
+- Choix personnel, non partagé entre utilisateurs (voir « Pièges connus »).
+
+**Questions ouvertes**
+- Faut-il un choix par défaut commun dans les Paramètres (« Mes listes : cartes ou liste ») ?
+- Le même choix pour Envois, Messages, Périmètres et Utilisateurs ?
+
 ## 2026-10-21 — Échéances en liste, validation en lot
 
 **Fait**

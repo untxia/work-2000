@@ -6,16 +6,19 @@ import type { InterimaireSaisie } from '../../api/types'
 import { Avatar } from '../../components/Avatar'
 import { attributsCarte } from '../apercu/carte'
 import { ChampRecherche } from '../../components/ChampRecherche'
+import { ChoixPresentation } from '../../components/ChoixPresentation'
 import { VuesEnregistrees } from '../../components/VuesEnregistrees'
 import { ChargerPlus } from '../../components/ChargerPlus'
 import { BarreSelection } from '../../components/BarreSelection'
 import { ErrorBanner } from '../../components/ErrorBanner'
+import { Tableau } from '../../components/Tableau'
 import { EtatVide } from '../../components/EtatVide'
 import { Squelette } from '../../components/Squelette'
 import { useSelection } from '../../hooks/useSelection'
 import { enCsv, telecharger } from '../../lib/csv'
 import { NouveauMessageDialog } from '../messages/NouveauMessageDialog'
 import { useListePaginee } from '../../hooks/useListePaginee'
+import { usePresentation } from '../../hooks/usePresentation'
 import { formatDate } from '../../lib/format'
 import { LIBELLES_CANAL } from '../../lib/libelles'
 import { InterimaireForm } from './InterimaireForm'
@@ -30,6 +33,7 @@ export function InterimairesPage() {
     [recherche],
   )
   const navigate = useNavigate()
+  const [presentation, setPresentation] = usePresentation('interimaires')
   const [creation, setCreation] = useState(false)
   const selection = useSelection()
   const [message, setMessage] = useState(false)
@@ -38,9 +42,12 @@ export function InterimairesPage() {
     <>
       <div className="entete">
         <h1>Intérimaires</h1>
-        <button type="button" className="btn" onClick={() => setCreation(true)}>
-          + Créer un intérimaire
-        </button>
+        <div className="actions">
+          <ChoixPresentation valeur={presentation} onChange={setPresentation} />
+          <button type="button" className="btn" onClick={() => setCreation(true)}>
+            + Créer un intérimaire
+          </button>
+        </div>
       </div>
 
       <div className="filtres">
@@ -65,7 +72,7 @@ export function InterimairesPage() {
       )}
 
       {interimaires && interimaires.length > 0 && (
-        <table>
+        <Tableau presentation={presentation}>
           <thead>
             <tr>
               <th className="col-selection">
@@ -117,7 +124,7 @@ export function InterimairesPage() {
               </tr>
             ))}
           </tbody>
-        </table>
+        </Tableau>
       )}
       {interimaires && interimaires.length > 0 && (
         <ChargerPlus affiche={interimaires.length} aPlus={aPlus} enCours={chargementSuite} onChargerPlus={chargerPlus} />

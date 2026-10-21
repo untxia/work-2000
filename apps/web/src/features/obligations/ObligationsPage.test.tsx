@@ -112,7 +112,7 @@ describe('ObligationsPage — dernière minute', () => {
       vi.mocked(fetch).mockReturnValue(json(trois))
       afficher()
       await screen.findByText('Ana Test')
-      expect(document.querySelector('table.defilante.liste-echeances')).toBeTruthy()
+      expect(document.querySelector('table.defilante.liste-dense')).toBeTruthy()
       expect(screen.getAllByRole('checkbox', { name: /Sélectionner/ })).toHaveLength(2)
     })
 

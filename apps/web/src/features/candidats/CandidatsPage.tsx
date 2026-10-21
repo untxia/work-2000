@@ -6,16 +6,19 @@ import type { CandidatSaisie } from '../../api/types'
 import { Avatar } from '../../components/Avatar'
 import { attributsCarte } from '../apercu/carte'
 import { ChampRecherche } from '../../components/ChampRecherche'
+import { ChoixPresentation } from '../../components/ChoixPresentation'
 import { VuesEnregistrees } from '../../components/VuesEnregistrees'
 import { ChargerPlus } from '../../components/ChargerPlus'
 import { BarreSelection } from '../../components/BarreSelection'
 import { ErrorBanner } from '../../components/ErrorBanner'
+import { Tableau } from '../../components/Tableau'
 import { EtatVide } from '../../components/EtatVide'
 import { Squelette } from '../../components/Squelette'
 import { useSelection } from '../../hooks/useSelection'
 import { enCsv, telecharger } from '../../lib/csv'
 import { NouveauMessageDialog } from '../messages/NouveauMessageDialog'
 import { useListePaginee } from '../../hooks/useListePaginee'
+import { usePresentation } from '../../hooks/usePresentation'
 import { LIBELLES_CANAL } from '../../lib/libelles'
 import { CandidatForm } from './CandidatForm'
 
@@ -29,6 +32,7 @@ export function CandidatsPage() {
     [recherche],
   )
   const navigate = useNavigate()
+  const [presentation, setPresentation] = usePresentation('candidats')
   const [creation, setCreation] = useState(false)
   const selection = useSelection()
   const [message, setMessage] = useState(false)
@@ -37,9 +41,12 @@ export function CandidatsPage() {
     <>
       <div className="entete">
         <h1>Candidats</h1>
-        <button type="button" className="btn" onClick={() => setCreation(true)}>
-          + Créer un candidat
-        </button>
+        <div className="actions">
+          <ChoixPresentation valeur={presentation} onChange={setPresentation} />
+          <button type="button" className="btn" onClick={() => setCreation(true)}>
+            + Créer un candidat
+          </button>
+        </div>
       </div>
 
       <div className="filtres">
@@ -64,7 +71,7 @@ export function CandidatsPage() {
       )}
 
       {candidats && candidats.length > 0 && (
-        <table>
+        <Tableau presentation={presentation}>
           <thead>
             <tr>
               <th className="col-selection">
@@ -116,7 +123,7 @@ export function CandidatsPage() {
               </tr>
             ))}
           </tbody>
-        </table>
+        </Tableau>
       )}
       {candidats && candidats.length > 0 && (
         <ChargerPlus affiche={candidats.length} aPlus={aPlus} enCours={chargementSuite} onChargerPlus={chargerPlus} />

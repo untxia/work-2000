@@ -4,9 +4,12 @@ import { Lien } from '../../components/Lien'
 import { creerMission, listerMissions } from '../../api/missions'
 import type { StatutMission } from '../../api/types'
 import { ChampRecherche } from '../../components/ChampRecherche'
+import { ChoixPresentation } from '../../components/ChoixPresentation'
 import { ChargerPlus } from '../../components/ChargerPlus'
 import { ErrorBanner } from '../../components/ErrorBanner'
+import { Tableau } from '../../components/Tableau'
 import { useListePaginee } from '../../hooks/useListePaginee'
+import { usePresentation } from '../../hooks/usePresentation'
 import { formatPeriode } from '../../lib/format'
 import { LIBELLES_STATUT_MISSION, STATUTS_MISSION } from '../../lib/libelles'
 import { MissionForm } from './MissionForm'
@@ -20,15 +23,19 @@ export function MissionsPage() {
     [filtre, recherche],
   )
   const navigate = useNavigate()
+  const [presentation, setPresentation] = usePresentation('missions')
   const [creation, setCreation] = useState(false)
 
   return (
     <>
       <div className="entete">
         <h1>Missions</h1>
-        <button type="button" className="btn" onClick={() => setCreation(true)}>
-          + Créer une mission
-        </button>
+        <div className="actions">
+          <ChoixPresentation valeur={presentation} onChange={setPresentation} />
+          <button type="button" className="btn" onClick={() => setCreation(true)}>
+            + Créer une mission
+          </button>
+        </div>
       </div>
 
       <div className="filtres">
@@ -55,7 +62,7 @@ export function MissionsPage() {
       {missions?.length === 0 && <div className="card vide">Aucune mission pour ce filtre.</div>}
 
       {missions && missions.length > 0 && (
-        <table>
+        <Tableau presentation={presentation}>
           <thead>
             <tr>
               <th>Mission</th>
@@ -78,7 +85,7 @@ export function MissionsPage() {
               </tr>
             ))}
           </tbody>
-        </table>
+        </Tableau>
       )}
       {missions && missions.length > 0 && (
         <ChargerPlus affiche={missions.length} aPlus={aPlus} enCours={chargementSuite} onChargerPlus={chargerPlus} />

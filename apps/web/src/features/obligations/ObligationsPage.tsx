@@ -191,7 +191,8 @@ export function ObligationsPage() {
       )}
 
       {data && data.length > 0 && (
-        <table className="defilante liste-echeances">
+        <div className="zone-liste">
+        <table className="defilante liste-dense">
           <thead>
             <tr>
               <th className="col-selection">
@@ -264,6 +265,7 @@ export function ObligationsPage() {
             })}
           </tbody>
         </table>
+        </div>
       )}
 
       {confirmation && (

@@ -4,11 +4,14 @@ import type { Entreprise } from '../../api/types'
 import { couleurTheme } from '../../lib/couleurs'
 import { attributsCarte } from '../apercu/carte'
 import { ChampRecherche } from '../../components/ChampRecherche'
+import { ChoixPresentation } from '../../components/ChoixPresentation'
 import { VuesEnregistrees } from '../../components/VuesEnregistrees'
 import { ChargerPlus } from '../../components/ChargerPlus'
 import { ErrorBanner } from '../../components/ErrorBanner'
+import { Tableau } from '../../components/Tableau'
 import { Squelette } from '../../components/Squelette'
 import { useListePaginee } from '../../hooks/useListePaginee'
+import { usePresentation } from '../../hooks/usePresentation'
 import { LIBELLES_CANAL } from '../../lib/libelles'
 import { EntrepriseForm } from './EntrepriseForm'
 import { RefusDialog } from './RefusDialog'
@@ -23,6 +26,7 @@ export function EntreprisesPage() {
     [recherche],
   )
   const [creation, setCreation] = useState(false)
+  const [presentation, setPresentation] = usePresentation('entreprises')
   const [edition, setEdition] = useState<Entreprise>()
   const [refus, setRefus] = useState<Entreprise>()
   const [erreurAction, setErreurAction] = useState<Error>()
@@ -41,9 +45,12 @@ export function EntreprisesPage() {
     <>
       <div className="entete">
         <h1>Entreprises utilisatrices</h1>
-        <button type="button" className="btn" onClick={() => setCreation(true)}>
-          + Créer une entreprise
-        </button>
+        <div className="actions">
+          <ChoixPresentation valeur={presentation} onChange={setPresentation} />
+          <button type="button" className="btn" onClick={() => setCreation(true)}>
+            + Créer une entreprise
+          </button>
+        </div>
       </div>
 
       <div className="filtres">
@@ -68,7 +75,7 @@ export function EntreprisesPage() {
       )}
 
       {entreprises && entreprises.length > 0 && (
-        <table>
+        <Tableau presentation={presentation}>
           <thead>
             <tr>
               <th>Nom</th>
@@ -119,7 +126,7 @@ export function EntreprisesPage() {
               </tr>
             ))}
           </tbody>
-        </table>
+        </Tableau>
       )}
       {entreprises && entreprises.length > 0 && (
         <ChargerPlus affiche={entreprises.length} aPlus={aPlus} enCours={chargementSuite} onChargerPlus={chargerPlus} />
