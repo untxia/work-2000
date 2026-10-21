@@ -21,16 +21,20 @@ import { PlanningPage } from './features/planning/PlanningPage'
 import { TableauDeBordPage } from './features/tableau/TableauDeBordPage'
 import { UtilisateursPage } from './features/utilisateurs/UtilisateursPage'
 import { ConnexionPage } from './session/ConnexionPage'
+import { MotDePasseOubliePage } from './session/MotDePasseOubliePage'
+import { ReinitialisationPage } from './session/ReinitialisationPage'
 import { Session } from './session/Session'
 
 /**
  * Routes de l'application. Ajouter un écran = ajouter une route ici et une entrée dans Layout.
- * Tout est sous <Session> (connexion exigée) sauf la page de connexion.
+ * Tout est sous <Session> (connexion exigée) sauf la connexion et le mot de passe oublié.
  */
 export function App() {
   return (
     <Routes>
       <Route path="/connexion" element={<ConnexionPage />} />
+      <Route path="/mot-de-passe-oublie" element={<MotDePasseOubliePage />} />
+      <Route path="/reinitialiser" element={<ReinitialisationPage />} />
       <Route
         element={
           <Session>

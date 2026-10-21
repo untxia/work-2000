@@ -11,6 +11,8 @@ class Settings:
     # Hébergement sans processus durable (Vercel) : pas de pool de connexions côté API, le pooler de la base s'en charge
     database_sans_pool: bool = os.environ.get("DATABASE_SANS_POOL", "false").lower() in ("1", "true", "oui")
     api_key: str | None = os.environ.get("WORK2000_API_KEY") or None
+    # Adresse publique de l'interface (https://...), pour les liens envoyés par mail (mot de passe oublié)
+    url_publique: str | None = os.environ.get("APP_URL_PUBLIQUE") or None
     cors_origins: tuple[str, ...] = tuple(
         o.strip() for o in os.environ.get("CORS_ORIGINS", "").split(",") if o.strip()
     )

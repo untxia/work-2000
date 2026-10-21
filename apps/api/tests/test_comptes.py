@@ -163,3 +163,116 @@ def test_le_journal_rgpd_d_un_envoi_nomme_l_acteur(client, monde):
     assert "par marie@exemple.fr" in envoi["log_rgpd"]
     suivi = client.patch(f"/envois-profil/{envoi['id_envoi']}", json={"statut": "lu"}, headers=h).json()
     assert "statut -> lu (par marie@exemple.fr)" in suivi["log_rgpd"]
+
+
+# --- Mot de passe oublié -----------------------------------------------------------------------------------
+
+@pytest.fixture()
+def mails_en_simulation(caplog):
+    """Messagerie en simulation : le mail (avec son lien) est lu dans les journaux au lieu de partir."""
+    from app.config import settings
+
+    avant = (settings.messagerie_fournisseur, settings.url_publique)
+    object.__setattr__(settings, "messagerie_fournisseur", "journal")
+    object.__setattr__(settings, "url_publique", "https://vyra.exemple.fr")
+    caplog.set_level("INFO", logger="app.services.fournisseurs")
+    yield caplog
+    object.__setattr__(settings, "messagerie_fournisseur", avant[0])
+    object.__setattr__(settings, "url_publique", avant[1])
+
+
+def _lien_recu(caplog) -> str | None:
+    import re
+
+    for ligne in reversed(caplog.messages):
+        trouve = re.search(r"https://vyra\.exemple\.fr/reinitialiser\?jeton=([\w.-]+)", ligne)
+        if trouve:
+            return trouve.group(1)
+    return None
+
+
+def _reinitialiser(client, jeton, mot_de_passe):
+    return client.post("/auth/reinitialiser", json={"jeton": jeton, "mot_de_passe": mot_de_passe})
+
+
+def _demander(client, email="marie@exemple.fr"):
+    return client.post("/auth/mot-de-passe-oublie", json={"email": email})
+
+
+def test_la_demande_repond_pareil_que_le_compte_existe_ou_non(client, mails_en_simulation):
+    _creer(client)
+    connu, inconnu = _demander(client), _demander(client, "personne@exemple.fr")
+    assert connu.status_code == inconnu.status_code == 202
+    assert connu.json() == inconnu.json()
+    assert _lien_recu(mails_en_simulation) is not None  # un seul mail est parti, pour le compte connu
+    assert sum("reinitialiser?jeton=" in m for m in mails_en_simulation.messages) == 1
+
+
+def test_le_lien_permet_de_choisir_un_nouveau_mot_de_passe_une_seule_fois(client, mails_en_simulation):
+    _creer(client)
+    _demander(client)
+    jeton = _lien_recu(mails_en_simulation)
+
+    r = _reinitialiser(client, jeton, "un-nouveau-mot-de-passe")
+    assert r.status_code == 204
+    assert _connecter(client, mot_de_passe="un-nouveau-mot-de-passe").status_code == 200
+    assert _connecter(client).status_code == 401  # l'ancien ne marche plus
+
+    # le lien est déjà utilisé
+    r = _reinitialiser(client, jeton, "encore-un-autre-mot-de-passe")
+    assert r.status_code == 400
+
+
+def test_un_mot_de_passe_trop_faible_laisse_le_lien_utilisable(client, mails_en_simulation):
+    _creer(client)
+    _demander(client)
+    jeton = _lien_recu(mails_en_simulation)
+    assert _reinitialiser(client, jeton, "court").status_code == 422
+    assert _reinitialiser(client, jeton, "assez-long-maintenant").status_code == 204
+
+
+def test_un_jeton_de_connexion_ne_sert_pas_de_lien(client, mails_en_simulation):
+    _creer(client)
+    jeton_connexion = _connecter(client).json()["jeton"]
+    r = _reinitialiser(client, jeton_connexion, "un-nouveau-mot-de-passe")
+    assert r.status_code == 400
+    assert _reinitialiser(client, "n-importe-quoi", "un-nouveau-mot-de-passe").status_code == 400
+
+
+def test_un_lien_expire_ou_d_un_compte_desactive_est_refuse(client, mails_en_simulation):
+    _creer(client)
+    with client.Session() as db:
+        utilisateur = db.query(comptes.m.Utilisateur).one()
+        jeton_expire = comptes.jwt.encode(
+            {"sub": str(utilisateur.id_utilisateur), "exp": 1, "e": comptes._empreinte(utilisateur)},
+            comptes._cle_liens(),
+            algorithm="HS256",
+        )
+        jeton_valide = comptes.creer_lien_reinitialisation(utilisateur)
+        utilisateur.actif = False
+        db.commit()
+    assert _reinitialiser(client, jeton_expire, "un-nouveau-mot-de-passe").status_code == 400
+    assert _reinitialiser(client, jeton_valide, "un-nouveau-mot-de-passe").status_code == 400
+
+
+def test_pas_plus_de_trois_demandes_par_heure_et_par_mail(client, mails_en_simulation):
+    _creer(client)
+    for _ in range(5):
+        assert _demander(client).status_code == 202
+    assert sum("reinitialiser?jeton=" in m for m in mails_en_simulation.messages) == 3
+
+
+def test_la_reinitialisation_libere_un_compte_bloque(client, mails_en_simulation):
+    _creer(client)
+    for _ in range(5):
+        _connecter(client, mot_de_passe="faux")
+    assert _connecter(client).status_code == 429
+    _demander(client)
+    jeton = _lien_recu(mails_en_simulation)
+    assert _reinitialiser(client, jeton, "un-nouveau-mot-de-passe").status_code == 204
+    assert _connecter(client, mot_de_passe="un-nouveau-mot-de-passe").status_code == 200
+
+
+def test_sans_fournisseur_de_mail_la_reponse_ne_change_pas(client):
+    _creer(client)
+    assert _demander(client).status_code == 202  # aucun fournisseur configuré : rien ne part, rien ne se voit

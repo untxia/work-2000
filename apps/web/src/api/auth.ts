@@ -43,3 +43,11 @@ export const modifierUtilisateur = (
   id: number,
   modification: { nom?: string; role?: Role; actif?: boolean; mot_de_passe?: string },
 ) => requete<Utilisateur>(`/utilisateurs/${id}`, { method: 'PATCH', body: modification })
+
+/** Demande un lien de réinitialisation par mail. La réponse est la même que le compte existe ou non. */
+export const demanderReinitialisation = (email: string) =>
+  requete<{ message: string }>('/auth/mot-de-passe-oublie', { method: 'POST', body: { email } })
+
+/** Choisit un nouveau mot de passe grâce au jeton du lien reçu par mail. */
+export const reinitialiserMotDePasse = (jeton: string, motDePasse: string) =>
+  requete<void>('/auth/reinitialiser', { method: 'POST', body: { jeton, mot_de_passe: motDePasse } })

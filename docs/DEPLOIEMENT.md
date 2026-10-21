@@ -22,7 +22,7 @@ Copier `.env.example` en `.env`. Obligatoires en production :
 | `WORK2000_JWT_SECRET` | signe les jetons de connexion | le changer déconnecte tout le monde |
 | `WORK2000_ENCRYPTION_KEY` | chiffre RIB et numéro de sécurité sociale | **à sauvegarder à part de la base** : la perdre ou la changer rend ces données illisibles |
 
-Facultatifs : `WORK2000_API_KEY` (clé de service pour le serveur MCP), `MESSAGERIE_FOURNISSEUR`, `SMTP_*` (mails) et `BREVO_*` (mails, SMS, WhatsApp : voir « Messagerie avec Brevo » dans ARCHITECTURE.md), `RGPD_RETENTION_JOURS`, `RGPD_PREAVIS_JOURS`, `SEUIL_ENVOI`, `AGENT_PROPOSITION_AUTO`. Générer un secret : `python -c "import secrets; print(secrets.token_urlsafe(32))"`.
+Facultatifs : `WORK2000_API_KEY` (clé de service pour le serveur MCP), `APP_URL_PUBLIQUE` (adresse de l'interface, pour le lien « mot de passe oublié »), `MESSAGERIE_FOURNISSEUR`, `SMTP_*` (mails) et `BREVO_*` (mails, SMS, WhatsApp : voir « Messagerie avec Brevo » dans ARCHITECTURE.md), `RGPD_RETENTION_JOURS`, `RGPD_PREAVIS_JOURS`, `SEUIL_ENVOI`, `AGENT_PROPOSITION_AUTO`. Générer un secret : `python -c "import secrets; print(secrets.token_urlsafe(32))"`.
 
 ## Première mise en service
 

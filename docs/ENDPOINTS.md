@@ -7,7 +7,7 @@ Documente les routes **telles qu'implémentées** dans [apps/api/app/routers/](.
 | Sujet | Règle |
 |---|---|
 | Format | JSON, UTF-8 |
-| Authentification | `Authorization: Bearer <jeton>` (voir « Comptes ») ou clé de service ; toutes les routes sauf `/health` et `/auth/connexion` |
+| Authentification | `Authorization: Bearer <jeton>` (voir « Comptes ») ou clé de service ; toutes les routes sauf `/health`, `/auth/connexion` et le mot de passe oublié |
 | Pagination | `skip` (≥ 0, défaut 0) et `limit` (voir tableaux) |
 | Recherche texte | `recherche` (100 caractères au plus) sur les listes candidats, intérimaires, entreprises et missions : chaque mot doit se retrouver, sans tenir compte de la casse, dans au moins un des champs cités ; les jokers `%` et `_` sont cherchés tels quels. Sur SQLite, la casse n'est ignorée que sans accent |
 | Erreurs | `{"detail": "message en français"}` |
@@ -32,6 +32,8 @@ Trois façons d'accéder à l'API : un **jeton de connexion** (`POST /auth/conne
 | Méthode | Route | Description | Accès | Succès | Erreurs |
 |---|---|---|---|---|---|
 | POST | `/auth/connexion` | `{"email", "mot_de_passe"}` → `{"jeton", "nom", "email", "role"}` | public | 200 | 401, 429 (trop d'échecs) |
+| POST | `/auth/mot-de-passe-oublie` | `{"email"}` : envoie par mail un lien de réinitialisation (valable 1 h, un seul usage) ; **même réponse que le compte existe ou non** ; 3 demandes par heure et par mail au plus | public | 202 | — |
+| POST | `/auth/reinitialiser` | `{"jeton", "mot_de_passe"}` : choisit un nouveau mot de passe avec le jeton du lien ; libère un compte bloqué par des échecs | public | 204 | 400 (lien invalide ou expiré), 422 (mot de passe trop faible, le lien reste utilisable) |
 | GET | `/auth/moi` | Compte courant : `email`, `nom`, `role`, `via` (`jeton`, `cle_service`, `acces_ouvert`) | connecté | 200 | 401 |
 | POST | `/auth/mot-de-passe` | `{"ancien", "nouveau"}` : change son propre mot de passe | compte | 204 | 400, 403, 422 |
 | GET | `/utilisateurs/` | Liste des comptes (sans mot de passe) | admin | 200 | 401, 403 |

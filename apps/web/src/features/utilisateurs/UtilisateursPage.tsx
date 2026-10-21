@@ -6,6 +6,7 @@ import {
   type Role,
   type Utilisateur,
 } from '../../api/auth'
+import { ChampMotDePasse } from '../../components/ChampMotDePasse'
 import { ErrorBanner } from '../../components/ErrorBanner'
 import { Modal } from '../../components/Modal'
 import { useAsync } from '../../hooks/useAsync'
@@ -45,17 +46,13 @@ function NouveauCompte({ onFermer, onCree }: { onFermer: () => void; onCree: () 
           <input id="compte-email" type="text" required value={email} onChange={(e) => setEmail(e.target.value)} />
         </div>
         <div className="grille2">
-          <div className="champ">
-            <label htmlFor="compte-mdp">Mot de passe * (10 caractères minimum)</label>
-            <input
-              id="compte-mdp"
-              type="password"
-              autoComplete="new-password"
-              required
-              value={motDePasse}
-              onChange={(e) => setMotDePasse(e.target.value)}
-            />
-          </div>
+          <ChampMotDePasse
+            id="compte-mdp"
+            libelle="Mot de passe * (10 caractères minimum)"
+            autoComplete="new-password"
+            value={motDePasse}
+            onChange={setMotDePasse}
+          />
           <div className="champ">
             <label htmlFor="compte-role">Rôle</label>
             <select id="compte-role" value={role} onChange={(e) => setRole(e.target.value as Role)}>
@@ -99,17 +96,13 @@ function NouveauMotDePasse({ compte, onFermer }: { compte: Utilisateur; onFermer
     <Modal titre={`Nouveau mot de passe — ${compte.nom}`} onFermer={onFermer}>
       <form onSubmit={soumettre}>
         {erreur && <ErrorBanner error={erreur} />}
-        <div className="champ">
-          <label htmlFor="nouveau-mdp">Nouveau mot de passe (10 caractères minimum)</label>
-          <input
-            id="nouveau-mdp"
-            type="password"
-            autoComplete="new-password"
-            required
-            value={motDePasse}
-            onChange={(e) => setMotDePasse(e.target.value)}
-          />
-        </div>
+        <ChampMotDePasse
+          id="nouveau-mdp"
+          libelle="Nouveau mot de passe (10 caractères minimum)"
+          autoComplete="new-password"
+          value={motDePasse}
+          onChange={setMotDePasse}
+        />
         <div className="modal-actions">
           <button type="button" className="btn secondaire" onClick={onFermer}>
             Annuler

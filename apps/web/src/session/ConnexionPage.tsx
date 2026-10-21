@@ -1,7 +1,8 @@
 import { useState, type FormEvent } from 'react'
-import { useNavigate } from 'react-router-dom'
+import { Link, useNavigate } from 'react-router-dom'
 import { seConnecter } from '../api/auth'
 import { enregistrerJeton } from '../api/client'
+import { ChampMotDePasse } from '../components/ChampMotDePasse'
 import { ErrorBanner } from '../components/ErrorBanner'
 import { lazy, Suspense } from 'react'
 import { LogoVyra } from '../components/LogoVyra'
@@ -53,20 +54,19 @@ export function ConnexionPage() {
               onChange={(e) => setEmail(e.target.value)}
             />
           </div>
-          <div className="champ">
-            <label htmlFor="mot-de-passe">Mot de passe</label>
-            <input
-              id="mot-de-passe"
-              type="password"
-              autoComplete="current-password"
-              required
-              value={motDePasse}
-              onChange={(e) => setMotDePasse(e.target.value)}
-            />
-          </div>
+          <ChampMotDePasse
+            id="mot-de-passe"
+            libelle="Mot de passe"
+            autoComplete="current-password"
+            value={motDePasse}
+            onChange={setMotDePasse}
+          />
           <button type="submit" className="btn" disabled={enCours}>
             Se connecter
           </button>
+          <p>
+            <Link to="/mot-de-passe-oublie">Mot de passe oublié ?</Link>
+          </p>
         </form>
       </div>
     </main>

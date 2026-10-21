@@ -26,6 +26,19 @@ class ConnexionIn(BaseModel):
     mot_de_passe: str
 
 
+class DemandeReinitialisation(BaseModel):
+    email: str
+
+
+class Reinitialisation(BaseModel):
+    jeton: str
+    mot_de_passe: str
+
+
+class MessageOut(BaseModel):
+    message: str
+
+
 class JetonOut(BaseModel):
     jeton: str
     nom: str
@@ -83,6 +96,24 @@ def se_connecter(body: ConnexionIn, db: Session = Depends(get_db)):
     return JetonOut(
         jeton=comptes.creer_jeton(utilisateur), nom=utilisateur.nom, email=utilisateur.email, role=utilisateur.role
     )
+
+
+@connexion_router.post("/mot-de-passe-oublie", response_model=MessageOut, status_code=202)
+def mot_de_passe_oublie(body: DemandeReinitialisation, db: Session = Depends(get_db)):
+    """Envoie un lien de réinitialisation par mail. La réponse est la même que le compte existe ou non."""
+    comptes.demander_reinitialisation(db, body.email)
+    return MessageOut(message="Si un compte existe avec cet email, un message vient de lui être envoyé.")
+
+
+@connexion_router.post("/reinitialiser", status_code=204)
+def reinitialiser_mot_de_passe(body: Reinitialisation, db: Session = Depends(get_db)):
+    """Choisit un nouveau mot de passe grâce au lien reçu par mail (valable une heure, un seul usage)."""
+    try:
+        comptes.reinitialiser_mot_de_passe(db, body.jeton, body.mot_de_passe)
+    except comptes.LienInvalide as e:
+        raise HTTPException(status_code=400, detail="Ce lien est invalide ou a expiré : refaites une demande") from e
+    except comptes.MotDePasseFaible as e:
+        raise HTTPException(status_code=422, detail=str(e)) from e
 
 
 @profil_router.get("/moi", response_model=ProfilOut)

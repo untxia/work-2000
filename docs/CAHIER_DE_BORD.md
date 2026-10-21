@@ -32,6 +32,21 @@ Journal de ce qui est fait, décidé et reste à faire. **Règle de tenue :** à
 
 ---
 
+## 2026-10-21 — Œil du mot de passe et « Mot de passe oublié »
+
+**Fait**
+- Composant `ChampMotDePasse` (œil pour afficher ou masquer, libellé et `aria-pressed`) utilisé à la connexion, à la réinitialisation et dans la gestion des comptes.
+- « Mot de passe oublié ? » sous le formulaire de connexion : page de demande (`/mot-de-passe-oublie`) et page du lien (`/reinitialiser?jeton=`, avec confirmation du mot de passe).
+- API : `POST /auth/mot-de-passe-oublie` (202, toujours la même réponse) et `POST /auth/reinitialiser` (204). Lien d'une heure à usage unique (lié à l'empreinte du mot de passe), clé distincte de celle des jetons de connexion, 3 demandes par heure et par mail, compte bloqué libéré par la réinitialisation. 8 tests API, 7 tests interface.
+
+**Décisions**
+- Aucun indice sur l'existence d'un compte : même réponse, même écran.
+- Le lien part par le fournisseur d'envoi en place (Brevo ou SMTP), vers `APP_URL_PUBLIQUE`.
+
+**Limites**
+- Tant qu'aucun vrai fournisseur de mails n'est configuré (c'est le cas de la démonstration en ligne, en simulation), aucun mail n'est reçu : un administrateur définit alors un nouveau mot de passe dans l'écran Utilisateurs.
+- Compteur de demandes en mémoire d'un seul processus.
+
 ## 2026-10-21 — Démonstration en ligne (Vercel + Supabase)
 
 **Fait**

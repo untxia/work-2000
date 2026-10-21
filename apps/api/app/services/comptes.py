@@ -4,6 +4,9 @@
 - Jetons : JWT signés (HS256) avec WORK2000_JWT_SECRET, durée JETON_DUREE_HEURES.
 - Essais de connexion : après 5 échecs sur un même mail, les tentatives sont bloquées 15 minutes.
   Ce compteur est en mémoire : il vaut pour un seul processus (voir docs/ARCHITECTURE.md, pièges).
+- Mot de passe oublié : un lien envoyé par mail, valable une heure et utilisable une seule fois (il est lié à
+  l'empreinte du mot de passe actuel : le changer l'invalide). Au plus 3 demandes par heure et par mail, compteur
+  en mémoire comme celui des connexions. La réponse à la demande ne dit jamais si le compte existe.
 
 Premier administrateur, en ligne de commande :
     python -m app.services.comptes creer-admin --email prenom@exemple.fr --nom "Prénom Nom"
@@ -15,6 +18,7 @@ import base64
 import getpass
 import hashlib
 import hmac
+import logging
 import os
 import secrets
 import time
@@ -25,14 +29,24 @@ from sqlalchemy.orm import Session
 
 from app import models as m
 from app.config import settings
+from app.services import fournisseurs
+
+logger = logging.getLogger(__name__)
 
 LONGUEUR_MINIMALE = 10
+DUREE_LIEN_REINITIALISATION = timedelta(hours=1)
+_DEMANDES_MAX = 3
+_FENETRE_DEMANDES_SECONDES = 3600
+#: Adresse de l'interface en développement, quand APP_URL_PUBLIQUE n'est pas définie.
+_URL_DEVELOPPEMENT = "http://localhost:5180"
 _SCRYPT = {"n": 2**14, "r": 8, "p": 1, "dklen": 32}
 _ESSAIS_MAX = 5
 _BLOCAGE_SECONDES = 15 * 60
 
 # email -> (nombre d'échecs, instant du dernier échec)
 _echecs: dict[str, tuple[int, float]] = {}
+# email -> instants des demandes de réinitialisation récentes
+_demandes: dict[str, list[float]] = {}
 
 
 class MotDePasseFaible(ValueError):
@@ -45,6 +59,10 @@ class CompteExistant(ValueError):
 
 class ConnexionBloquee(Exception):
     """Trop d'échecs de connexion : nouvelle tentative possible plus tard."""
+
+
+class LienInvalide(Exception):
+    """Lien de réinitialisation falsifié, expiré, déjà utilisé, ou compte désactivé."""
 
 
 def hacher_mot_de_passe(mot_de_passe: str) -> str:
@@ -108,6 +126,7 @@ def authentifier(db: Session, email: str, mot_de_passe: str) -> m.Utilisateur | 
 def reinitialiser_essais() -> None:
     """Pour les tests."""
     _echecs.clear()
+    _demandes.clear()
 
 
 def _secret() -> str:
@@ -135,6 +154,77 @@ def lire_jeton(jeton: str) -> int | None:
         return int(charge["sub"])
     except (jwt.PyJWTError, KeyError, ValueError):
         return None
+
+
+def _cle_liens() -> str:
+    """Clé propre aux liens de réinitialisation : un jeton de connexion ne peut pas servir de lien, ni l'inverse."""
+    return hmac.new(_secret().encode(), b"reinitialisation", hashlib.sha256).hexdigest()
+
+
+def _empreinte(utilisateur: m.Utilisateur) -> str:
+    """Change dès que le mot de passe change : un lien déjà utilisé ne sert plus."""
+    return hashlib.sha256(utilisateur.mot_de_passe_hash.encode()).hexdigest()[:16]
+
+
+def creer_lien_reinitialisation(utilisateur: m.Utilisateur) -> str:
+    expire = datetime.now(timezone.utc) + DUREE_LIEN_REINITIALISATION
+    charge = {"sub": str(utilisateur.id_utilisateur), "exp": expire, "e": _empreinte(utilisateur)}
+    return jwt.encode(charge, _cle_liens(), algorithm="HS256")
+
+
+def _utilisateur_du_lien(db: Session, jeton: str) -> m.Utilisateur:
+    try:
+        charge = jwt.decode(jeton, _cle_liens(), algorithms=["HS256"])
+        id_utilisateur, empreinte = int(charge["sub"]), str(charge["e"])
+    except (jwt.PyJWTError, KeyError, ValueError) as e:
+        raise LienInvalide() from e
+    utilisateur = db.get(m.Utilisateur, id_utilisateur)
+    if utilisateur is None or not utilisateur.actif or not hmac.compare_digest(empreinte, _empreinte(utilisateur)):
+        raise LienInvalide()
+    return utilisateur
+
+
+def demander_reinitialisation(db: Session, email: str) -> None:
+    """Envoie le lien de réinitialisation si le compte existe et est actif ; ne dit jamais rien d'autre.
+
+    Rien ne distingue un compte inconnu, une demande trop fréquente ou un mail qui ne part pas : l'appelant répond
+    toujours la même chose. Les échecs d'envoi sont seulement journalisés (sans le lien).
+    """
+    email = email.strip().lower()
+    maintenant = time.monotonic()
+    recentes = [t for t in _demandes.get(email, []) if maintenant - t < _FENETRE_DEMANDES_SECONDES]
+    _demandes[email] = recentes + [maintenant]
+    if len(recentes) >= _DEMANDES_MAX:
+        return
+    utilisateur = db.query(m.Utilisateur).filter(m.Utilisateur.email == email).first()
+    if utilisateur is None or not utilisateur.actif:
+        return
+    base = settings.url_publique or (None if settings.is_production else _URL_DEVELOPPEMENT)
+    if base is None:
+        logger.warning("Mot de passe oublié : APP_URL_PUBLIQUE n'est pas définie, aucun lien n'a pu être envoyé")
+        return
+    lien = f"{base.rstrip('/')}/reinitialiser?jeton={creer_lien_reinitialisation(utilisateur)}"
+    texte = (
+        f"Bonjour {utilisateur.nom},\n\n"
+        "Vous avez demandé à réinitialiser votre mot de passe Vyra. Ouvrez ce lien pour en choisir un nouveau "
+        "(il est valable une heure et ne sert qu'une fois) :\n\n"
+        f"{lien}\n\n"
+        "Si vous n'êtes pas à l'origine de cette demande, ignorez ce message : votre mot de passe ne change pas."
+    )
+    try:
+        objet = "Réinitialisation de votre mot de passe Vyra"
+        fournisseurs.fournisseur_pour("email").envoyer("email", utilisateur.email, objet, texte)
+    except fournisseurs.ErreurEnvoi as e:
+        logger.warning("Mot de passe oublié : le mail n'a pas pu partir (%s)", e)
+
+
+def reinitialiser_mot_de_passe(db: Session, jeton: str, nouveau: str) -> None:
+    """Change le mot de passe grâce au lien reçu. Lien valide mais mot de passe trop faible : le lien reste utilisable."""
+    utilisateur = _utilisateur_du_lien(db, jeton)
+    verifier_robustesse(nouveau)
+    utilisateur.mot_de_passe_hash = hacher_mot_de_passe(nouveau)
+    _echecs.pop(utilisateur.email, None)  # un compte bloqué par des échecs est libéré
+    db.commit()
 
 
 def main() -> None:
