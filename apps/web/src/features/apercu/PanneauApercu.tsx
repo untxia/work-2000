@@ -9,8 +9,9 @@ interface Props {
 }
 
 /**
- * Détail complet d'une fiche, en grand au centre de l'écran. Ne capte pas le pointeur (il reste sur la carte)
- * et est caché aux lecteurs d'écran : la fiche complète reste accessible par le lien de la carte.
+ * Détail complet d'une fiche, en grand au centre de l'écran. Il défile quand la fiche est longue (molette ou barre,
+ * sans faire défiler la page derrière) et reste ouvert tant que le pointeur est sur la carte ou sur lui (voir
+ * ApercuSurvol). Caché aux lecteurs d'écran : la fiche complète reste accessible par le lien de la carte.
  */
 export function PanneauApercu({ apercu, erreur, origine }: Props) {
   const panneau = useRef<HTMLDivElement>(null)
@@ -68,7 +69,7 @@ export function PanneauApercu({ apercu, erreur, origine }: Props) {
                 </section>
               ))}
             </div>
-            <footer className="small muted">Cliquez sur la carte pour ouvrir la fiche complète.</footer>
+            <footer className="small muted">Cliquez sur la carte pour ouvrir la fiche complète. La molette fait défiler cet aperçu.</footer>
           </>
         )}
       </div>

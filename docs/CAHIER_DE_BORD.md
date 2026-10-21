@@ -32,6 +32,18 @@ Journal de ce qui est fait, décidé et reste à faire. **Règle de tenue :** à
 
 ---
 
+## 2026-10-21 — Aperçu au survol : fiche complète lisible
+
+**Problème** : l'aperçu agrandi d'une personne (au survol d'une ligne) était coupé en bas, et la molette faisait défiler la page derrière, donc on changeait de personne au lieu de lire.
+
+**Fait**
+- L'aperçu est **plus large** (jusqu'à 1040 px, quatre colonnes) et plus compact : la plupart des fiches tiennent sans défiler.
+- Quand la fiche reste plus longue que l'écran, l'aperçu **défile** : barre de défilement, et **molette** (même pointeur sur la ligne), sans faire défiler la page.
+- On peut **passer le pointeur sur l'aperçu** sans le fermer (utile pour la barre de défilement) ; il se ferme en le quittant. Si la fiche tient dans l'écran, la molette referme l'aperçu et la page reprend la main.
+- 4 tests ajoutés (molette, page non défilée, passage du pointeur sur l'aperçu).
+
+**Limite** : au clavier, l'aperçu n'est pas défilable (il est caché aux lecteurs d'écran, la fiche complète reste accessible par le lien de la ligne).
+
 ## 2026-10-21 — Le « + » du planning devient un vrai formulaire (Créneau / Absence)
 
 **Fait**

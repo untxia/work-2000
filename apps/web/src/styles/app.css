@@ -203,19 +203,22 @@ table.planning-mois { width: auto; min-width: 100%; font-size: var(--w2k-text-sm
   padding: var(--w2k-space-6);
   background: color-mix(in srgb, var(--w2k-bg) 55%, transparent);
   backdrop-filter: blur(5px);
-  pointer-events: none; /* le pointeur reste sur la carte : quitter la carte referme l'aperçu */
+  pointer-events: none; /* le fond laisse passer le pointeur ; seul le panneau le reçoit (voir ci-dessous) */
 }
 .apercu-panneau {
-  width: min(780px, 94vw);
-  max-height: 84vh;
-  overflow: hidden;
+  width: min(1040px, 94vw);
+  max-height: 88vh;
+  /* Fiche longue : le panneau défile (molette, barre) sans faire défiler la page derrière, qui changerait de personne. */
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  pointer-events: auto;
   background: var(--w2k-surface);
   color: var(--w2k-text);
   border: 1px solid var(--w2k-border);
   border-top: 4px solid var(--w2k-primary);
   border-radius: var(--w2k-radius-lg);
   box-shadow: 0 30px 80px color-mix(in srgb, var(--w2k-text) 30%, transparent);
-  padding: var(--w2k-space-6);
+  padding: var(--w2k-space-4) var(--w2k-space-6);
   animation: apercu-entree .22s cubic-bezier(.2, .8, .2, 1) both;
 }
 @keyframes apercu-entree {
@@ -225,7 +228,7 @@ table.planning-mois { width: auto; min-width: 100%; font-size: var(--w2k-text-sm
 .apercu-entete h2 { font-size: var(--w2k-text-2xl); margin: 0; }
 .apercu-entete p { margin: var(--w2k-space-1) 0 var(--w2k-space-3); }
 .apercu-pastilles { display: flex; flex-wrap: wrap; gap: var(--w2k-space-2); margin-bottom: var(--w2k-space-4); }
-.apercu-sections { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: var(--w2k-space-4) var(--w2k-space-6); }
+.apercu-sections { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: var(--w2k-space-3) var(--w2k-space-6); }
 .apercu-sections h3 { color: var(--w2k-primary); border-bottom: 1px solid var(--w2k-border); padding-bottom: var(--w2k-space-1); }
 .apercu-sections dl { margin: 0; display: grid; gap: var(--w2k-space-2); }
 .apercu-sections dt { font-size: var(--w2k-text-xs); color: var(--w2k-text-muted); }

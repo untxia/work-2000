@@ -127,4 +127,53 @@ describe('ApercuSurvol', () => {
     fireEvent.click(screen.getByText('Pau'))
     expect(screen.getByRole('heading', { name: 'Fiche' })).toBeTruthy()
   })
+
+  const panneau = () => document.querySelector('.apercu-panneau') as HTMLElement
+
+  /** jsdom ne mesure rien : on décrit un panneau plus long que l'écran. */
+  function rendreLong(el: HTMLElement) {
+    Object.defineProperty(el, 'scrollHeight', { configurable: true, value: 2000 })
+    Object.defineProperty(el, 'clientHeight', { configurable: true, value: 500 })
+    el.scrollBy = vi.fn()
+  }
+
+  it('fait défiler l\u2019aperçu à la molette quand la fiche est plus longue que l\u2019écran, sans fermer ni défiler la page', async () => {
+    afficher()
+    await survoler()
+    rendreLong(panneau())
+
+    const molette = new WheelEvent('wheel', { deltaY: 120, bubbles: true, cancelable: true })
+    document.body.dispatchEvent(molette) // le pointeur est sur la carte, hors de l'aperçu
+    expect(molette.defaultPrevented).toBe(true) // la page ne défile pas : on ne change pas de personne
+    expect(panneau().scrollBy).toHaveBeenCalledWith({ top: 120 })
+    expect(screen.getByText('Données sensibles (masquées)')).toBeTruthy()
+  })
+
+  it('laisse la page défiler (et ferme l\u2019aperçu) quand la fiche tient dans l\u2019écran', async () => {
+    afficher()
+    await survoler()
+    const molette = new WheelEvent('wheel', { deltaY: 120, bubbles: true, cancelable: true })
+    act(() => {
+      document.body.dispatchEvent(molette)
+    })
+    expect(molette.defaultPrevented).toBe(false)
+    expect(screen.queryByText('Données sensibles (masquées)')).toBeNull()
+  })
+
+  it('reste ouvert quand le pointeur passe de la carte à l\u2019aperçu, et se ferme en le quittant', async () => {
+    afficher()
+    const ligne = await survoler()
+    fireEvent.pointerOut(ligne, { relatedTarget: panneau() })
+    expect(screen.getByText('Données sensibles (masquées)')).toBeTruthy() // on est monté sur l'aperçu
+
+    fireEvent.pointerOut(panneau(), { relatedTarget: document.body })
+    expect(screen.queryByText('Données sensibles (masquées)')).toBeNull()
+  })
+
+  it('reste ouvert quand le pointeur revient de l\u2019aperçu sur la même carte', async () => {
+    afficher()
+    const ligne = await survoler()
+    fireEvent.pointerOut(panneau(), { relatedTarget: ligne.querySelector('td:last-child') })
+    expect(screen.getByText('Données sensibles (masquées)')).toBeTruthy()
+  })
 })
