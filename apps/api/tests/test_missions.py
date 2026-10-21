@@ -185,3 +185,43 @@ def test_alertes_en_libelles_lisibles(client, planning):
     assert "Pièce manquante : pièce d'identité" in a["alertes"]
     assert "Donnée manquante : numéro de sécurité sociale" in a["alertes"]
     assert not any("piece_identite" in texte or "numero_secu" in texte for texte in a["alertes"])
+
+
+def test_valider_plusieurs_propositions_d_un_clic(client, planning, monde):
+    autre_interim = client.post("/interimaires/", json={
+        "prenom": "Léa", "nom": "Roux", "email": "lea@exemple.fr", "consentement_contact": True,
+    }).json()
+    mission = planning["mission"]["id_mission"]
+    a1 = proposer(client, planning).json()
+    a2 = client.post(f"/missions/{mission}/affectations", json={"id_interimaire": autre_interim["id_interimaire"]}).json()
+    client.patch(f"/missions/{mission}", json={"nombre_postes": 2})
+
+    r = client.post("/affectations/valider-lot", json={"ids": [a1["id_affectation"], a2["id_affectation"], 999]})
+    assert r.status_code == 200, r.text
+    corps = r.json()
+    assert {a["id_affectation"] for a in corps["validees"]} == {a1["id_affectation"], a2["id_affectation"]}
+    assert all(a["statut"] == "valide" for a in corps["validees"])
+    assert [x["id_affectation"] for x in corps["refusees"]] == [999]
+
+
+def test_en_lot_chaque_proposition_est_jugee_seule(client, planning, monde):
+    # Même personne sur deux missions qui se chevauchent : la première passe, la seconde est refusée avec sa raison.
+    autre = client.post("/missions/", json={
+        "id_entreprise": monde["entreprise"]["id_entreprise"], "metier": "Boucher", "localisation": "Pau",
+        "date_debut": "2026-11-05T08:00:00", "date_fin": "2026-11-09T17:00:00",
+    }).json()
+    a1 = proposer(client, planning).json()
+    a2 = client.post(f"/missions/{autre['id_mission']}/affectations",
+                     json={"id_interimaire": planning["interim"]["id_interimaire"]}).json()
+
+    corps = client.post("/affectations/valider-lot", json={"ids": [a1["id_affectation"], a2["id_affectation"]]}).json()
+    assert [a["id_affectation"] for a in corps["validees"]] == [a1["id_affectation"]]
+    assert len(corps["refusees"]) == 1 and "déjà pris" in corps["refusees"][0]["raison"]
+
+    # déjà validée : refusée, sans rien changer
+    de_nouveau = client.post("/affectations/valider-lot", json={"ids": [a1["id_affectation"]]}).json()
+    assert de_nouveau["validees"] == [] and "déjà" in de_nouveau["refusees"][0]["raison"]
+
+
+def test_valider_en_lot_exige_au_moins_une_proposition(client):
+    assert client.post("/affectations/valider-lot", json={"ids": []}).status_code == 422

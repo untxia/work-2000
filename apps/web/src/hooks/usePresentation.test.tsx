@@ -26,18 +26,18 @@ afterEach(() => {
 })
 
 describe('usePresentation', () => {
-  it('commence en cartes, mémorise le choix pour chaque écran séparément', () => {
+  it('commence en liste, mémorise le choix pour chaque écran séparément', () => {
     const { unmount } = render(<Essai liste="missions" />)
-    expect(screen.getByRole('button').textContent).toBe('cartes')
-    fireEvent.click(screen.getByRole('button'))
     expect(screen.getByRole('button').textContent).toBe('liste')
+    fireEvent.click(screen.getByRole('button'))
+    expect(screen.getByRole('button').textContent).toBe('cartes')
     unmount()
 
     render(<Essai liste="missions" />)
-    expect(screen.getByRole('button').textContent).toBe('liste') // retrouvé
+    expect(screen.getByRole('button').textContent).toBe('cartes') // retrouvé
     cleanup()
     render(<Essai liste="candidats" />)
-    expect(screen.getByRole('button').textContent).toBe('cartes') // un autre écran garde son propre choix
+    expect(screen.getByRole('button').textContent).toBe('liste') // un autre écran garde son propre choix
   })
 
   it('résiste à un stockage illisible', () => {
@@ -45,13 +45,13 @@ describe('usePresentation', () => {
       throw new Error('bloqué')
     })
     render(<Essai liste="missions" />)
-    expect(screen.getByRole('button').textContent).toBe('cartes')
+    expect(screen.getByRole('button').textContent).toBe('liste')
     vi.restoreAllMocks()
   })
 })
 
 describe('choix cartes ou liste sur les écrans de liste', () => {
-  it('passe les missions en liste serrée, puis revient aux cartes', async () => {
+  it('affiche les missions en liste serrée, puis passe aux cartes', async () => {
     vi.mocked(fetch).mockReturnValue(
       json([
         {
@@ -66,19 +66,19 @@ describe('choix cartes ou liste sur les écrans de liste', () => {
       </MemoryRouter>,
     )
     await screen.findByRole('link', { name: 'Boucher' })
-    expect(document.querySelector('table.liste-dense')).toBeNull()
-    expect(screen.getByRole('button', { name: /Cartes/ }).getAttribute('aria-pressed')).toBe('true')
-
-    fireEvent.click(screen.getByRole('button', { name: /Liste/ }))
     expect(document.querySelector('.zone-liste table.defilante.liste-dense')).toBeTruthy()
     expect(screen.getByRole('button', { name: /Liste/ }).getAttribute('aria-pressed')).toBe('true')
 
     fireEvent.click(screen.getByRole('button', { name: /Cartes/ }))
     expect(document.querySelector('table.liste-dense')).toBeNull()
+    expect(screen.getByRole('button', { name: /Cartes/ }).getAttribute('aria-pressed')).toBe('true')
+
+    fireEvent.click(screen.getByRole('button', { name: /Liste/ }))
+    expect(document.querySelector('table.liste-dense')).toBeTruthy()
   })
 
-  it('retrouve le choix « Liste » à la réouverture des entreprises', async () => {
-    localStorage.setItem('work2000.presentation.entreprises', 'liste')
+  it('retrouve le choix « Cartes » à la réouverture des entreprises', async () => {
+    localStorage.setItem('work2000.presentation.entreprises', 'cartes')
     vi.mocked(fetch).mockReturnValue(
       json([{ id_entreprise: 1, nom: 'Garage Moulin', secteur: 'Automobile', localisation: 'Pau', email_contact: 'a@b.fr', accepte_profils: true, motif_refus: null, canal_prefere: null, adresse: null }]),
     )
@@ -88,6 +88,6 @@ describe('choix cartes ou liste sur les écrans de liste', () => {
       </MemoryRouter>,
     )
     await screen.findByText('Garage Moulin')
-    expect(document.querySelector('table.liste-dense')).toBeTruthy()
+    expect(document.querySelector('table.liste-dense')).toBeNull()
   })
 })

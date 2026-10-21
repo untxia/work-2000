@@ -32,6 +32,21 @@ Journal de ce qui est fait, décidé et reste à faire. **Règle de tenue :** à
 
 ---
 
+## 2026-10-21 — Liste par défaut, tout valider en un clic, planning en colonnes avec « + »
+
+**Fait**
+- **Liste par défaut** (au lieu des cartes) sur Missions, Intérimaires, Candidats, Entreprises et À valider ; la bascule « Cartes / Liste » reste, retenue écran par écran.
+- **Tout cocher / Valider la sélection** avec une seule confirmation sur **À valider** (propositions), en plus des Échéances ; sur **Messages**, « Tout cocher » remplace le bouton seul. Composant partagé `BarreToutCocher`. API : `POST /affectations/valider-lot` (la règle de validation est factorisée : `_valider`, utilisée seule ou en lot).
+- **Planning de la semaine** : de vraies **colonnes** (un trait entre les jours, cases délimitées) et un **« + »** dans chaque case d'un intérimaire : il ouvre les missions ouvertes ce jour-là, on **propose** la personne (toute la mission, ou seulement ce jour). Elle apparaît « proposée » dans le planning et dans « À valider ».
+
+**Décisions**
+- Le « + » ne fait que proposer : la validation reste un acte humain dans « À valider ».
+- Les contrôles (indisponibilité, chevauchement) restent ceux de l'API, affichés tels quels.
+
+**Questions ouvertes**
+- Le « + » pour le calendrier du mois et pour les sociétés (assigner quelqu'un à une société sans intérimaire) ?
+- Proposer plusieurs intérimaires d'un coup sur une mission ?
+
 ## 2026-10-21 — Cartes ou liste, au choix, sur les écrans de liste
 
 **Fait**
@@ -39,7 +54,7 @@ Journal de ce qui est fait, décidé et reste à faire. **Règle de tenue :** à
 - Composants partagés : `usePresentation`, `ChoixPresentation`, `Tableau`. Les échéances utilisent la même classe de liste serrée.
 
 **Décisions**
-- Par défaut : cartes (rien ne change tant qu'on ne choisit pas).
+- Par défaut : cartes à l'origine, puis **liste** (voir l'entrée suivante).
 - Choix personnel, non partagé entre utilisateurs (voir « Pièges connus »).
 
 **Questions ouvertes**

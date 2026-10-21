@@ -1,4 +1,4 @@
-import { cleanup, fireEvent, render, screen } from '@testing-library/react'
+import { cleanup, fireEvent, render, screen, within } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { ConfigurationMessagerie, Message } from '../../api/messages'
 import { MessagesPage } from './MessagesPage'
@@ -44,6 +44,28 @@ describe('MessagesPage', () => {
     render(<MessagesPage />)
     expect(await screen.findByText('Marc Lacaze')).toBeTruthy()
     expect((screen.getByLabelText('Message') as HTMLTextAreaElement).value).toBe('Votre mission est confirmée.')
+  })
+
+  it('coche tous les messages, puis les envoie après une seule confirmation', async () => {
+    const deux = [message({ id_message: 7 }), message({ id_message: 8, destinataire_nom: 'Ana Test' })]
+    vi.mocked(fetch).mockImplementation((url, init) => {
+      const adresse = String(url)
+      if (adresse.includes('/messages/configuration')) return json({ fournisseur: 'smtp', canaux: ['email'] })
+      if (init?.method === 'POST' && adresse.endsWith('/valider-lot')) return json(deux.map((x) => ({ ...x, statut: 'envoye' })))
+      return json(deux)
+    })
+    render(<MessagesPage />)
+    await screen.findByText('Ana Test')
+    fireEvent.click(screen.getByRole('checkbox', { name: /Tout cocher/ }))
+    fireEvent.click(screen.getByRole('button', { name: /Valider la sélection \(2\)/ }))
+
+    // rien ne part avant la confirmation
+    expect(appels().some((a) => a.endsWith('/valider-lot'))).toBe(false)
+    fireEvent.click(within(await screen.findByRole('dialog', { hidden: true })).getByRole('button', { name: 'Envoyer 2 messages' }))
+
+    expect(await screen.findByText(/2 messages envoyés/)).toBeTruthy()
+    const [, options] = vi.mocked(fetch).mock.calls.find(([u]) => String(u).endsWith('/valider-lot'))!
+    expect(JSON.parse(String(options?.body))).toEqual({ ids: [7, 8] })
   })
 
   it('prévient quand aucun fournisseur n\'est configuré', async () => {

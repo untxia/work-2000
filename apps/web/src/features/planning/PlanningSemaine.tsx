@@ -14,6 +14,7 @@ import { attributsPersonne } from '../apercu/carte'
 
 const jourCourt = new Intl.DateTimeFormat('fr-FR', { weekday: 'short', day: 'numeric', month: 'numeric' })
 const plage = new Intl.DateTimeFormat('fr-FR', { day: 'numeric', month: 'long' })
+const jourLong = new Intl.DateTimeFormat('fr-FR', { weekday: 'long', day: 'numeric', month: 'long' })
 const CLE_GROUPES = 'work2000.planning.groupes'
 
 type TypeGroupe = 'interimaire' | 'candidat'
@@ -58,10 +59,20 @@ const sansAccent = (s: string) => s.normalize('NFD').replace(/\p{Diacritic}/gu, 
  * dessous, puis à gauche **toutes les personnes** (intérimaires et candidats de l'agence), groupées dans deux
  * menus qui se replient. Dans chaque jour : les **sociétés** où la personne travaille (couleur, métier, horaire).
  *
+ * Dans la case d'un intérimaire, le « + » ouvre le choix d'une mission ouverte ce jour-là pour l'y proposer.
  * La recherche porte, au choix, sur tout (nom de la personne ou d'une société), sur les intérimaires, sur les
  * candidats ou sur les sociétés (les personnes qui y travaillent cette semaine). Les personnes importées de Tempo apparaîtront ici dès que la liaison existera.
  */
-export function PlanningSemaine({ calendrier, lundi }: { calendrier: Calendrier; lundi: Date }) {
+export function PlanningSemaine({
+  calendrier,
+  lundi,
+  onAssigner,
+}: {
+  calendrier: Calendrier
+  lundi: Date
+  /** Présent si l'utilisateur peut modifier le planning : chaque case d'un intérimaire a alors un « + ». */
+  onAssigner?: (interimaire: { id: number; nom: string }, jour: Date) => void
+}) {
   const intérimaires = useAsync(() => listerInterimaires({ limit: 100 }), [])
   const candidats = useAsync(() => listerCandidats({ limit: 100 }), [])
   const [recherche, setRecherche] = useState('')
@@ -173,7 +184,7 @@ export function PlanningSemaine({ calendrier, lundi }: { calendrier: Calendrier;
         </p>
       )}
 
-      <table className="planning planning-semaine">
+      <table className="planning planning-semaine grille-colonnes">
         <thead>
           <tr>
             <th>Personnes</th>
@@ -266,6 +277,17 @@ export function PlanningSemaine({ calendrier, lundi }: { calendrier: Calendrier;
                                 ))}
                               </ul>
                             ) : null}
+                            {onAssigner && l.type === 'interimaire' && (
+                              <button
+                                type="button"
+                                className="plus-assigner"
+                                aria-label={`Assigner ${l.nom} le ${jourLong.format(jour)}`}
+                                title="Assigner à une mission"
+                                onClick={() => onAssigner({ id: l.id, nom: l.nom }, jour)}
+                              >
+                                <span aria-hidden="true">+</span>
+                              </button>
+                            )}
                           </td>
                         )
                       })}

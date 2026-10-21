@@ -11,6 +11,8 @@ import {
   type StatutMessage,
 } from '../../api/messages'
 import type { Canal } from '../../api/types'
+import { BarreToutCocher } from '../../components/BarreToutCocher'
+import { ConfirmDialog } from '../../components/ConfirmDialog'
 import { ErrorBanner } from '../../components/ErrorBanner'
 import { useNotifications } from '../../components/Notifications'
 import { useAsync } from '../../hooks/useAsync'
@@ -231,6 +233,11 @@ export function MessagesPage() {
   const [nouveau, setNouveau] = useState(false)
   const [info, setInfo] = useState<string>()
   const [erreurAction, setErreurAction] = useState<Error>()
+  const [confirmation, setConfirmation] = useState(false)
+
+  // « Tout cocher » porte sur les messages personnels affichés ; un envoi groupé se valide d'un clic sur sa carte.
+  const cochables = (messages ?? []).filter((x) => x.statut === 'a_valider' && x.id_lot === null).map((x) => x.id_message)
+  const toutCoche = cochables.length > 0 && cochables.every((id) => selection.has(id))
 
   function traite(texte: string) {
     setErreurAction(undefined)
@@ -246,6 +253,7 @@ export function MessagesPage() {
   }
 
   async function validerSelection() {
+    setConfirmation(false)
     try {
       const resultats = await validerLot([...selection])
       const envoyes = resultats.filter((r) => r.statut === 'envoye').length
@@ -296,12 +304,18 @@ export function MessagesPage() {
             ))}
           </select>
         </div>
-        {filtre === 'a_valider' && selection.size > 0 && (
-          <button type="button" className="btn" onClick={validerSelection}>
-            Valider la sélection ({selection.size})
-          </button>
-        )}
       </div>
+
+      {filtre === 'a_valider' && (
+        <BarreToutCocher
+          total={cochables.length}
+          cochees={selection.size}
+          toutCoche={toutCoche}
+          onToutCocher={() => setSelection(toutCoche ? new Set() : new Set(cochables))}
+          onValider={() => setConfirmation(true)}
+          libelle="plusieurs messages"
+        />
+      )}
 
       {error && <ErrorBanner error={error} />}
       {erreurAction && <ErrorBanner error={erreurAction} />}
@@ -329,6 +343,16 @@ export function MessagesPage() {
             />
           ),
         )}
+
+      {confirmation && (
+        <ConfirmDialog
+          titre="Envoyer les messages cochés ?"
+          message={`${selection.size} message${selection.size > 1 ? 's vont' : ' va'} partir par ${selection.size > 1 ? 'leur canal' : 'son canal'} (mail, SMS ou WhatsApp). Un message en échec reste dans « En échec » et peut être renvoyé.`}
+          libelleConfirmer={`Envoyer ${selection.size} message${selection.size > 1 ? 's' : ''}`}
+          onConfirmer={validerSelection}
+          onAnnuler={() => setConfirmation(false)}
+        />
+      )}
 
       {nouveau && (
         <NouveauMessageDialog

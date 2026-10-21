@@ -1,21 +1,21 @@
 import { useState } from 'react'
 
-/** Une liste s'affiche en cartes (une par ligne, avec relief) ou en liste (un tableau serré, une ligne par élément). */
+/** Une liste s'affiche en liste (un tableau serré, une ligne par élément) ou en cartes (une par ligne, avec relief). */
 export type Presentation = 'cartes' | 'liste'
 
 const cle = (liste: string) => `work2000.presentation.${liste}`
 
 function lire(liste: string): Presentation {
   try {
-    return localStorage.getItem(cle(liste)) === 'liste' ? 'liste' : 'cartes'
+    return localStorage.getItem(cle(liste)) === 'cartes' ? 'cartes' : 'liste'
   } catch {
-    return 'cartes'
+    return 'liste'
   }
 }
 
 /**
  * Choix « cartes ou liste » d'un écran (`liste` : « missions », « candidats »…), mémorisé dans ce navigateur pour
- * chaque écran. Par défaut : cartes. Voir components/ChoixPresentation.tsx et components/Tableau.tsx.
+ * chaque écran. Par défaut : liste. Voir components/ChoixPresentation.tsx et components/Tableau.tsx.
  */
 export function usePresentation(liste: string): [Presentation, (suivante: Presentation) => void] {
   const [presentation, setPresentation] = useState(() => lire(liste))

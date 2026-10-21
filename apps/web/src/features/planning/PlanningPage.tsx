@@ -7,6 +7,7 @@ import { planningEnCsv } from '../../lib/exportPlanning'
 import { useProfil } from '../../session/Session'
 import { useAsync } from '../../hooks/useAsync'
 import { ajouterJours, ajouterMois, debutDuMois, lundiDe, versIsoLocal } from '../../lib/calendrier'
+import { AssignerDialog } from './AssignerDialog'
 import { CalendrierMois } from './CalendrierMois'
 import { GrilleMois } from './GrilleMois'
 import { LegendePlanning } from './LegendePlanning'
@@ -68,6 +69,7 @@ export function PlanningPage() {
   const { data, error, loading, reload } = useAsync(() => lireCalendrier(cle, versIsoLocal(fin)), [cle, periode])
   const deplacer = useDeplacerMission(reload)
   const peutModifier = useProfil().role !== 'lecteur'
+  const [aAssigner, setAAssigner] = useState<{ interimaire: { id: number; nom: string }; jour: Date }>()
   const personnes = data ? personnesDuCalendrier(data) : []
 
   function choisirVue(suivante: Vue) {
@@ -216,12 +218,28 @@ export function PlanningPage() {
       )}
       {!en3d && data && (periode === 'semaine' || personnes.length > 0) &&
         (periode === 'semaine' ? (
-          <PlanningSemaine calendrier={data} lundi={debut} />
+          <PlanningSemaine
+            calendrier={data}
+            lundi={debut}
+            onAssigner={peutModifier ? (interimaire, jour) => setAAssigner({ interimaire, jour }) : undefined}
+          />
         ) : presentation === 'calendrier' ? (
           <CalendrierMois calendrier={data} debut={debut} onDeplacer={peutModifier ? deplacer : undefined} />
         ) : (
           <GrilleMois calendrier={data} debut={debut} />
         ))}
+      {aAssigner && data && (
+        <AssignerDialog
+          interimaire={aAssigner.interimaire}
+          jour={aAssigner.jour}
+          dejaSurMissions={new Set(data.creneaux.filter((c) => c.id_interimaire === aAssigner.interimaire.id).map((c) => c.id_mission))}
+          onFermer={() => setAAssigner(undefined)}
+          onFait={() => {
+            setAAssigner(undefined)
+            reload()
+          }}
+        />
+      )}
     </>
   )
 }

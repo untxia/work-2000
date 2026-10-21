@@ -399,10 +399,11 @@ def obtenir_affectation(id_affectation: int, db: Session = Depends(get_db)):
     return _affectation_out(_affectation(db, id_affectation))
 
 
-@affectations_router.post("/{id_affectation}/valider", response_model=AffectationOut)
-def valider_affectation(id_affectation: int, db: Session = Depends(get_db)):
-    """Clic de validation (contrôle humain). Les alertes de dossier sont renvoyées, pas bloquantes."""
-    a = _affectation(db, id_affectation)
+def _valider(db: Session, a: m.Affectation) -> None:
+    """Règle de validation d'une proposition, seule ou en lot : 409 avec la raison si elle est impossible.
+
+    Rien n'est modifié tant que tous les contrôles ne sont pas passés. Pas de commit : c'est l'appelant qui décide.
+    """
     if a.statut != "propose":
         raise HTTPException(status_code=409, detail=f"Affectation déjà {a.statut}")
     mission = a.mission
@@ -426,8 +427,56 @@ def valider_affectation(id_affectation: int, db: Session = Depends(get_db)):
     if mission.statut == "ajoutee" and mission.date_debut <= a.valide_le:
         mission.statut = "en_cours"
     obligations.creer_pour_affectation(db, a)
+
+
+@affectations_router.post("/{id_affectation}/valider", response_model=AffectationOut)
+def valider_affectation(id_affectation: int, db: Session = Depends(get_db)):
+    """Clic de validation (contrôle humain). Les alertes de dossier sont renvoyées, pas bloquantes."""
+    a = _affectation(db, id_affectation)
+    _valider(db, a)
     db.commit()
     return _affectation_out(a)
+
+
+class LotAffectationsIn(BaseModel):
+    ids: list[int] = Field(min_length=1, max_length=200)
+
+
+class RefusAffectation(BaseModel):
+    id_affectation: int
+    raison: str
+
+
+class ResultatLotAffectations(BaseModel):
+    validees: list[AffectationOut]
+    #: Propositions laissées telles quelles, avec la raison (déjà prise, postes pourvus, intérimaire supprimé...).
+    refusees: list[RefusAffectation]
+
+
+@affectations_router.post("/valider-lot", response_model=ResultatLotAffectations)
+def valider_lot(body: LotAffectationsIn, db: Session = Depends(get_db)):
+    """Valide plusieurs propositions d'un clic, dans l'ordre demandé.
+
+    Chacune est jugée seule avec la même règle que la validation seule : celles qui ne peuvent pas l'être reviennent
+    avec leur raison, sans empêcher les autres. Deux propositions qui se chevauchent pour la même personne : la
+    première passe, la seconde est refusée.
+    """
+    validees: list[m.Affectation] = []
+    refusees: list[RefusAffectation] = []
+    for id_affectation in dict.fromkeys(body.ids):
+        a = db.get(m.Affectation, id_affectation)
+        if a is None:
+            refusees.append(RefusAffectation(id_affectation=id_affectation, raison="Affectation non trouvée"))
+            continue
+        try:
+            _valider(db, a)
+        except HTTPException as e:
+            refusees.append(RefusAffectation(id_affectation=id_affectation, raison=str(e.detail)))
+        else:
+            db.flush()  # la suivante voit ce créneau comme occupé
+            validees.append(a)
+    db.commit()
+    return ResultatLotAffectations(validees=[_affectation_out(a) for a in validees], refusees=refusees)
 
 
 @affectations_router.post("/{id_affectation}/signaler-absence", response_model=AbsenceOut)

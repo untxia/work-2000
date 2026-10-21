@@ -1,24 +1,112 @@
-import { Lien } from '../../components/Lien'
-import { listerAffectations } from '../../api/missions'
+import { useState } from 'react'
+import { listerAffectations, validerAffectations } from '../../api/missions'
+import type { Affectation } from '../../api/types'
+import { BarreToutCocher } from '../../components/BarreToutCocher'
+import { ChoixPresentation } from '../../components/ChoixPresentation'
+import { ConfirmDialog } from '../../components/ConfirmDialog'
 import { ErrorBanner } from '../../components/ErrorBanner'
+import { Lien } from '../../components/Lien'
+import { Tableau } from '../../components/Tableau'
 import { useAsync } from '../../hooks/useAsync'
+import { usePresentation } from '../../hooks/usePresentation'
+import { useSelection } from '../../hooks/useSelection'
 import { formatPeriode } from '../../lib/format'
 import { LIBELLES_ORIGINE } from '../../lib/libelles'
-import { useActionsAffectation } from './useActionsAffectation'
 import { attributsPersonne } from '../apercu/carte'
+import { useActionsAffectation } from './useActionsAffectation'
+
+/** Ce qui justifie la proposition et ce qui reste à régulariser, en texte court. */
+function Precisions({ a }: { a: Affectation }) {
+  return (
+    <>
+      {a.motif && (
+        <p className="small muted" style={{ margin: 0 }}>
+          <b>Pourquoi cette proposition : </b>
+          {a.motif}
+        </p>
+      )}
+      {a.alertes.length > 0 && (
+        <ul className="verifs">
+          {a.alertes.map((texte) => (
+            <li key={texte} className="ko">
+              <span aria-hidden="true">⚠</span> {texte}
+            </li>
+          ))}
+        </ul>
+      )}
+    </>
+  )
+}
 
 /**
  * File des propositions à valider : l'agent IA ou un recruteur propose, un humain décide d'un clic.
+ * En liste (par défaut) ou en cartes ; on peut tout cocher et tout valider d'un coup, avec une seule confirmation.
  * Les points d'attention sur le dossier sont affichés mais ne bloquent pas la validation.
  */
 export function AValiderPage() {
   const { data: propositions, error, loading, reload } = useAsync(() => listerAffectations('propose'), [])
   const actions = useActionsAffectation(reload)
+  const [presentation, setPresentation] = usePresentation('a-valider')
+  const selection = useSelection()
+  const [confirmation, setConfirmation] = useState(false)
+  const [info, setInfo] = useState<string>()
+  const [refusees, setRefusees] = useState<string[]>([])
+  const [erreurLot, setErreurLot] = useState<Error>()
+
+  const liste = propositions ?? []
+  const cochees = liste.filter((a) => selection.ids.has(a.id_affectation))
+  const toutCoche = liste.length > 0 && cochees.length === liste.length
+  const pluriel = (n: number) => (n > 1 ? 's' : '')
+
+  async function validerSelection() {
+    setConfirmation(false)
+    setErreurLot(undefined)
+    setInfo(undefined)
+    try {
+      const resultat = await validerAffectations(cochees.map((a) => a.id_affectation))
+      const nom = (id: number) => liste.find((a) => a.id_affectation === id)
+      setInfo(`${resultat.validees.length} proposition${pluriel(resultat.validees.length)} validée${pluriel(resultat.validees.length)}.`)
+      setRefusees(
+        resultat.refusees.map((r) => `${nom(r.id_affectation)?.interimaire_nom ?? 'Proposition'} sur ${nom(r.id_affectation)?.mission_metier ?? '?'} : ${r.raison}`),
+      )
+      selection.vider()
+      reload()
+    } catch (e) {
+      setErreurLot(e as Error)
+    }
+  }
+
+  const caseA = (a: Affectation) => (
+    <input
+      type="checkbox"
+      aria-label={`Sélectionner ${a.interimaire_nom} sur ${a.mission_metier}`}
+      checked={selection.ids.has(a.id_affectation)}
+      onChange={() => selection.basculer(a.id_affectation)}
+    />
+  )
+  const boutons = (a: Affectation) => (
+    <>
+      <button type="button" className="btn petit" onClick={() => actions.valider(a)}>
+        Valider
+      </button>{' '}
+      <button type="button" className="btn secondaire petit" onClick={() => actions.annuler(a)}>
+        Refuser
+      </button>
+    </>
+  )
+  const personne = (a: Affectation) => (
+    <Lien to={`/interimaires/${a.id_interimaire}`} {...attributsPersonne('interimaire', a.id_interimaire)}>
+      {a.interimaire_nom}
+    </Lien>
+  )
 
   return (
     <>
       <div className="entete">
         <h1>À valider</h1>
+        <div className="actions">
+          <ChoixPresentation valeur={presentation} onChange={setPresentation} />
+        </div>
       </div>
       <p className="muted">
         Propositions de planning en attente. Rien n'est réservé tant que vous n'avez pas validé.
@@ -26,54 +114,108 @@ export function AValiderPage() {
 
       {error && <ErrorBanner error={error} />}
       {actions.erreur && <ErrorBanner error={actions.erreur} />}
+      {erreurLot && <ErrorBanner error={erreurLot} />}
       {actions.message && <div className="info">{actions.message}</div>}
+      {info && <div className="info">{info}</div>}
+      {refusees.length > 0 && (
+        <div className="alerte" role="alert">
+          <span aria-hidden="true">⚠</span>
+          <div>
+            <div>
+              {refusees.length} proposition{pluriel(refusees.length)} n'{refusees.length > 1 ? 'ont' : 'a'} pas pu être validée{pluriel(refusees.length)} :
+            </div>
+            <ul className="liste-simple">
+              {refusees.map((r) => (
+                <li key={r}>{r}</li>
+              ))}
+            </ul>
+          </div>
+        </div>
+      )}
       {loading && !propositions && <p className="muted">Chargement…</p>}
       {propositions?.length === 0 && <div className="card vide">Aucune proposition en attente.</div>}
 
-      {propositions?.map((a) => (
-        <article key={a.id_affectation} className="candidat">
-          <div className="candidat-entete">
-            <div className="identite">
-              <b>
-                <Lien to={`/interimaires/${a.id_interimaire}`} {...attributsPersonne('interimaire', a.id_interimaire)}>
-                  {a.interimaire_nom}
-                </Lien>
-              </b>
-              <span className="small muted">
-                <Lien to={`/missions/${a.id_mission}`}>{a.mission_metier}</Lien> · {a.entreprise_nom}
-                <br />
-                {formatPeriode(a.debut, a.fin)} · proposé par {LIBELLES_ORIGINE[a.origine]}
-              </span>
+      <BarreToutCocher
+        total={liste.length}
+        cochees={cochees.length}
+        toutCoche={toutCoche}
+        onToutCocher={() => selection.basculerTout(liste.map((a) => a.id_affectation))}
+        onValider={() => setConfirmation(true)}
+        libelle="plusieurs propositions"
+      />
+
+      {liste.length > 0 && presentation === 'liste' && (
+        <Tableau presentation="liste">
+          <thead>
+            <tr>
+              <th className="col-selection">
+                <span className="sr-only">Sélection</span>
+              </th>
+              <th>Intérimaire</th>
+              <th>Mission</th>
+              <th>Période</th>
+              <th>Proposé par</th>
+              <th>Précisions</th>
+              <th>
+                <span className="sr-only">Actions</span>
+              </th>
+            </tr>
+          </thead>
+          <tbody>
+            {liste.map((a) => (
+              <tr key={a.id_affectation} className={selection.ids.has(a.id_affectation) ? 'cochee' : undefined}>
+                <td className="col-selection">{caseA(a)}</td>
+                <td>
+                  <b>{personne(a)}</b>
+                </td>
+                <td>
+                  <Lien to={`/missions/${a.id_mission}`}>{a.mission_metier}</Lien>
+                  <div className="small muted">{a.entreprise_nom}</div>
+                </td>
+                <td>{formatPeriode(a.debut, a.fin)}</td>
+                <td>{LIBELLES_ORIGINE[a.origine]}</td>
+                <td>
+                  <Precisions a={a} />
+                </td>
+                <td>{boutons(a)}</td>
+              </tr>
+            ))}
+          </tbody>
+        </Tableau>
+      )}
+
+      {presentation === 'cartes' &&
+        liste.map((a) => (
+          <article key={a.id_affectation} className="candidat">
+            <div className="candidat-entete">
+              {caseA(a)}
+              <div className="identite">
+                <b>{personne(a)}</b>
+                <span className="small muted">
+                  <Lien to={`/missions/${a.id_mission}`}>{a.mission_metier}</Lien> · {a.entreprise_nom}
+                  <br />
+                  {formatPeriode(a.debut, a.fin)} · proposé par {LIBELLES_ORIGINE[a.origine]}
+                </span>
+              </div>
+              {boutons(a)}
             </div>
-            <button type="button" className="btn petit" onClick={() => actions.valider(a)}>
-              Valider
-            </button>
-            <button type="button" className="btn secondaire petit" onClick={() => actions.annuler(a)}>
-              Refuser
-            </button>
-          </div>
-          {a.motif && (
-            <div className="candidat-detail">
-              <b className="small">Pourquoi cette proposition</b>
-              <p className="small muted" style={{ margin: '4px 0 0' }}>
-                {a.motif}
-              </p>
-            </div>
-          )}
-          {a.alertes.length > 0 && (
-            <div className="candidat-detail">
-              <b className="small">À régulariser</b>
-              <ul className="verifs">
-                {a.alertes.map((texte) => (
-                  <li key={texte} className="ko">
-                    <span aria-hidden="true">⚠</span> {texte}
-                  </li>
-                ))}
-              </ul>
-            </div>
-          )}
-        </article>
-      ))}
+            {(a.motif || a.alertes.length > 0) && (
+              <div className="candidat-detail">
+                <Precisions a={a} />
+              </div>
+            )}
+          </article>
+        ))}
+
+      {confirmation && (
+        <ConfirmDialog
+          titre="Valider les propositions cochées ?"
+          message={`Vous confirmez ${cochees.length} proposition${pluriel(cochees.length)} : ${cochees.length > 1 ? 'ces intérimaires seront affectés' : 'cet intérimaire sera affecté'} à leur mission et les formalités (DPAE, contrats) se créeront. Celles qui ne peuvent pas être validées (poste déjà pourvu, créneau déjà pris…) seront laissées de côté, avec leur raison.`}
+          libelleConfirmer={`Valider ${cochees.length} proposition${pluriel(cochees.length)}`}
+          onConfirmer={validerSelection}
+          onAnnuler={() => setConfirmation(false)}
+        />
+      )}
     </>
   )
 }

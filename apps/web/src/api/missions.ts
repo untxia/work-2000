@@ -16,10 +16,11 @@ export const affectationsDeMission = (id: number) => requete<Affectation[]>(`/mi
 export const interimairesDisponibles = (id: number) =>
   requete<Disponible[]>(`/missions/${id}/interimaires-disponibles`)
 
-export const proposerAffectation = (idMission: number, idInterimaire: number) =>
+/** Propose un intérimaire sur une mission ; sans `creneau`, c'est toute la période de la mission. */
+export const proposerAffectation = (idMission: number, idInterimaire: number, creneau?: { debut: string; fin: string }) =>
   requete<Affectation>(`/missions/${idMission}/affectations`, {
     method: 'POST',
-    body: { id_interimaire: idInterimaire, origine: 'manuel' },
+    body: { id_interimaire: idInterimaire, origine: 'manuel', ...creneau },
   })
 
 export const proposerAutomatiquement = (idMission: number, nombre?: number) =>
@@ -59,3 +60,13 @@ export const signalerAbsence = (idAffectation: number, motif: string | null, rem
 /** Modifie une mission ; l'API refuse en entier si le planning ne le permet pas (409 avec la raison). */
 export const modifierMission = (id: number, modification: Partial<Omit<MissionSaisie, 'id_entreprise'>>) =>
   requete<Mission>(`/missions/${id}`, { method: 'PATCH', body: modification })
+
+export interface ResultatLotAffectations {
+  validees: Affectation[]
+  /** Propositions laissées telles quelles, avec la raison (déjà prise, postes pourvus…). */
+  refusees: { id_affectation: number; raison: string }[]
+}
+
+/** Valide plusieurs propositions d'un clic ; chacune est jugée seule, avec la règle de la validation seule. */
+export const validerAffectations = (ids: number[]) =>
+  requete<ResultatLotAffectations>('/affectations/valider-lot', { method: 'POST', body: { ids } })

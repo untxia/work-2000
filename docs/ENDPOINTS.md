@@ -195,6 +195,7 @@ Une affectation est **proposée** (par un humain ou par l'agent IA, champ `origi
 | GET | `/affectations/?statut&skip&limit` | Affectations de toutes les missions, par exemple `statut=propose` pour la file « À valider » (`limit` 1–100, défaut 50) | 200 | 422 |
 | GET | `/affectations/{id}` | Détail avec alertes de dossier | 200 | 404 |
 | POST | `/affectations/{id}/valider` | **Clic de validation** : occupe le planning, met à jour la date de dernier contact | 200 | 404, 409 |
+| POST | `/affectations/valider-lot` | `{"ids": [1, 2]}` (200 au plus) : valide plusieurs propositions d'un clic avec la même règle que la validation seule ; chacune est jugée seule, les refusées reviennent avec leur raison (`{"validees": [...], "refusees": [{"id_affectation", "raison"}]}`) | 200 | 422 |
 | POST | `/affectations/{id}/signaler-absence` | `{"motif": "...", "remplacer": true}` : libère le créneau, annule les formalités non transmises et fait **proposer** un remplaçant par l'agent (à valider). Renvoie `absente` et `remplacement` | 200 | 404, 409 |
 | POST | `/affectations/{id}/annuler` | Libère le créneau | 200 | 404, 409 |
 

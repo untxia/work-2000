@@ -364,3 +364,15 @@ table.planning-semaine tbody.groupe-personnes { display: table-row-group; }
 .pastille-na { display: inline-flex; align-items: center; gap: 6px; padding: 2px 10px 2px 4px; border: 1px solid var(--w2k-border); border-radius: 999px; background: var(--w2k-surface); font-size: var(--w2k-text-sm); }
 .pastille-na[style*="--couleur"] { border-color: var(--couleur); padding-left: 10px; }
 .lien-bouton { border: 0; background: transparent; color: var(--w2k-primary); font: inherit; font-size: var(--w2k-text-sm); text-decoration: underline; cursor: pointer; }
+
+/* Semaine : de vraies colonnes (un jour par colonne, séparées par un trait) et le « + » pour assigner */
+table.planning.grille-colonnes { border-collapse: collapse; border-spacing: 0; background: var(--w2k-surface); border: 1px solid var(--w2k-border); border-radius: var(--w2k-radius-md); overflow: clip; }
+table.planning.grille-colonnes thead th,
+table.planning.grille-colonnes tbody td { border: 1px solid var(--w2k-border); border-radius: 0; }
+table.planning.grille-colonnes tbody tr { box-shadow: none; }
+table.planning.grille-colonnes tbody td:first-child { border-radius: 0; }
+table.planning.grille-colonnes .groupe-entete th { border-left: 0; border-right: 0; }
+.plus-assigner { display: flex; align-items: center; justify-content: center; width: 100%; min-height: 28px; margin-top: var(--w2k-space-2); padding: 0; border: 1px dashed var(--w2k-border); border-radius: var(--w2k-radius-sm); background: transparent; color: var(--w2k-text-muted); font-size: var(--w2k-text-lg); line-height: 1; cursor: pointer; opacity: .55; transition: opacity .12s ease, background .12s ease, color .12s ease, border-color .12s ease; }
+td:hover .plus-assigner, .plus-assigner:focus-visible, .plus-assigner:hover { opacity: 1; border-color: var(--w2k-primary); background: var(--w2k-primary-tint); color: var(--w2k-primary); }
+.liste-missions-ouvertes { list-style: none; margin: var(--w2k-space-3) 0 0; padding: 0; display: grid; gap: var(--w2k-space-2); max-height: 50vh; overflow: auto; }
+.liste-missions-ouvertes li { display: flex; align-items: center; justify-content: space-between; gap: var(--w2k-space-3); padding: var(--w2k-space-2) var(--w2k-space-3); border: 1px solid var(--w2k-border); border-left: 5px solid var(--couleur, var(--w2k-primary)); border-radius: var(--w2k-radius-sm); background: var(--w2k-surface); }

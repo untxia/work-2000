@@ -325,4 +325,94 @@ describe('PlanningPage', () => {
     expect(dedans.getByRole('link', { name: 'Café des Arts' })).toBeTruthy()
     expect(dedans.queryByRole('link', { name: 'Boucherie Lafont' })).toBeNull()
   })
+
+  describe('assigner avec le « + »', () => {
+    beforeEach(() => {
+      HTMLDialogElement.prototype.showModal = function () {
+        this.setAttribute('open', '')
+      }
+    })
+
+    /** Comme simulerApi, mais une proposition (POST) répond par une affectation. */
+    function simulerApiAvecProposition() {
+      vi.mocked(fetch).mockImplementation((url, init) => {
+        const adresse = String(url)
+        if (init?.method === 'POST') {
+          return Promise.resolve(new Response(JSON.stringify({ id_affectation: 99, alertes: [] }), { status: 201 }))
+        }
+        const corps = adresse.includes('/interimaires/') ? interimaires : adresse.includes('/candidats/') ? candidats : adresse.includes('/missions/') ? missions : calendrier
+        return Promise.resolve(new Response(JSON.stringify(corps), { status: 200 }))
+      })
+    }
+
+    it('met un « + » dans chaque case d\u2019un intérimaire, pas dans celles d\u2019un candidat', async () => {
+      localStorage.clear()
+      afficher()
+      await screen.findAllByRole('link', { name: 'Léa Roux' })
+      expect(dansLeTableau().getByRole('button', { name: /Assigner Léa Roux le mercredi 4 novembre/ })).toBeTruthy()
+      expect(dansLeTableau().queryByRole('button', { name: /Assigner Jean Dupont/ })).toBeNull()
+      // sept jours, une case chacun
+      expect(dansLeTableau().getAllByRole('button', { name: /Assigner Léa Roux/ })).toHaveLength(7)
+    })
+
+    it('propose l\u2019intérimaire sur une mission ouverte ce jour-là', async () => {
+      localStorage.clear()
+      simulerApiAvecProposition()
+      afficher()
+      await screen.findAllByRole('link', { name: 'Léa Roux' })
+      fireEvent.click(dansLeTableau().getByRole('button', { name: /Assigner Léa Roux le mercredi 4 novembre/ }))
+
+      // les deux missions ouvertes couvrent le 4 novembre ; on choisit celle de Café des Arts
+      const dialogue = await screen.findByRole('dialog', { hidden: true })
+      expect(await within(dialogue).findByText('Café des Arts', { exact: false })).toBeTruthy()
+      const ligne = within(dialogue).getByText('Serveur').closest('li') as HTMLElement
+      fireEvent.click(within(ligne).getByRole('button', { name: 'Proposer' }))
+
+      await vi.waitFor(() => expect(vi.mocked(fetch).mock.calls.some(([, i]) => i?.method === 'POST')).toBe(true))
+      const [url, options] = vi.mocked(fetch).mock.calls.find(([, i]) => i?.method === 'POST')!
+      expect(String(url)).toBe('/api/missions/9/affectations')
+      expect(JSON.parse(String(options?.body))).toEqual({ id_interimaire: 12, origine: 'manuel' }) // toute la mission
+    })
+
+    it('peut ne proposer que le jour choisi', async () => {
+      localStorage.clear()
+      simulerApiAvecProposition()
+      afficher()
+      await screen.findAllByRole('link', { name: 'Léa Roux' })
+      fireEvent.click(dansLeTableau().getByRole('button', { name: /Assigner Léa Roux le mercredi 4 novembre/ }))
+      const dialogue = await screen.findByRole('dialog', { hidden: true })
+      fireEvent.click(await within(dialogue).findByRole('checkbox', { name: /Seulement ce jour/ }))
+      const ligne = within(dialogue).getByText('Serveur').closest('li') as HTMLElement
+      fireEvent.click(within(ligne).getByRole('button', { name: 'Proposer' }))
+
+      await vi.waitFor(() => expect(vi.mocked(fetch).mock.calls.some(([, i]) => i?.method === 'POST')).toBe(true))
+      const corps = JSON.parse(String(vi.mocked(fetch).mock.calls.find(([, i]) => i?.method === 'POST')![1]?.body))
+      expect(corps.debut).toBe('2026-11-04T10:00:00') // le début de la mission ce jour-là
+      expect(corps.fin).toBe('2026-11-05T00:00:00') // la fin du jour
+    })
+
+    it('ne propose pas une mission où la personne a déjà un créneau, et le dit quand il n\u2019y en a plus', async () => {
+      localStorage.clear()
+      afficher()
+      await screen.findAllByRole('link', { name: 'Léa Roux' })
+      // Nadia est déjà sur la mission 7 : seule la mission 9 reste proposable
+      fireEvent.click(dansLeTableau().getByRole('button', { name: /Assigner Nadia Benali le mercredi 4 novembre/ }))
+      const dialogue = await screen.findByRole('dialog', { hidden: true })
+      expect(await within(dialogue).findByText('Café des Arts', { exact: false })).toBeTruthy()
+      expect(within(dialogue).queryByText('Boucher')).toBeNull()
+    })
+
+    it('n\u2019offre pas le « + » en lecture seule', async () => {
+      localStorage.clear()
+      render(
+        <ProfilProvider value={{ ...recruteur, role: 'lecteur' }}>
+          <MemoryRouter>
+            <PlanningPage />
+          </MemoryRouter>
+        </ProfilProvider>,
+      )
+      await screen.findAllByRole('link', { name: 'Léa Roux' })
+      expect(screen.queryByRole('button', { name: /Assigner/ })).toBeNull()
+    })
+  })
 })

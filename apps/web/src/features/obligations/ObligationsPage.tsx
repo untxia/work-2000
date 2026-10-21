@@ -9,6 +9,7 @@ import {
   type Obligation,
   type StatutObligation,
 } from '../../api/obligations'
+import { BarreToutCocher } from '../../components/BarreToutCocher'
 import { ConfirmDialog } from '../../components/ConfirmDialog'
 import { ErrorBanner } from '../../components/ErrorBanner'
 import { Modal } from '../../components/Modal'
@@ -174,21 +175,14 @@ export function ObligationsPage() {
       {loading && !data && <p className="muted">Chargement…</p>}
       {data?.length === 0 && <div className="card vide">Aucune échéance pour ce filtre.</div>}
 
-      {validables.length > 0 && (
-        <div className="barre-liste" role="group" aria-label="Valider plusieurs formalités">
-          <label className="choix">
-            <input
-              type="checkbox"
-              checked={toutCoche}
-              onChange={() => selection.basculerTout(validables.map((o) => o.id_obligation))}
-            />
-            Tout cocher ({validables.length} à valider)
-          </label>
-          <button type="button" className="btn" disabled={cochees.length === 0} onClick={() => setConfirmation(true)}>
-            Valider la sélection ({cochees.length})
-          </button>
-        </div>
-      )}
+      <BarreToutCocher
+        total={validables.length}
+        cochees={cochees.length}
+        toutCoche={toutCoche}
+        onToutCocher={() => selection.basculerTout(validables.map((o) => o.id_obligation))}
+        onValider={() => setConfirmation(true)}
+        libelle="plusieurs formalités"
+      />
 
       {data && data.length > 0 && (
         <div className="zone-liste">
