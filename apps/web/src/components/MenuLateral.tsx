@@ -26,10 +26,9 @@ export function MenuLateral({ entrees, nombres, reduit, onBascule }: Props) {
         title={reduit ? 'Déployer le menu' : 'Ranger le menu'}
         onClick={onBascule}
       >
-        <span aria-hidden="true" className="chevron-menu">
-          {reduit ? '»' : '«'}
-        </span>
-        <span className="libelle-menu">Ranger le menu</span>
+        <svg viewBox="0 0 24 24" aria-hidden="true" className="chevron-menu" data-reduit={reduit}>
+          <path d="M14.5 6.5 9 12l5.5 5.5" />
+        </svg>
       </button>
       {entrees.map((e) => {
         const nombre = e.compteur ? nombres[e.compteur] : 0

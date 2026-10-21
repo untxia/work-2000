@@ -117,15 +117,17 @@
 .shell { transition: grid-template-columns .2s ease; }
 :root[data-relief="on"] { --decalage-menu: var(--hauteur-entete, 112px); } /* l'en-tête reste en haut : le menu se cale dessous */
 .menu a { position: relative; }
-.menu-bascule { display: flex; align-items: center; gap: var(--w2k-space-3); min-height: 36px; padding: 0 var(--w2k-space-3); border: 1px dashed var(--w2k-border); border-radius: var(--w2k-radius-sm); background: transparent; color: var(--w2k-text-muted); font: inherit; font-size: var(--w2k-text-sm); cursor: pointer; }
+/* Bouton du menu : une petite pastille ronde à droite (centrée quand le menu est rangé), la flèche pivote */
+.menu-bascule { display: flex; align-items: center; justify-content: center; align-self: flex-end; width: 32px; height: 32px; margin: 0 var(--w2k-space-1) var(--w2k-space-2) auto; padding: 0; border: 1px solid var(--w2k-border); border-radius: 999px; background: var(--w2k-surface); color: var(--w2k-text-muted); cursor: pointer; transition: color .15s, border-color .15s, background .15s; }
 .menu-bascule:hover { color: var(--w2k-primary); border-color: var(--w2k-primary); background: var(--w2k-primary-tint); }
-.chevron-menu { width: 20px; text-align: center; font-weight: 700; font-size: 1.1rem; }
+.chevron-menu { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; transition: transform .2s ease; }
+.chevron-menu[data-reduit="true"] { transform: rotate(180deg); }
 
 @media (min-width: 768px) {
   .shell[data-menu="reduit"] { grid-template-columns: 68px 1fr; }
   .shell[data-menu="reduit"] .menu { padding-left: var(--w2k-space-1); padding-right: var(--w2k-space-1); }
-  .shell[data-menu="reduit"] .menu a,
-  .shell[data-menu="reduit"] .menu-bascule { justify-content: center; padding-left: 0; padding-right: 0; }
+  .shell[data-menu="reduit"] .menu a { justify-content: center; padding-left: 0; padding-right: 0; }
+  .shell[data-menu="reduit"] .menu-bascule { margin-left: auto; margin-right: auto; }
   /* le nom reste lu par les lecteurs d'écran (et en info-bulle) ; seul l'affichage disparaît */
   .shell[data-menu="reduit"] .libelle-menu { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
   .shell[data-menu="reduit"] .menu .compteur { position: absolute; top: 2px; right: 2px; min-width: 16px; margin: 0; padding: 0 4px; line-height: 16px; font-size: 10px; }

@@ -58,7 +58,7 @@ Journal de ce qui est fait, décidé et reste à faire. **Règle de tenue :** à
 
 **Fait**
 - Le menu de gauche **reste en vue quand on fait défiler la page** (collant). Quand l'en-tête reste en haut (mode relief), le menu se cale juste dessous (`--hauteur-entete`, mesurée automatiquement) ; il défile seul s'il est plus haut que l'écran.
-- Un bouton **« Ranger le menu »** en haut du menu : il ne garde que les **icônes** (compteurs conservés, noms en info-bulle et lus par les lecteurs d'écran) ; le même bouton (« » ») redonne les noms. Le choix est retenu dans le navigateur.
+- Un bouton rond avec une **flèche qui pivote** (plus de texte « Ranger le menu », retiré à la demande) en haut du menu : il ne garde que les **icônes** (compteurs conservés, noms en info-bulle et lus par les lecteurs d'écran) ; le même bouton redonne les noms. Le choix est retenu dans le navigateur.
 - Sur téléphone, le menu reste la barre horizontale d'avant (pas de rangement).
 - 5 tests (menu, bouton, mémorisation du choix).
 
