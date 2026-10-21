@@ -10,12 +10,21 @@ describe('couleurs des thèmes de société', () => {
     expect(themeDe('BTP').nom).toBe('Maçonnerie et bâtiment')
   })
 
-  it('sépare les thèmes courants d\u2019au moins 20 degrés de teinte', () => {
+  it('donne aux thèmes courants des couleurs bien différentes les unes des autres', () => {
     const secteurs = ['Boucherie', 'Maçonnerie', 'Électricité', 'Charpente', 'Agriculture', 'Santé', 'Plomberie',
-      'Automobile', 'Transport', 'Industrie', 'Peinture', 'Restauration']
-    const teintes = secteurs.map((s) => themeDe(s).teinte).sort((x, y) => x - y)
-    for (let i = 1; i < teintes.length; i++) expect(teintes[i] - teintes[i - 1]).toBeGreaterThanOrEqual(20)
-    expect(360 - teintes[teintes.length - 1] + teintes[0]).toBeGreaterThanOrEqual(20)
+      'Automobile', 'Transport', 'Industrie', 'Peinture', 'Restauration', null]
+    const rvb = secteurs.map((s) => {
+      const [h, sat, lum] = themeDe(s).couleur
+      const a = (sat / 100) * Math.min(lum / 100, 1 - lum / 100)
+      const f = (n: number) => 255 * (lum / 100 - a * Math.max(-1, Math.min((n + h / 30) % 12 - 3, 9 - ((n + h / 30) % 12), 1)))
+      return [f(0), f(8), f(4)]
+    })
+    for (let i = 0; i < rvb.length; i++) {
+      for (let j = i + 1; j < rvb.length; j++) {
+        const ecart = Math.hypot(rvb[i][0] - rvb[j][0], rvb[i][1] - rvb[j][1], rvb[i][2] - rvb[j][2])
+        expect(ecart, `${secteurs[i]} / ${secteurs[j]}`).toBeGreaterThan(70)
+      }
+    }
   })
 
   it('calcule une couleur stable pour un secteur inconnu, et la nomme comme le secteur', () => {
@@ -25,12 +34,12 @@ describe('couleurs des thèmes de société', () => {
   })
 
   it('grise une société sans secteur', () => {
-    for (const vide of [null, undefined, '', '  ']) expect(couleurTheme(vide)).toBe('hsl(220 10% 55%)')
+    for (const vide of [null, undefined, '', '  ']) expect(couleurTheme(vide)).toBe('hsl(220 8% 70%)')
     expect(themeDe(null).nom).toBe('Sans secteur')
   })
 
   it('donne une couleur CSS valide et une variable prête à poser', () => {
-    expect(couleurTheme('Boucherie')).toMatch(/^hsl\(\d+ 68% 48%\)$/)
+    expect(couleurTheme('Boucherie')).toMatch(/^hsl\(\d+ \d+% \d+%\)$/)
     expect(styleCouleur('Boucherie')).toEqual({ '--couleur': couleurTheme('Boucherie') })
   })
 })

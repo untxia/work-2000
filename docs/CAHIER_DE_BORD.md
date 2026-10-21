@@ -36,6 +36,16 @@ Journal de ce qui est fait, décidé et reste à faire. **Règle de tenue :** à
 
 ---
 
+## 2026-10-21 — Couleurs des sociétés : bien différentes les unes des autres
+
+**Fait**
+- Les couleurs par thème de société étaient trop proches (mêmes saturation et luminosité, teintes espacées de 25 à 35°). Chaque thème a maintenant une **couleur écrite à la main** qui varie aussi en luminosité et en saturation : rouge, orange, jaune vif, brun sombre, vert, vert canard, bleu ciel, bleu, violet, gris ardoise, magenta, vert citron. Une société sans secteur est un gris clair.
+- Un test exige un écart de couleur minimal entre tous les thèmes. Ajouter un thème = une ligne dans `THEMES` (`lib/couleurs.ts`).
+
+**Limite** : un secteur inconnu prend toujours une teinte calculée sur son nom, qui peut ressembler à un thème existant.
+
+**Commits** : voir l'historique.
+
 ## 2026-10-21 — Espace personnel des intérimaires et des candidats
 
 **Fait**
