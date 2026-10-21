@@ -257,6 +257,7 @@ Quand une affectation est **validée**, trois formalités sont créées : la **D
 |---|---|---|---|---|
 | GET | `/obligations/?statut&skip&limit` | Formalités par échéance croissante (`limit` 1–200, défaut 100) | 200 | 422 |
 | POST | `/obligations/{id}/valider` | **Clic de validation** ; le valideur et la date sont conservés. La DPAE exige le numéro de sécurité sociale de l'intérimaire | 200 | 404, 409 |
+| POST | `/obligations/valider-lot` | `{"ids": [1, 2]}` (200 au plus) : valide plusieurs formalités d'un clic ; chacune est jugée seule, les refusées reviennent avec leur raison (`{"validees": [...], "refusees": [{"id_obligation", "raison"}]}`) | 200 | 422 |
 | POST | `/obligations/{id}/transmettre` | `{"reference": "..."}` : enregistre que le document est parti (la formalité doit être validée) | 200 | 404, 409 |
 
 **Statuts** : `a_faire`, `valide`, `transmis`, `annule`. **Délai** (calculé) : `traite`, `en_retard`, `bientot` (sous 2 jours), `dans_les_delais`. `derniere_minute` est vrai quand la formalité est créée moins de 48 h avant le début de la mission.

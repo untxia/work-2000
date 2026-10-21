@@ -33,3 +33,13 @@ export const validerObligation = (id: number) =>
 
 export const transmettreObligation = (id: number, reference: string | null) =>
   requete<Obligation>(`/obligations/${id}/transmettre`, { method: 'POST', body: { reference } })
+
+export interface ResultatLot {
+  validees: Obligation[]
+  /** Formalités laissées telles quelles, avec la raison (déjà validée, numéro de sécurité sociale manquant…). */
+  refusees: { id_obligation: number; raison: string }[]
+}
+
+/** Valide plusieurs formalités d'un clic ; chacune est jugée seule. */
+export const validerObligations = (ids: number[]) =>
+  requete<ResultatLot>('/obligations/valider-lot', { method: 'POST', body: { ids } })

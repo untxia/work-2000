@@ -134,3 +134,44 @@ def test_la_validation_de_l_affectation_est_idempotente(client, affectation):
 def test_la_formalite_renvoie_la_mission_pour_le_lien(client, affectation):
     client.post(f"/affectations/{affectation['id']}/valider")
     assert {o["id_mission"] for o in _lister(client)} == {affectation["mission"]["id_mission"]}
+
+
+def test_valider_plusieurs_formalites_d_un_clic(client, affectation):
+    client.post(f"/affectations/{affectation['id']}/valider")
+    ids = [o["id_obligation"] for o in _lister(client)]
+    assert len(ids) == 3
+
+    r = client.post("/obligations/valider-lot", json={"ids": ids + [ids[0], 999]})  # un doublon et un inconnu
+    assert r.status_code == 200
+    corps = r.json()
+    assert {o["id_obligation"] for o in corps["validees"]} == set(ids)
+    assert all(o["statut"] == "valide" for o in corps["validees"])
+    assert [x["id_obligation"] for x in corps["refusees"]] == [999]
+
+    # déjà validées : rien ne change, chacune est refusée avec sa raison
+    de_nouveau = client.post("/obligations/valider-lot", json={"ids": ids}).json()
+    assert de_nouveau["validees"] == []
+    assert len(de_nouveau["refusees"]) == 3 and all("déjà" in x["raison"] for x in de_nouveau["refusees"])
+
+
+def test_en_lot_une_dpae_impossible_ne_bloque_pas_les_autres(client, affectation):
+    sans_secu = client.post("/interimaires/", json={"prenom": "Paul", "nom": "Girard", "email": "paul@exemple.fr"}).json()
+    mission = client.post("/missions/", json={
+        "id_entreprise": affectation["mission"]["id_entreprise"], "metier": "Boucher", "localisation": "Pau",
+        "date_debut": DEBUT.isoformat(), "date_fin": FIN.isoformat(),
+    }).json()
+    autre = client.post(
+        f"/missions/{mission['id_mission']}/affectations", json={"id_interimaire": sans_secu["id_interimaire"]}
+    ).json()
+    client.post(f"/affectations/{affectation['id']}/valider")
+    client.post(f"/affectations/{autre['id_affectation']}/valider")
+    toutes = _lister(client)
+    assert len(toutes) == 6
+
+    corps = client.post("/obligations/valider-lot", json={"ids": [o["id_obligation"] for o in toutes]}).json()
+    assert len(corps["validees"]) == 5
+    assert len(corps["refusees"]) == 1 and "numéro de sécurité sociale" in corps["refusees"][0]["raison"]
+
+
+def test_valider_en_lot_exige_au_moins_une_formalite(client):
+    assert client.post("/obligations/valider-lot", json={"ids": []}).status_code == 422

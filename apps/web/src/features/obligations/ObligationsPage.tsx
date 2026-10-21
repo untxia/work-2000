@@ -4,13 +4,16 @@ import {
   listerObligations,
   transmettreObligation,
   validerObligation,
+  validerObligations,
   type DelaiObligation,
   type Obligation,
   type StatutObligation,
 } from '../../api/obligations'
+import { ConfirmDialog } from '../../components/ConfirmDialog'
 import { ErrorBanner } from '../../components/ErrorBanner'
 import { Modal } from '../../components/Modal'
 import { useAsync } from '../../hooks/useAsync'
+import { useSelection } from '../../hooks/useSelection'
 import { formatDateHeure } from '../../lib/format'
 
 const STATUTS: { valeur: StatutObligation | ''; libelle: string }[] = [
@@ -72,8 +75,9 @@ function Transmission({ obligation, onFermer, onFait }: { obligation: Obligation
 }
 
 /**
- * Échéances légales : DPAE et contrats de chaque affectation validée.
- * L'application suit l'échéance et la validation ; elle ne génère ni ne transmet les documents.
+ * Échéances légales : DPAE et contrats de chaque affectation validée, en liste (une ligne par formalité).
+ * On coche les formalités à valider, ou « Tout cocher », puis « Valider la sélection » : une seule confirmation
+ * pour tout. L'application suit l'échéance et la validation ; elle ne génère ni ne transmet les documents.
  */
 export function ObligationsPage() {
   const [filtre, setFiltre] = useState<StatutObligation | ''>('a_faire')
@@ -81,10 +85,37 @@ export function ObligationsPage() {
   const [aTransmettre, setATransmettre] = useState<Obligation>()
   const [info, setInfo] = useState<string>()
   const [erreurAction, setErreurAction] = useState<Error>()
+  const selection = useSelection()
+  const [confirmation, setConfirmation] = useState(false)
+  const [refusees, setRefusees] = useState<string[]>([])
+
+  // Seules les formalités « à valider » se cochent : les autres sont déjà passées ou attendent leur transmission.
+  const validables = (data ?? []).filter((o) => o.statut === 'a_faire')
+  const cochees = validables.filter((o) => selection.ids.has(o.id_obligation))
+  const toutCoche = validables.length > 0 && cochees.length === validables.length
+
+  async function validerSelection() {
+    setConfirmation(false)
+    setErreurAction(undefined)
+    setInfo(undefined)
+    try {
+      const { validees, refusees: refus } = await validerObligations(cochees.map((o) => o.id_obligation))
+      const nom = (id: number) => data?.find((o) => o.id_obligation === id)
+      setInfo(
+        `${validees.length} formalité${validees.length > 1 ? 's' : ''} validée${validees.length > 1 ? 's' : ''}. Transmettez les documents, puis marquez-les comme transmis.`,
+      )
+      setRefusees(refus.map((r) => `${nom(r.id_obligation)?.libelle ?? 'Formalité'} de ${nom(r.id_obligation)?.interimaire_nom ?? '?'} : ${r.raison}`))
+      selection.vider()
+      reload()
+    } catch (e) {
+      setErreurAction(e as Error)
+    }
+  }
 
   async function valider(o: Obligation) {
     setErreurAction(undefined)
     setInfo(undefined)
+    setRefusees([])
     try {
       await validerObligation(o.id_obligation)
       setInfo(`${o.libelle} de ${o.interimaire_nom} validé(e). Transmettez le document, puis marquez-le comme transmis.`)
@@ -110,7 +141,10 @@ export function ObligationsPage() {
           <select
             id="filtre-obligation"
             value={filtre}
-            onChange={(e) => setFiltre(e.target.value as StatutObligation | '')}
+            onChange={(e) => {
+              setFiltre(e.target.value as StatutObligation | '')
+              selection.vider()
+            }}
           >
             {STATUTS.map((s) => (
               <option key={s.valeur} value={s.valeur}>
@@ -124,13 +158,45 @@ export function ObligationsPage() {
       {error && <ErrorBanner error={error} />}
       {erreurAction && <ErrorBanner error={erreurAction} />}
       {info && <div className="info">{info}</div>}
+      {refusees.length > 0 && (
+        <div className="alerte" role="alert">
+          <span aria-hidden="true">⚠</span>
+          <div>
+            <div>{refusees.length} formalité{refusees.length > 1 ? 's' : ''} n'{refusees.length > 1 ? 'ont' : 'a'} pas pu être validée{refusees.length > 1 ? 's' : ''} :</div>
+            <ul className="liste-simple">
+              {refusees.map((r) => (
+                <li key={r}>{r}</li>
+              ))}
+            </ul>
+          </div>
+        </div>
+      )}
       {loading && !data && <p className="muted">Chargement…</p>}
       {data?.length === 0 && <div className="card vide">Aucune échéance pour ce filtre.</div>}
 
+      {validables.length > 0 && (
+        <div className="barre-liste" role="group" aria-label="Valider plusieurs formalités">
+          <label className="choix">
+            <input
+              type="checkbox"
+              checked={toutCoche}
+              onChange={() => selection.basculerTout(validables.map((o) => o.id_obligation))}
+            />
+            Tout cocher ({validables.length} à valider)
+          </label>
+          <button type="button" className="btn" disabled={cochees.length === 0} onClick={() => setConfirmation(true)}>
+            Valider la sélection ({cochees.length})
+          </button>
+        </div>
+      )}
+
       {data && data.length > 0 && (
-        <table>
+        <table className="defilante liste-echeances">
           <thead>
             <tr>
+              <th className="col-selection">
+                <span className="sr-only">Sélection</span>
+              </th>
               <th>Formalité</th>
               <th>Intérimaire</th>
               <th>Mission</th>
@@ -145,7 +211,17 @@ export function ObligationsPage() {
             {data.map((o) => {
               const d = LIBELLES_DELAI[o.delai]
               return (
-                <tr key={o.id_obligation}>
+                <tr key={o.id_obligation} className={selection.ids.has(o.id_obligation) ? 'cochee' : undefined}>
+                  <td className="col-selection">
+                    {o.statut === 'a_faire' && (
+                      <input
+                        type="checkbox"
+                        aria-label={`Sélectionner ${o.libelle} de ${o.interimaire_nom}`}
+                        checked={selection.ids.has(o.id_obligation)}
+                        onChange={() => selection.basculer(o.id_obligation)}
+                      />
+                    )}
+                  </td>
                   <td>
                     <b>{o.libelle}</b>
                     {o.derniere_minute && o.statut !== 'transmis' && o.statut !== 'annule' && (
@@ -188,6 +264,16 @@ export function ObligationsPage() {
             })}
           </tbody>
         </table>
+      )}
+
+      {confirmation && (
+        <ConfirmDialog
+          titre="Valider les formalités cochées ?"
+          message={`Vous confirmez avoir vérifié ${cochees.length} formalité${cochees.length > 1 ? 's' : ''} (DPAE, contrats) : elles seront marquées « validées » à votre nom. Les documents ne sont pas envoyés par Vyra : transmettez-les ensuite.`}
+          libelleConfirmer={`Valider ${cochees.length} formalité${cochees.length > 1 ? 's' : ''}`}
+          onConfirmer={validerSelection}
+          onAnnuler={() => setConfirmation(false)}
+        />
       )}
 
       {aTransmettre && (

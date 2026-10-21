@@ -1,4 +1,4 @@
-import { cleanup, fireEvent, render, screen } from '@testing-library/react'
+import { cleanup, fireEvent, render, screen, within } from '@testing-library/react'
 import { MemoryRouter } from 'react-router-dom'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { Obligation } from '../../api/obligations'
@@ -99,5 +99,78 @@ describe('ObligationsPage — dernière minute', () => {
     afficher()
     await screen.findByText('DPAE')
     expect(screen.queryByText('⚠ Dernière minute')).toBeNull()
+  })
+
+  describe('validation en lot', () => {
+    const trois = [
+      obligation({ id_obligation: 1, interimaire_nom: 'Ana Test' }),
+      obligation({ id_obligation: 2, interimaire_nom: 'Ben Test', type_obligation: 'contrat_mission', libelle: 'Contrat de mission' }),
+      obligation({ id_obligation: 3, interimaire_nom: 'Chloé Test', statut: 'valide' }), // déjà validée : pas de case
+    ]
+
+    it('est une liste (pas des cartes) avec une case par formalité à valider', async () => {
+      vi.mocked(fetch).mockReturnValue(json(trois))
+      afficher()
+      await screen.findByText('Ana Test')
+      expect(document.querySelector('table.defilante.liste-echeances')).toBeTruthy()
+      expect(screen.getAllByRole('checkbox', { name: /Sélectionner/ })).toHaveLength(2)
+    })
+
+    it('« Tout cocher » coche toutes les formalités à valider, puis les décoche', async () => {
+      vi.mocked(fetch).mockReturnValue(json(trois))
+      afficher()
+      await screen.findByText('Ana Test')
+      const bouton = () => screen.getByRole('button', { name: /Valider la sélection/ }) as HTMLButtonElement
+      expect(bouton().disabled).toBe(true)
+
+      fireEvent.click(screen.getByRole('checkbox', { name: /Tout cocher/ }))
+      expect(bouton().textContent).toContain('(2)')
+      expect(bouton().disabled).toBe(false)
+
+      fireEvent.click(screen.getByRole('checkbox', { name: /Tout cocher/ }))
+      expect(bouton().textContent).toContain('(0)')
+    })
+
+    it('valide toute la sélection après une seule confirmation', async () => {
+      vi.mocked(fetch).mockImplementation((_url, init) =>
+        init?.method === 'POST'
+          ? json({ validees: [obligation({ id_obligation: 1, statut: 'valide' }), obligation({ id_obligation: 2, statut: 'valide' })], refusees: [] })
+          : json(trois),
+      )
+      afficher()
+      await screen.findByText('Ana Test')
+      fireEvent.click(screen.getByRole('checkbox', { name: /Tout cocher/ }))
+      fireEvent.click(screen.getByRole('button', { name: /Valider la sélection/ }))
+
+      // rien ne part avant la confirmation
+      expect(appels().some((a) => a.startsWith('POST'))).toBe(false)
+      const dialogue = await screen.findByRole('dialog', { hidden: true })
+      fireEvent.click(within(dialogue).getByRole('button', { name: 'Valider 2 formalités' }))
+
+      expect(await screen.findByText(/2 formalités validées/)).toBeTruthy()
+      const [, options] = vi.mocked(fetch).mock.calls.find(([, i]) => i?.method === 'POST')!
+      expect(JSON.parse(String(options?.body))).toEqual({ ids: [1, 2] })
+      expect(appels()).toContain('POST /api/obligations/valider-lot')
+    })
+
+    it('dit lesquelles n\u2019ont pas pu être validées, et pourquoi', async () => {
+      vi.mocked(fetch).mockImplementation((_url, init) =>
+        init?.method === 'POST'
+          ? json({
+              validees: [obligation({ id_obligation: 2, statut: 'valide' })],
+              refusees: [{ id_obligation: 1, raison: 'DPAE impossible : le numéro de sécurité sociale de l\u2019intérimaire manque' }],
+            })
+          : json(trois),
+      )
+      afficher()
+      await screen.findByText('Ana Test')
+      fireEvent.click(screen.getByRole('checkbox', { name: /Tout cocher/ }))
+      fireEvent.click(screen.getByRole('button', { name: /Valider la sélection/ }))
+      fireEvent.click(within(await screen.findByRole('dialog', { hidden: true })).getByRole('button', { name: 'Valider 2 formalités' }))
+
+      expect(await screen.findByText(/1 formalité validée\./)).toBeTruthy()
+      expect(screen.getByText(/1 formalité n'a pas pu être validée/)).toBeTruthy()
+      expect(screen.getByText(/DPAE de Ana Test : DPAE impossible/)).toBeTruthy()
+    })
   })
 })

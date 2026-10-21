@@ -4,7 +4,7 @@ from datetime import datetime
 from typing import Optional
 
 from fastapi import APIRouter, Depends, HTTPException, Query
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 from sqlalchemy.orm import Session
 
 from app import models as m
@@ -88,6 +88,45 @@ def lister_obligations(
         q = q.filter(m.ObligationContrat.statut == statut)
     q = q.order_by(m.ObligationContrat.echeance, m.ObligationContrat.id_obligation)
     return [_out(o) for o in q.offset(skip).limit(limit)]
+
+
+class LotIn(BaseModel):
+    ids: list[int] = Field(min_length=1, max_length=200)
+
+
+class RefusLot(BaseModel):
+    id_obligation: int
+    raison: str
+
+
+class ResultatLot(BaseModel):
+    validees: list[ObligationOut]
+    #: Formalités laissées telles quelles, avec la raison (déjà validée, numéro de sécu manquant...).
+    refusees: list[RefusLot]
+
+
+@router.post("/valider-lot", response_model=ResultatLot)
+def valider_lot(body: LotIn, acteur: Acteur = Depends(authentifier), db: Session = Depends(get_db)):
+    """Valide plusieurs formalités d'un clic (le valideur est le même pour toutes).
+
+    Chaque formalité est jugée seule : celles qui ne peuvent pas être validées sont renvoyées avec leur raison, sans
+    empêcher les autres.
+    """
+    validees: list[m.ObligationContrat] = []
+    refusees: list[RefusLot] = []
+    for id_obligation in dict.fromkeys(body.ids):  # sans doublon, dans l'ordre demandé
+        o = db.get(m.ObligationContrat, id_obligation)
+        if o is None:
+            refusees.append(RefusLot(id_obligation=id_obligation, raison="Formalité non trouvée"))
+            continue
+        try:
+            obligations.valider(o, acteur.email)
+        except obligations.ObligationNonTraitable as e:
+            refusees.append(RefusLot(id_obligation=id_obligation, raison=str(e)))
+        else:
+            validees.append(o)
+    db.commit()
+    return ResultatLot(validees=[_out(o) for o in validees], refusees=refusees)
 
 
 @router.post("/{id_obligation}/valider", response_model=ObligationOut)

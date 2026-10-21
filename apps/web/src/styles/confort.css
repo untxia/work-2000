@@ -86,3 +86,10 @@
 .oeil:hover, .oeil[aria-pressed="true"] { color: var(--w2k-primary); background: var(--w2k-primary-tint); }
 .oeil .icone { width: 22px; height: 22px; stroke: currentColor; fill: none; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
 .erreur-champ { margin: 0 0 var(--w2k-space-3); color: var(--w2k-danger); font-size: var(--w2k-text-sm); }
+
+/* Échéances : une vraie liste (une ligne par formalité), avec cases à cocher et « Tout cocher » */
+.barre-liste { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--w2k-space-3); margin-bottom: var(--w2k-space-3); padding: var(--w2k-space-2) var(--w2k-space-4); border: 1px solid var(--w2k-border); border-radius: var(--w2k-radius-md); background: var(--w2k-surface); }
+.liste-echeances { font-size: var(--w2k-text-sm); }
+.liste-echeances th, .liste-echeances td { padding: var(--w2k-space-2) var(--w2k-space-3); text-align: left; vertical-align: top; border-bottom: 1px solid var(--w2k-border); }
+.liste-echeances tbody tr:hover { background: var(--w2k-primary-tint); }
+.liste-echeances tbody tr.cochee { background: color-mix(in srgb, var(--w2k-primary) 10%, var(--w2k-surface)); }

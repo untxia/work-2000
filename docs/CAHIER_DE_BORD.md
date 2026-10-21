@@ -32,6 +32,20 @@ Journal de ce qui est fait, décidé et reste à faire. **Règle de tenue :** à
 
 ---
 
+## 2026-10-21 — Échéances en liste, validation en lot
+
+**Fait**
+- L'écran Échéances s'affichait en cartes (le relief transforme chaque ligne de tableau en carte) : c'est maintenant une **vraie liste**, une ligne par formalité, lisible d'un coup d'œil (classe `defilante`).
+- **Cases à cocher** sur les formalités à valider, **« Tout cocher »** et **« Valider la sélection (N) »** : une seule confirmation (« Vous confirmez avoir vérifié N formalités… ») au lieu d'un clic par ligne.
+- API : `POST /obligations/valider-lot` (200 formalités au plus). Chaque formalité est jugée seule : celles qui ne peuvent pas partir (DPAE sans numéro de sécurité sociale, déjà validée) reviennent avec leur raison et sont affichées sous la liste, sans bloquer les autres. 3 tests API, 4 tests interface.
+
+**Décisions**
+- La validation reste un acte humain : le lot passe par une confirmation qui rappelle le nombre, le valideur est conservé comme pour une validation seule.
+- Pas d'annulation après coup (il n'existe pas de « dévalider ») : d'où la confirmation plutôt que le délai d'annulation des autres écrans.
+
+**Questions ouvertes**
+- Faut-il aussi « Tout cocher » pour **marquer comme transmis** (une référence commune pour plusieurs DPAE) ?
+
 ## 2026-10-21 — Couleurs du planning : une par thème de société
 
 **Fait**
