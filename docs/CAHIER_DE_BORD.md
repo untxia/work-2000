@@ -32,6 +32,16 @@ Journal de ce qui est fait, décidé et reste à faire. **Règle de tenue :** à
 
 ---
 
+## 2026-10-21 — Menu de gauche : il suit la lecture et se range
+
+**Fait**
+- Le menu de gauche **reste en vue quand on fait défiler la page** (collant). Quand l'en-tête reste en haut (mode relief), le menu se cale juste dessous (`--hauteur-entete`, mesurée automatiquement) ; il défile seul s'il est plus haut que l'écran.
+- Un bouton **« Ranger le menu »** en haut du menu : il ne garde que les **icônes** (compteurs conservés, noms en info-bulle et lus par les lecteurs d'écran) ; le même bouton (« » ») redonne les noms. Le choix est retenu dans le navigateur.
+- Sur téléphone, le menu reste la barre horizontale d'avant (pas de rangement).
+- 5 tests (menu, bouton, mémorisation du choix).
+
+**Limite** : le choix est personnel, non partagé entre utilisateurs (voir « Pièges connus »).
+
 ## 2026-10-21 — « À valider » : une seule ligne par personne
 
 **Fait**

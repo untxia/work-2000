@@ -112,3 +112,28 @@
 /* Un écran qui porte le repère `.pleine-largeur` prend toute la largeur (comme le planning) */
 .contenu:has(.pleine-largeur) { max-width: none; }
 .liste-dense.une-ligne td.tronque { max-width: 24vw; }
+
+/* Menu de gauche : il suit la lecture (sticky, voir app.css) et se range en icônes seules */
+.shell { transition: grid-template-columns .2s ease; }
+:root[data-relief="on"] { --decalage-menu: var(--hauteur-entete, 112px); } /* l'en-tête reste en haut : le menu se cale dessous */
+.menu a { position: relative; }
+.menu-bascule { display: flex; align-items: center; gap: var(--w2k-space-3); min-height: 36px; padding: 0 var(--w2k-space-3); border: 1px dashed var(--w2k-border); border-radius: var(--w2k-radius-sm); background: transparent; color: var(--w2k-text-muted); font: inherit; font-size: var(--w2k-text-sm); cursor: pointer; }
+.menu-bascule:hover { color: var(--w2k-primary); border-color: var(--w2k-primary); background: var(--w2k-primary-tint); }
+.chevron-menu { width: 20px; text-align: center; font-weight: 700; font-size: 1.1rem; }
+
+@media (min-width: 768px) {
+  .shell[data-menu="reduit"] { grid-template-columns: 68px 1fr; }
+  .shell[data-menu="reduit"] .menu { padding-left: var(--w2k-space-1); padding-right: var(--w2k-space-1); }
+  .shell[data-menu="reduit"] .menu a,
+  .shell[data-menu="reduit"] .menu-bascule { justify-content: center; padding-left: 0; padding-right: 0; }
+  /* le nom reste lu par les lecteurs d'écran (et en info-bulle) ; seul l'affichage disparaît */
+  .shell[data-menu="reduit"] .libelle-menu { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+  .shell[data-menu="reduit"] .menu .compteur { position: absolute; top: 2px; right: 2px; min-width: 16px; margin: 0; padding: 0 4px; line-height: 16px; font-size: 10px; }
+}
+
+@media (min-width: 768px) {
+  /* Un menu qui suit la lecture doit tenir dans l'écran : entrées un peu plus serrées, barre de défilement fine */
+  .menu { scrollbar-width: thin; padding-right: var(--w2k-space-1); }
+  .menu a { min-height: 36px; }
+  .menu .compteur { margin-left: auto; }
+}

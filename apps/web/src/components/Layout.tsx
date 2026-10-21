@@ -4,6 +4,8 @@ import { effacerJeton } from '../api/client'
 import { useATraiter } from '../hooks/useATraiter'
 import { useEtiquettesTableaux } from '../hooks/useEtiquettesTableaux'
 import { useInclinaison } from '../hooks/useInclinaison'
+import { useHauteurEntete } from '../hooks/useHauteurEntete'
+import { useMenuReduit } from '../hooks/useMenuReduit'
 import { useRaccourcis } from '../hooks/useRaccourcis'
 import { ENTREES, type Compteur } from '../lib/navigation'
 import { useProfil } from '../session/Session'
@@ -12,6 +14,7 @@ import { CentreNotifications } from './CentreNotifications'
 import { FicheFlottante } from './FicheFlottante'
 import { DateHeure } from './DateHeure'
 import { IconeMenu } from './IconeMenu'
+import { MenuLateral } from './MenuLateral'
 import { Marque } from './Marque'
 import { MotifEntete } from './MotifEntete'
 import { FournisseurNotifications } from './Notifications'
@@ -31,6 +34,9 @@ const INDICATEURS: { compteur: Compteur; vers: string; libelle: string; icone: s
 export function Layout() {
   const profil = useProfil()
   const contenu = useRef<HTMLElement>(null)
+  const entete = useRef<HTMLElement>(null)
+  const [menuReduit, basculerMenu] = useMenuReduit()
+  useHauteurEntete(entete)
   useEtiquettesTableaux(() => contenu.current)
   useInclinaison(() => contenu.current)
   const navigate = useNavigate()
@@ -64,9 +70,9 @@ export function Layout() {
 
   return (
     <FournisseurNotifications>
-    <div className="shell">
+    <div className="shell" data-menu={menuReduit ? 'reduit' : undefined}>
       <div className="fond-image" aria-hidden="true" />
-      <header className="topbar">
+      <header className="topbar" ref={entete}>
         <MotifEntete />
         <Marque grande />
         <DateHeure prenom={profil.via === 'jeton' ? profil.nom.split(' ')[0] : undefined} />
@@ -104,22 +110,12 @@ export function Layout() {
           )}
         </div>
       </header>
-      <nav className="menu" aria-label="Navigation principale">
-        {ENTREES.filter((e) => !e.admin || profil.role === 'admin').map((e) => {
-          const nombre = e.compteur ? nombres[e.compteur] : 0
-          return (
-            <NavLink key={e.vers} to={e.vers} viewTransition>
-              <IconeMenu vers={e.vers} />
-              {e.libelle}
-              {nombre > 0 && (
-                <span className="compteur" aria-label={`${nombre} en attente`}>
-                  {nombre}
-                </span>
-              )}
-            </NavLink>
-          )
-        })}
-      </nav>
+      <MenuLateral
+        entrees={ENTREES.filter((e) => !e.admin || profil.role === 'admin')}
+        nombres={nombres}
+        reduit={menuReduit}
+        onBascule={basculerMenu}
+      />
       <main className="contenu" ref={contenu}>
         <Outlet />
       </main>
