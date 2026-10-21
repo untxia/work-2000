@@ -52,6 +52,8 @@ class CreneauCalendrier(BaseModel):
     interimaire_nom: str
     id_entreprise: int
     entreprise: str
+    #: Secteur de l'entreprise : il donne sa couleur (une par thème, pas une par société).
+    secteur: Optional[str]
     metier: str
     localisation: str
     debut: datetime
@@ -109,6 +111,7 @@ def calendrier(
                 interimaire_nom=f"{a.interimaire.prenom} {a.interimaire.nom}",
                 id_entreprise=a.mission.id_entreprise,
                 entreprise=a.mission.entreprise.nom,
+                secteur=a.mission.entreprise.secteur,
                 metier=a.mission.metier,
                 localisation=a.mission.localisation,
                 debut=a.debut,

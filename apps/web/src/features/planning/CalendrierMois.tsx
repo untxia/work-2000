@@ -133,7 +133,7 @@ export function CalendrierMois({
                           e.dataTransfer.setData('text/plain', `${l.c.id_mission}|${midi.toISOString()}|${l.c.metier} chez ${l.c.entreprise}`)
                           e.dataTransfer.effectAllowed = 'move'
                         }}
-                        style={{ ...styleCouleur(l.c.id_entreprise), ['--personne' as string]: couleurPersonne(`interimaire:${l.c.id_interimaire}`) }}
+                        style={{ ...styleCouleur(l.c.secteur), ['--personne' as string]: couleurPersonne(`interimaire:${l.c.id_interimaire}`) }}
                       >
                         <Avatar nom={l.c.interimaire_nom} taille={26} cle={`interimaire:${l.c.id_interimaire}`} />
                         <Lien

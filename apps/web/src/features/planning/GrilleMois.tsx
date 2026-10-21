@@ -85,7 +85,7 @@ export function GrilleMois({ calendrier, debut }: { calendrier: Calendrier; debu
                   <td
                     key={jour.toISOString()}
                     className={classe}
-                    style={creneaux.length > 0 ? styleCouleur((creneaux.find((c) => c.statut === 'valide') ?? creneaux[0]).id_entreprise) : undefined}
+                    style={creneaux.length > 0 ? styleCouleur((creneaux.find((c) => c.statut === 'valide') ?? creneaux[0]).secteur) : undefined}
                   >
                     {creneaux.map((c) => (
                       <Lien

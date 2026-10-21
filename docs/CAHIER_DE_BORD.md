@@ -32,6 +32,21 @@ Journal de ce qui est fait, décidé et reste à faire. **Règle de tenue :** à
 
 ---
 
+## 2026-10-21 — Couleurs du planning : une par thème de société
+
+**Fait**
+- La couleur suit le **secteur** de la société, plus la société : « Boucherie », « Charcuterie » et « Alimentaire » partagent la même couleur, comme « Maçonnerie » et « BTP ». Douze thèmes courants ont une teinte fixe bien séparée (boucherie, maçonnerie, électricité, charpente et menuiserie, agriculture, santé et services, plomberie, automobile, transport, industrie, peinture, restauration) ; un autre secteur prend une teinte calculée sur son nom ; sans secteur, la société est grise.
+- La légende liste les **thèmes** présents (plus les sociétés). L'API renvoie le `secteur` de chaque créneau du calendrier et `entreprise_secteur` de chaque mission.
+- Le choix d'une couleur par société (fiche société) est **retiré** : il contredisait la règle. Les données de démonstration reçoivent des secteurs plus fins.
+
+**Décisions**
+- Le « thème » est le champ `secteur` de la société (texte libre) : pour séparer des métiers que le thème regroupe, saisir un secteur plus précis (« Charpente », « Menuiserie »).
+- Pas de couleur choisie à la main pour l'instant.
+
+**Questions ouvertes**
+- Faut-il une liste fermée de secteurs (menu déroulant) à la place du texte libre, pour éviter les fautes de frappe ?
+- Faut-il pouvoir changer la couleur d'un thème (réglages) ?
+
 ## 2026-10-21 — Planning : « non assignés » et recherche par type
 
 **Fait**

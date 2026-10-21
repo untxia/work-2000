@@ -13,6 +13,7 @@ const calendrier: Calendrier = {
       interimaire_nom: 'Marc Lacaze',
       id_entreprise: 4,
       entreprise: 'Café "des Arts"',
+      secteur: 'Restauration',
       metier: 'Serveur',
       localisation: 'Pau',
       debut: '2026-10-16T10:00:00',

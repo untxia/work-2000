@@ -19,7 +19,8 @@ def _interimaire(client, prenom, nom="Test", ville="Pau"):
 
 @pytest.fixture()
 def entreprise(client):
-    r = client.post("/entreprises-utilisatrices/", json={"nom": "Boucherie Lafont", "email_contact": "rh@lafont.fr"})
+    corps = {"nom": "Boucherie Lafont", "email_contact": "rh@lafont.fr", "secteur": "Boucherie"}
+    r = client.post("/entreprises-utilisatrices/", json=corps)
     return r.json()["id_entreprise"]
 
 
@@ -140,6 +141,7 @@ def test_calendrier_reunit_creneaux_et_indisponibilites(client, entreprise):
     assert corps["creneaux"][0]["interimaire_nom"] == "Ana Test"
     assert corps["creneaux"][0]["entreprise"] == "Boucherie Lafont"
     assert corps["creneaux"][0]["id_entreprise"] == entreprise
+    assert corps["creneaux"][0]["secteur"] == "Boucherie"  # le secteur donne la couleur
     assert [x["id_interimaire"] for x in corps["indisponibilites"]] == [b]
     assert id_valide in {c["id_affectation"] for c in corps["creneaux"]}
 
@@ -283,3 +285,8 @@ def test_suppression_possible_avec_seulement_des_missions_passees(client, entrep
     id_mission = _mission(client, entreprise, datetime(2024, 1, 8, 8), datetime(2024, 1, 12, 17))
     _valider(client, id_mission, i)
     assert client.delete(f"/interimaires/{i}").status_code == 204
+
+
+def test_la_mission_renvoie_le_secteur_de_son_entreprise(client, entreprise):
+    id_mission = _mission(client, entreprise)
+    assert client.get(f"/missions/{id_mission}").json()["entreprise_secteur"] == "Boucherie"

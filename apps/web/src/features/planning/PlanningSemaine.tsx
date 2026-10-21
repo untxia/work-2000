@@ -9,7 +9,7 @@ import { ErrorBanner } from '../../components/ErrorBanner'
 import { Lien } from '../../components/Lien'
 import { useAsync } from '../../hooks/useAsync'
 import { couvreJour, horaireDuJour, joursDeLaSemaine, memeJour, numeroSemaine } from '../../lib/calendrier'
-import { couleurEntreprise } from '../../lib/couleurs'
+import { couleurTheme } from '../../lib/couleurs'
 import { attributsPersonne } from '../apercu/carte'
 
 const jourCourt = new Intl.DateTimeFormat('fr-FR', { weekday: 'short', day: 'numeric', month: 'numeric' })
@@ -250,7 +250,7 @@ export function PlanningSemaine({ calendrier, lundi }: { calendrier: Calendrier;
                                   <li
                                     key={c.id_affectation}
                                     className={`creneau ${c.statut}`}
-                                    style={{ ['--couleur' as string]: couleurEntreprise(c.id_entreprise) }}
+                                    style={{ ['--couleur' as string]: couleurTheme(c.secteur) }}
                                   >
                                     <span className="societe">{c.entreprise}</span>
                                     <Lien to={`/missions/${c.id_mission}`}>{c.metier}</Lien>

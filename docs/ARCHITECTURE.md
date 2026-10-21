@@ -118,7 +118,7 @@ src/
 | Vues enregistrées des listes, sélection groupée (export, message) | `components/VuesEnregistrees.tsx`, `hooks/useSelection.ts`, `components/BarreSelection.tsx` |
 | Visite guidée de la première ouverture (« Revoir » dans Paramètres) | `components/VisiteGuidee.tsx` |
 | États vides illustrés et squelettes de chargement | `components/EtatVide.tsx`, `components/Squelette.tsx` |
-| Couleur de chaque entreprise et de chaque personne (avatars, pastilles, planning) | `lib/couleurs.ts` (`couleurEntreprise`, `couleurPersonne`), `components/Avatar.tsx` |
+| Couleur par **thème** de société (son secteur) et par personne (avatars, pastilles, planning) ; la liste des thèmes et leurs mots-clés | `lib/couleurs.ts` (`THEMES`, `couleurTheme`, `couleurPersonne`), `components/Avatar.tsx` ; le secteur vient de l'API (`secteur` d'un créneau, `entreprise_secteur` d'une mission) |
 | Peupler une base de démonstration (30 entreprises, 50 intérimaires, 50 candidats, missions) | `apps/api/scripts/peupler_demo.py` — relançable sans doublons ; `--url`, `--cle` |
 | Palette Vyra (couleurs plus vives, surcharge de la charte) | `styles/vyra.css` |
 | Envoi à plusieurs (aperçu, suggestions de l'agent, envoi immédiat) | `routers/messages.py` (`preparer_messages`, `apercu`, `suggerer`), `services/agent.py` (`suggerer_destinataires`, `valeurs_mission`) ; interface : `features/messages/NouveauMessageDialog.tsx` |
@@ -212,7 +212,7 @@ python -m app.services.comptes creer-admin --email x --nom "Nom"   # premier adm
 - **Doublon d'envoi :** détecté par couple candidat/entreprise (`raisons_blocage`), alors que la base n'impose l'unicité que par triplet candidat/entreprise/périmètre. Les documents (MCD RG5 et RG6) décrivent les deux.
 - **Localisation :** le scoring compare des noms de ville ; la distance réelle et le rayon ne sont pas calculés.
 - **Authentification :** comptes et rôles en place ; le blocage après échecs de connexion est en mémoire d'un seul processus (plusieurs instances = compteur par instance) ; un jeton vit jusqu'à expiration sauf compte désactivé ; rotation de la clé de chiffrement non faite.
-- **Réglages mémorisés dans le navigateur :** vues enregistrées des listes, blocs du tableau de bord, couleur choisie d'une entreprise, visite guidée déjà vue. Ils ne sont ni partagés entre utilisateurs ni conservés si le navigateur est vidé (`localStorage`) ; les rendre communs demanderait une table en base.
+- **Réglages mémorisés dans le navigateur :** vues enregistrées des listes, blocs du tableau de bord, visite guidée déjà vue. Ils ne sont ni partagés entre utilisateurs ni conservés si le navigateur est vidé (`localStorage`) ; les rendre communs demanderait une table en base.
 - **Réponses aux messages :** aucun canal entrant n'est branché ; « Marquer comme répondu » est une saisie manuelle (`message.reponse_le`), et « à relancer » en découle (3 jours, `lib/relance.ts`).
 - **Annulation après action :** la validation part après 6 s (`components/Notifications.tsx`) ; fermer l'onglet pendant ce délai abandonne l'action, rien n'a été envoyé à l'API.
 - **Non assignés :** la ligne lit les 100 premiers intérimaires et les 100 premières missions (comme les autres listes) ; une proposition non validée ne compte pas comme une assignation ; les candidats n'y figurent pas (ils ne sont pas affectables avant d'être intérimaires).

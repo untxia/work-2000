@@ -202,13 +202,13 @@ Une affectation est **proposée** (par un humain ou par l'agent IA, champ `origi
 
 **Annulation d'une mission** : tous ses créneaux passent à `annule`.
 
-**Réponses** : une mission renvoie `entreprise_nom` ; une affectation renvoie `interimaire_nom`, `mission_metier`, `mission_debut`, `mission_fin`, `entreprise_nom` et ses `alertes` (phrases lisibles, par exemple « Pièce manquante : pièce d'identité »), pour l'affichage.
+**Réponses** : une mission renvoie `entreprise_nom` et `entreprise_secteur` ; une affectation renvoie `interimaire_nom`, `mission_metier`, `mission_debut`, `mission_fin`, `entreprise_nom` et ses `alertes` (phrases lisibles, par exemple « Pièce manquante : pièce d'identité »), pour l'affichage.
 
 ## Calendrier — `/planning`
 
 | Méthode | Route | Description | Succès | Erreurs |
 |---|---|---|---|---|
-| GET | `/planning/?du&au&id_interimaire` | **Calendrier** : créneaux (proposés ou validés, hors annulés, avec `id_entreprise` pour la couleur) et indisponibilités des intérimaires actifs qui chevauchent [du, au[ ; 93 jours au plus ; `id_interimaire` limite à une personne | 200 | 401, 422 |
+| GET | `/planning/?du&au&id_interimaire` | **Calendrier** : créneaux (proposés ou validés, hors annulés, avec `id_entreprise` et `secteur` : la couleur est celle du secteur, pas de la société) et indisponibilités des intérimaires actifs qui chevauchent [du, au[ ; 93 jours au plus ; `id_interimaire` limite à une personne | 200 | 401, 422 |
 
 **Modification d'une mission** (`PATCH /missions/{id}`) : les dates et le nombre de postes sont contrôlés contre le
 planning. La modification est refusée **en entier** (409, avec la liste de ce qui bloque) si un créneau partiel

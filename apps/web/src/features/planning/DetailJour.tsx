@@ -3,7 +3,7 @@ import { Avatar } from '../../components/Avatar'
 import { Lien } from '../../components/Lien'
 import { Modal } from '../../components/Modal'
 import { couvreJour, horaireDuJour } from '../../lib/calendrier'
-import { couleurEntreprise } from '../../lib/couleurs'
+import { couleurTheme } from '../../lib/couleurs'
 import { LIBELLES_ORIGINE, LIBELLES_STATUT_AFFECTATION } from '../../lib/libelles'
 import { attributsPersonne } from '../apercu/carte'
 
@@ -33,7 +33,7 @@ export function DetailJour({ calendrier, jour, onFermer }: { calendrier: Calendr
               <h3>{titre}</h3>
               <ul>
                 {liste.map((c) => (
-                  <li key={c.id_affectation} style={{ ['--couleur' as string]: couleurEntreprise(c.id_entreprise) }}>
+                  <li key={c.id_affectation} style={{ ['--couleur' as string]: couleurTheme(c.secteur) }}>
                     <Avatar nom={c.interimaire_nom} taille={36} cle={`interimaire:${c.id_interimaire}`} />
                     <div>
                       <Lien to={`/interimaires/${c.id_interimaire}`} {...attributsPersonne('interimaire', c.id_interimaire)}>

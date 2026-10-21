@@ -5,7 +5,7 @@ import type { Affectation, Mission } from '../../api/types'
 import { MissionDetailPage } from './MissionDetailPage'
 
 const mission: Mission = {
-  id_mission: 1, id_entreprise: 1, entreprise_nom: 'Boucherie Lafont', metier: 'Boucher', localisation: 'Pau',
+  id_mission: 1, id_entreprise: 1, entreprise_nom: 'Boucherie Lafont', entreprise_secteur: 'Boucherie', metier: 'Boucher', localisation: 'Pau',
   date_debut: '2026-11-02T08:00:00', date_fin: '2026-11-06T17:00:00', nombre_postes: 2, statut: 'ajoutee',
 }
 

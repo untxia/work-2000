@@ -59,7 +59,7 @@ export function GrilleSemaine({ calendrier, lundi }: { calendrier: Calendrier; l
                   {creneaux.length + indispos.length > 0 ? (
                     <ul className="cellule-planning" style={{ ['--c' as string]: colonne }}>
                       {creneaux.map((c) => (
-                        <li key={c.id_affectation} className={`creneau ${c.statut}`} style={styleCouleur(c.id_entreprise)}>
+                        <li key={c.id_affectation} className={`creneau ${c.statut}`} style={styleCouleur(c.secteur)}>
                           <Lien to={`/missions/${c.id_mission}`}>{c.metier}</Lien>
                           <span className="small muted"> · {c.entreprise}</span>
                           <AffectationBadge statut={c.statut} />

@@ -5,7 +5,7 @@ import type { Calendrier } from '../../api/types'
 import { Avatar } from '../../components/Avatar'
 import { Lien } from '../../components/Lien'
 import { useAsync } from '../../hooks/useAsync'
-import { couleurEntreprise } from '../../lib/couleurs'
+import { couleurTheme } from '../../lib/couleurs'
 import { attributsPersonne } from '../apercu/carte'
 import { calculerNonAssignes } from './nonAssignes'
 
@@ -67,8 +67,8 @@ export function LigneNonAssignes({ calendrier }: { calendrier: Calendrier }) {
         ) : (
           <ul className="pastilles">
             {montrer(societes, toutVoir.societes).map((s) => (
-              <li key={s.idEntreprise} className="pastille-na" style={{ ['--couleur' as string]: couleurEntreprise(s.idEntreprise) }}>
-                <i className="pastille-societe" style={{ background: couleurEntreprise(s.idEntreprise) }} aria-hidden="true" />
+              <li key={s.idEntreprise} className="pastille-na" style={{ ['--couleur' as string]: couleurTheme(s.secteur) }}>
+                <i className="pastille-societe" style={{ background: couleurTheme(s.secteur) }} aria-hidden="true" />
                 <Lien to={`/missions/${s.missions[0].idMission}`}>{s.nom}</Lien>
                 <span className="small muted">
                   {' '}

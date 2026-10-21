@@ -3,9 +3,9 @@ import { Link, useParams } from 'react-router-dom'
 import { modifierEntreprise, obtenirEntreprise } from '../../api/entreprises'
 import { listerEnvois } from '../../api/envois'
 import { listerMissions } from '../../api/missions'
-import { CouleurEntreprise } from '../../components/CouleurEntreprise'
 import { ErrorBanner } from '../../components/ErrorBanner'
 import { useAsync } from '../../hooks/useAsync'
+import { couleurTheme, themeDe } from '../../lib/couleurs'
 import { formatDate, formatPeriode } from '../../lib/format'
 import { LIBELLES_CANAL, LIBELLES_STATUT, LIBELLES_STATUT_MISSION } from '../../lib/libelles'
 import { EntrepriseForm } from './EntrepriseForm'
@@ -65,7 +65,13 @@ export function EntrepriseDetailPage() {
       <section className="card" aria-labelledby="titre-coordonnees">
         <h2 id="titre-coordonnees">Coordonnées</h2>
         <dl className="definitions">
-          <div><dt>Secteur</dt><dd>{e.secteur ?? '—'}</dd></div>
+          <div>
+            <dt>Secteur</dt>
+            <dd>
+              <span className="pastille-societe" style={{ background: couleurTheme(e.secteur) }} aria-hidden="true" />{' '}
+              {e.secteur ?? '—'} <span className="small muted">· couleur du thème « {themeDe(e.secteur).nom} »</span>
+            </dd>
+          </div>
           <div><dt>Ville</dt><dd>{e.localisation ?? '—'}</dd></div>
           <div><dt>Adresse</dt><dd>{e.adresse ?? '—'}</dd></div>
           <div><dt>Email de contact</dt><dd>{e.email_contact}</dd></div>
@@ -84,11 +90,6 @@ export function EntrepriseDetailPage() {
             </dd>
           </div>
         </dl>
-      </section>
-
-      <section className="card" aria-labelledby="titre-couleur-e">
-        <h2 id="titre-couleur-e">Couleur dans le planning</h2>
-        <CouleurEntreprise idEntreprise={id} />
       </section>
 
       <section className="card" aria-labelledby="titre-missions-e">

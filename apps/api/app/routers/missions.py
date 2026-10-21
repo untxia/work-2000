@@ -74,6 +74,7 @@ class MissionOut(BaseModel):
     nombre_postes: int
     statut: str
     entreprise_nom: str = ""
+    entreprise_secteur: Optional[str] = None
 
 
 class AffectationCreate(BaseModel):
@@ -147,9 +148,10 @@ def _mission(db: Session, id_mission: int) -> m.Mission:
 
 
 def _mission_out(mission: m.Mission) -> MissionOut:
-    """Mission avec le nom de l'entreprise, pour l'affichage."""
+    """Mission avec le nom et le secteur de l'entreprise, pour l'affichage."""
     sortie = MissionOut.model_validate(mission)
     sortie.entreprise_nom = mission.entreprise.nom
+    sortie.entreprise_secteur = mission.entreprise.secteur
     return sortie
 
 

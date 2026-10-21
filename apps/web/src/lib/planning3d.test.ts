@@ -5,7 +5,7 @@ import { disposerPlanning, joursDeLaPeriode } from './planning3d'
 const LUNDI = new Date(2026, 10, 2) // lundi 2 novembre 2026, minuit
 
 const creneau = (surcharge: Partial<CreneauCalendrier>): CreneauCalendrier => ({
-  id_affectation: 1, id_mission: 7, id_interimaire: 10, interimaire_nom: 'Nadia Benali', id_entreprise: 1, entreprise: 'Boucherie Lafont',
+  id_affectation: 1, id_mission: 7, id_interimaire: 10, interimaire_nom: 'Nadia Benali', id_entreprise: 1, entreprise: 'Boucherie Lafont', secteur: 'Boucherie',
   metier: 'Boucher', localisation: 'Pau', debut: '2026-11-03T00:00:00', fin: '2026-11-05T00:00:00',
   statut: 'valide', origine: 'agent', ...surcharge,
 })
@@ -103,10 +103,10 @@ describe('période', () => {
     expect(scene.blocs[0].x).toBeCloseTo(20) // du 20 au 22 : centre à 20 jours du 1er
   })
 
-  it('donne à chaque bloc la couleur de son entreprise, sauf une indisponibilité', () => {
+  it('donne à chaque bloc la couleur du thème de son entreprise, sauf une indisponibilité', () => {
     const scene = disposerPlanning(
       calendrier(
-        [creneau({ id_affectation: 1, id_entreprise: 1 }), creneau({ id_affectation: 2, id_entreprise: 2, id_interimaire: 11, interimaire_nom: 'Zoé' })],
+        [creneau({ id_affectation: 1, id_entreprise: 1 }), creneau({ id_affectation: 2, id_entreprise: 2, secteur: 'Automobile', id_interimaire: 11, interimaire_nom: 'Zoé' })],
         [{ id_indisponibilite: 3, id_interimaire: 12, interimaire_nom: 'Yann', debut: '2026-11-02T00:00:00', fin: '2026-11-04T00:00:00', motif: null }],
       ),
       LUNDI,

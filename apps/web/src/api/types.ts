@@ -194,6 +194,7 @@ export interface Mission {
   id_mission: number
   id_entreprise: number
   entreprise_nom: string
+  entreprise_secteur: string | null
   metier: string
   localisation: string
   date_debut: string
@@ -264,6 +265,8 @@ export interface CreneauCalendrier {
   interimaire_nom: string
   id_entreprise: number
   entreprise: string
+  /** Secteur de l'entreprise : il donne la couleur (une par thème). */
+  secteur: string | null
   metier: string
   localisation: string
   debut: string

@@ -13,12 +13,12 @@ const calendrier: Calendrier = {
   au: '2026-11-09T00:00:00',
   creneaux: [
     {
-      id_affectation: 1, id_mission: 7, id_interimaire: 10, interimaire_nom: 'Nadia Benali', id_entreprise: 1, entreprise: 'Boucherie Lafont',
+      id_affectation: 1, id_mission: 7, id_interimaire: 10, interimaire_nom: 'Nadia Benali', id_entreprise: 1, entreprise: 'Boucherie Lafont', secteur: 'Boucherie',
       metier: 'Boucher', localisation: 'Pau', debut: '2026-11-03T08:00:00', fin: '2026-11-04T17:00:00',
       statut: 'valide', origine: 'agent',
     },
     {
-      id_affectation: 2, id_mission: 8, id_interimaire: 11, interimaire_nom: 'Hugo Perret', id_entreprise: 2, entreprise: 'Garage Moulin',
+      id_affectation: 2, id_mission: 8, id_interimaire: 11, interimaire_nom: 'Hugo Perret', id_entreprise: 2, entreprise: 'Garage Moulin', secteur: 'Automobile',
       metier: 'Mécanicien', localisation: 'Tarbes', debut: '2026-11-05T08:00:00', fin: '2026-11-05T17:00:00',
       statut: 'propose', origine: 'manuel',
     },
@@ -46,8 +46,8 @@ const candidats = [
 
 // Missions de l'agence : celle de Nadia (validée) et une mission chez Café des Arts sans personne dessus.
 const missions = [
-  { id_mission: 7, id_entreprise: 1, entreprise_nom: 'Boucherie Lafont', metier: 'Boucher', date_debut: '2026-11-03T08:00:00', date_fin: '2026-11-04T17:00:00', statut: 'en_cours' },
-  { id_mission: 9, id_entreprise: 3, entreprise_nom: 'Café des Arts', metier: 'Serveur', date_debut: '2026-11-04T10:00:00', date_fin: '2026-11-06T22:00:00', statut: 'ajoutee' },
+  { id_mission: 7, id_entreprise: 1, entreprise_nom: 'Boucherie Lafont', entreprise_secteur: 'Boucherie', metier: 'Boucher', date_debut: '2026-11-03T08:00:00', date_fin: '2026-11-04T17:00:00', statut: 'en_cours' },
+  { id_mission: 9, id_entreprise: 3, entreprise_nom: 'Café des Arts', entreprise_secteur: 'Restauration', metier: 'Serveur', date_debut: '2026-11-04T10:00:00', date_fin: '2026-11-06T22:00:00', statut: 'ajoutee' },
 ]
 
 /** Simule l'API selon l'adresse : calendrier, intérimaires, candidats ou missions. */
@@ -196,13 +196,15 @@ describe('PlanningPage', () => {
     expect(dansLeTableau().queryByText('Boucherie Lafont')).toBeNull()
   })
 
-  it('donne une couleur par entreprise et la rappelle dans une légende', async () => {
+  it('donne une couleur par thème de société et la rappelle dans une légende', async () => {
     localStorage.clear()
     afficher()
     await screen.findByRole('link', { name: 'Nadia Benali' })
     const legende = screen.getByLabelText('Légende des couleurs')
-    expect(within(legende).getByText('Boucherie Lafont')).toBeTruthy()
-    expect(within(legende).getByText('Garage Moulin')).toBeTruthy()
+    // un thème par pastille (le secteur), pas une par société
+    expect(within(legende).getByText('Boucherie et alimentaire')).toBeTruthy()
+    expect(within(legende).getByText('Automobile')).toBeTruthy()
+    expect(within(legende).queryByText('Boucherie Lafont')).toBeNull()
 
     // « Boucher » apparaît sur deux jours : on lit la couleur du premier bloc
     const couleur = (nom: string) =>

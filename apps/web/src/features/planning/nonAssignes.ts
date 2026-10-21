@@ -12,6 +12,7 @@ export interface InterimaireLibre {
 export interface SocieteSansInterimaire {
   idEntreprise: number
   nom: string
+  secteur: string | null
   missions: { idMission: number; metier: string; propose: boolean }[]
 }
 
@@ -58,7 +59,7 @@ export function calculerNonAssignes(calendrier: Calendrier, interimaires: Interi
   for (const m of missions) {
     const surLaPeriode = new Date(m.date_debut) < au && new Date(m.date_fin) > du
     if (!STATUTS_OUVERTS.includes(m.statut) || !surLaPeriode || missionsValidees.has(m.id_mission)) continue
-    const societe = societes.get(m.id_entreprise) ?? { idEntreprise: m.id_entreprise, nom: m.entreprise_nom, missions: [] }
+    const societe = societes.get(m.id_entreprise) ?? { idEntreprise: m.id_entreprise, nom: m.entreprise_nom, secteur: m.entreprise_secteur, missions: [] }
     societe.missions.push({ idMission: m.id_mission, metier: m.metier, propose: missionsProposees.has(m.id_mission) })
     societes.set(m.id_entreprise, societe)
   }
