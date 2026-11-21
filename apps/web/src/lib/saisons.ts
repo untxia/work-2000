@@ -2,41 +2,42 @@
  * Décor de l'en-tête qui change avec le calendrier : nouvelle année, Pâques, printemps, vacances d'été, rentrée, octobre
  * rose, Movember, Noël… Une seule table (`SAISONS`) ; `saisonDu(date)` choisit celle du jour.
  *
- * Chaque saison a un message court, des glyphes (emojis : pas de couleur à coder, elles viennent de la police) et un
- * mouvement (comment ils bougent, voir styles/saison.css). Pâques est calculé (il bouge d'une année à l'autre) et
- * l'emporte sur le mois pendant la semaine qui le précède et le lundi qui le suit.
- * Pour ajouter une fête : une entrée dans `SAISONS` et une règle dans `saisonDu`.
+ * Chaque saison a le texte de sa banderole (tirée par un avion, ou par le traîneau en décembre) et un emblème ; la scène
+ * illustrée qui va avec (passants, véhicules, météo) est dans components/saison/Scenes.tsx. Pâques est calculé (il bouge
+ * d'une année à l'autre) et l'emporte sur le mois pendant la semaine qui le précède et le lundi qui le suit.
+ * Pour ajouter une fête : une entrée ici, une scène dans Scenes.tsx, et une règle dans `saisonDu`.
  */
 
-export type Mouvement = 'tomber' | 'monter' | 'flotter' | 'scintiller' | 'vague'
-
-export interface Saison {
-  cle: string
-  /** Message affiché dans l'en-tête ; `{annee}` est remplacé par l'année de la date. */
-  message: string
-  glyphes: string[]
-  mouvement: Mouvement
-}
-
-export const SAISONS: Record<string, Saison> = {
-  janvier: { cle: 'janvier', message: 'Bonne année {annee} !', glyphes: ['🎆', '✨', '🥂', '🎉', '⭐'], mouvement: 'monter' },
-  fevrier: { cle: 'fevrier', message: 'Février : de l’amour dans l’air', glyphes: ['💘', '❤️', '🥞', '💌'], mouvement: 'monter' },
-  mars: { cle: 'mars', message: 'Les beaux jours arrivent', glyphes: ['🌷', '🌱', '🐦', '🌼'], mouvement: 'flotter' },
-  paques: { cle: 'paques', message: 'Joyeuses Pâques !', glyphes: ['🐣', '🥚', '🐰', '🌷', '🍫'], mouvement: 'flotter' },
-  avril: { cle: 'avril', message: 'C’est le printemps', glyphes: ['🌸', '🦋', '🌼', '🐝'], mouvement: 'tomber' },
-  mai: { cle: 'mai', message: 'Le beau temps est là, tout le monde dehors', glyphes: ['☀️', '🚲', '🌳', '🧺', '🦋'], mouvement: 'flotter' },
-  juin: { cle: 'juin', message: 'La fin de l’école approche, l’été arrive', glyphes: ['🎓', '🎒', '🌞', '🍦', '🕶️'], mouvement: 'flotter' },
-  juillet: { cle: 'juillet', message: 'Les vacances : plage et soleil', glyphes: ['🏖️', '🌊', '⛱️', '🍉', '🐚'], mouvement: 'vague' },
-  aout: { cle: 'aout', message: 'La mer, la montagne : profitez-en', glyphes: ['🏔️', '🌊', '⛵', '🥾', '🌅'], mouvement: 'vague' },
-  septembre: { cle: 'septembre', message: 'C’est la rentrée', glyphes: ['🎒', '✏️', '📚', '🍂', '🍁'], mouvement: 'tomber' },
-  octobre: { cle: 'octobre', message: 'Octobre rose', glyphes: ['🎀', '💗', '🌸', '🎗️'], mouvement: 'scintiller' },
-  novembre: { cle: 'novembre', message: 'Movember', glyphes: ['🥸', '💙', '🧔', '🎗️'], mouvement: 'scintiller' },
-  decembre: { cle: 'decembre', message: 'Joyeux Noël !', glyphes: ['❄️', '🎄', '⭐', '🎁', '⛄'], mouvement: 'tomber' },
-}
+import type { Embleme } from '../components/saison/Vehicules'
 
 const MOIS = [
   'janvier', 'fevrier', 'mars', 'avril', 'mai', 'juin', 'juillet', 'aout', 'septembre', 'octobre', 'novembre', 'decembre',
-]
+] as const
+
+export type CleSaison = (typeof MOIS)[number] | 'paques'
+
+export interface Saison {
+  cle: CleSaison
+  /** Texte de la banderole ; `{annee}` est remplacé par l'année de la date. */
+  banderole: string
+  embleme?: Embleme
+}
+
+export const SAISONS: Record<CleSaison, Saison> = {
+  janvier: { cle: 'janvier', banderole: 'Bonne année {annee} ! Tous nos meilleurs vœux', embleme: 'etoile' },
+  fevrier: { cle: 'fevrier', banderole: 'Février : la Chandeleur et la Saint-Valentin', embleme: 'coeur' },
+  mars: { cle: 'mars', banderole: 'Le printemps arrive le 20 mars' },
+  paques: { cle: 'paques', banderole: 'Joyeuses fêtes de Pâques !' },
+  avril: { cle: 'avril', banderole: 'En avril, ne te découvre pas d’un fil' },
+  mai: { cle: 'mai', banderole: '1er mai : du muguet et du beau temps', embleme: 'soleil' },
+  juin: { cle: 'juin', banderole: 'Fin de l’année scolaire : bientôt les vacances !', embleme: 'soleil' },
+  juillet: { cle: 'juillet', banderole: 'Bonnes vacances ! Plage, soleil et baignade', embleme: 'soleil' },
+  aout: { cle: 'aout', banderole: 'Mer ou montagne : bel été à tous !', embleme: 'soleil' },
+  septembre: { cle: 'septembre', banderole: 'C’est la rentrée ! Bon courage à tous' },
+  octobre: { cle: 'octobre', banderole: 'Octobre rose : ensemble contre le cancer du sein', embleme: 'ruban-rose' },
+  novembre: { cle: 'novembre', banderole: 'Movember : agissons pour la santé des hommes', embleme: 'moustache' },
+  decembre: { cle: 'decembre', banderole: 'Joyeux Noël et bonnes fêtes de fin d’année !', embleme: 'sapin' },
+}
 
 /** Dimanche de Pâques d'une année (algorithme de Meeus, calendrier grégorien). */
 export function paques(annee: number): Date {
@@ -67,21 +68,22 @@ export function saisonDu(date: Date): Saison {
   return SAISONS[MOIS[date.getMonth()]]
 }
 
-/** Le message de la saison, avec l'année remplie. */
-export const messageDe = (saison: Saison, date: Date): string => saison.message.replace('{annee}', String(date.getFullYear()))
+/** Le texte de la banderole, avec l'année remplie. */
+export const banderoleDe = (saison: Saison, date: Date): string =>
+  saison.banderole.replace('{annee}', String(date.getFullYear()))
 
 /** Choix de la personne : le décor du jour (`auto`), aucun, ou une saison précise (pour la voir). */
-export type ChoixSaison = 'auto' | 'aucun' | keyof typeof SAISONS
+export type ChoixSaison = 'auto' | 'aucun' | CleSaison
 
 /** Libellés du choix dans les Paramètres, dans l'ordre de l'année. */
-export const LIBELLES_SAISON: Record<string, string> = {
+export const LIBELLES_SAISON: Record<CleSaison, string> = {
   janvier: 'Janvier : bonne année',
-  fevrier: 'Février : amour',
-  mars: 'Mars : beaux jours',
+  fevrier: 'Février : Chandeleur et Saint-Valentin',
+  mars: 'Mars : arrivée du printemps',
   paques: 'Pâques',
-  avril: 'Avril : printemps',
-  mai: 'Mai : beau temps',
-  juin: 'Juin : fin d’école',
+  avril: 'Avril : giboulées',
+  mai: 'Mai : muguet et beau temps',
+  juin: 'Juin : fin de l’école',
   juillet: 'Juillet : plage',
   aout: 'Août : mer et montagne',
   septembre: 'Septembre : rentrée',

@@ -37,6 +37,16 @@ Journal de ce qui est fait, décidé et reste à faire. **Règle de tenue :** à
 
 ---
 
+## 2026-11-21 — Décor de saison refait : de vraies scènes animées
+
+**Fait**
+- Les emojis sont remplacés par des **scènes illustrées** (dessins SVG animés) : un **avion à hélice tire une banderole** avec le message du mois (le **traîneau du Père Noël et ses rennes** en décembre) ; des **passants marchent** (jambes et bras qui balancent) avec les accessoires du mois ; véhicules et météo selon la saison.
+- Par mois : janvier feux d'artifice, confettis et chapeaux de fête ; février cœurs et ballon en cœur ; mars fleurs qui poussent et oiseaux ; Pâques lapin qui saute et œufs ; avril giboulées, parapluies et papillons ; mai soleil, vélo et muguet ; juin fin d'école (cartables, toque de diplômé) ; juillet mer, vagues, voilier, planche de surf ; août montagnes et randonneur ; septembre bus scolaire, enfants et feuilles ; octobre rose (rubans et ballons roses, passants en rose) ; **Movember (passants moustachus, banderole « Movember : agissons pour la santé des hommes » avec une moustache)** ; décembre (dès le 1er) neige, guirlande, sapins, bonnets et cadeaux.
+- Couleurs du décor en variables `--saison-*` (`styles/vyra.css`) ; « animations réduites » ne garde que la phrase du mois.
+- Tests : interface 308.
+
+**Note** : dans le terminal Bash de cette machine, l'outil qui condense les sorties fait échouer Vitest (« failed to find the runner ») ; `npm test` lancé depuis PowerShell ou un terminal normal passe.
+
 ## 2026-11-21 — L'agent apprend tout seul ; décor de saison dans l'en-tête
 
 **Fait**

@@ -1,15 +1,13 @@
-import { useEffect, useState, type CSSProperties } from 'react'
-import { messageDe, saisonDu, SAISONS } from '../lib/saisons'
+import { useEffect, useState } from 'react'
+import { banderoleDe, saisonDu, SAISONS } from '../lib/saisons'
 import { EVENEMENT_SAISON, lireChoixSaison } from '../session/saison'
-
-/** Nombre de glyphes qui bougent dans l'en-tête (la moitié sur téléphone, voir styles/saison.css). */
-const NOMBRE = 16
+import { Scene } from './saison/Scenes'
 
 /**
- * Décor de saison de l'en-tête : des glyphes animés qui tombent, montent ou flottent, et un message court (bonne année,
- * Pâques, octobre rose, Noël…). Décoratif : caché aux lecteurs d'écran, sans effet sur les clics, coupé par le réglage
- * « animations réduites » et par le choix « Aucun » des Paramètres. Positions et rythmes sont calculés, jamais aléatoires :
- * le décor est le même à chaque affichage.
+ * Décor de saison de l'en-tête : une scène illustrée et animée par mois (un avion, ou le traîneau en décembre, tire une
+ * banderole avec le message du mois ; des passants traversent ; neige, feuilles, feux d'artifice ou vagues selon la
+ * saison). Décoratif : caché aux lecteurs d'écran et sans effet sur les clics. Avec « animations réduites », seul le
+ * message reste, immobile ; le choix « Aucun » des Paramètres l'enlève.
  */
 export function DecorSaison() {
   const [choix, setChoix] = useState(lireChoixSaison)
@@ -22,22 +20,11 @@ export function DecorSaison() {
 
   const maintenant = new Date()
   const saison = choix === 'auto' ? saisonDu(maintenant) : SAISONS[choix]
+  const texte = banderoleDe(saison, maintenant)
   return (
-    <div className="decor-saison" data-saison={saison.cle} data-mouvement-saison={saison.mouvement} aria-hidden="true">
-      {Array.from({ length: NOMBRE }, (_, k) => {
-        const style = {
-          '--x': `${(k * 37 + 7) % 100}%`,
-          '--delai': `${-((k * 1.3) % 9).toFixed(1)}s`,
-          '--duree': `${(7 + (k % 5) * 1.6).toFixed(1)}s`,
-          '--taille': `${(0.9 + (k % 4) * 0.35).toFixed(2)}rem`,
-        } as CSSProperties
-        return (
-          <span key={k} className="particule" style={style}>
-            {saison.glyphes[k % saison.glyphes.length]}
-          </span>
-        )
-      })}
-      <span className="saison-message">{messageDe(saison, maintenant)}</span>
+    <div className="decor-saison" data-saison={saison.cle} aria-hidden="true">
+      <Scene cle={saison.cle} texte={texte} embleme={saison.embleme} />
+      <span className="saison-message">{texte}</span>
     </div>
   )
 }

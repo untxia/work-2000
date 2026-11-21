@@ -1,51 +1,166 @@
-/* Décor de saison de l'en-tête (components/DecorSaison.tsx). Aucune couleur codée : les glyphes sont des emojis. */
+/*
+ * Décor de saison de l'en-tête (components/DecorSaison.tsx et components/saison/). Couleurs : variables --saison-*
+ * (styles/vyra.css). Tout ce qui bouge est en CSS (transform, opacity) : léger pour l'ordinateur.
+ */
 .decor-saison { position: absolute !important; inset: 0; z-index: 0 !important; overflow: hidden; pointer-events: none; }
 
-.particule { position: absolute; left: var(--x); font-size: var(--taille); opacity: 0; animation-duration: var(--duree); animation-delay: var(--delai); animation-iteration-count: infinite; animation-timing-function: ease-in-out; will-change: transform, opacity; }
+/* Message immobile : seulement quand les animations sont réduites (sinon c'est la banderole qui le porte) */
+.saison-message { display: none; position: absolute; top: 6px; left: 50%; transform: translateX(-50%); padding: 1px var(--w2k-space-3); border-radius: 999px; background: color-mix(in srgb, var(--w2k-surface) 85%, transparent); border: 1px solid var(--w2k-border); color: var(--w2k-text); font-size: var(--w2k-text-xs); font-weight: 600; white-space: nowrap; }
 
-.saison-message { position: absolute; top: 6px; left: 50%; transform: translateX(-50%); padding: 1px var(--w2k-space-3); border-radius: 999px; background: color-mix(in srgb, var(--w2k-surface) 82%, transparent); border: 1px solid var(--w2k-border); color: var(--w2k-text); font-size: var(--w2k-text-xs); font-weight: 600; white-space: nowrap; }
+/* ---------- Ciel : avion ou traîneau qui tire la banderole, de droite à gauche ---------- */
+.convoi { position: absolute; top: 2px; left: 0; animation: saison-vol var(--duree) linear var(--delai) infinite; }
+@keyframes saison-vol {
+  from { transform: translateX(100vw); }
+  to { transform: translateX(-100%); }
+}
+.vehicule-vol { animation: saison-tangage 2.4s ease-in-out infinite; transform-box: fill-box; transform-origin: center; }
+@keyframes saison-tangage {
+  0%, 100% { transform: translateY(0) rotate(0deg); }
+  50% { transform: translateY(2px) rotate(-1.5deg); }
+}
+.helice { animation: saison-helice .12s linear infinite; transform-box: fill-box; transform-origin: center; }
+@keyframes saison-helice {
+  0%, 100% { transform: scaleY(1); }
+  50% { transform: scaleY(.15); }
+}
+.banderole { animation: saison-flotte 1.6s ease-in-out infinite; transform-box: fill-box; transform-origin: left center; }
+@keyframes saison-flotte {
+  0%, 100% { transform: skewY(0deg) scaleY(1); }
+  50% { transform: skewY(-2deg) scaleY(.94); }
+}
+.texte-banderole { font: 700 12px var(--w2k-font-sans); letter-spacing: .01em; }
+.renne .patte { animation: saison-galop .5s ease-in-out infinite alternate; transform-box: fill-box; transform-origin: top; }
+@keyframes saison-galop {
+  from { transform: skewX(20deg); }
+  to { transform: skewX(-20deg); }
+}
 
-[data-mouvement-saison="tomber"] .particule { top: -24px; animation-name: saison-tomber; }
-[data-mouvement-saison="monter"] .particule { bottom: -24px; animation-name: saison-monter; }
-[data-mouvement-saison="flotter"] .particule { top: 55%; animation-name: saison-flotter; }
-[data-mouvement-saison="scintiller"] .particule { top: 30%; animation-name: saison-scintiller; }
-[data-mouvement-saison="vague"] .particule { bottom: 4px; animation-name: saison-vague; }
+/* ---------- Sol : passants qui marchent, véhicules qui roulent, de gauche à droite ---------- */
+.passant, .roulant, .lapin { position: absolute; bottom: -2px; left: 0; animation: saison-traverse var(--duree) linear var(--delai) infinite; }
+.passant.gauche { animation-direction: reverse; }
+.passant.gauche .personnage { transform: scaleX(-1); }
+.passant.enfant .personnage { width: 34px; height: 68px; }
+@keyframes saison-traverse {
+  from { transform: translateX(-140px); }
+  to { transform: translateX(100vw); }
+}
+.personnage { display: block; overflow: visible; }
+.corps-perso { animation: saison-pas .9s ease-in-out infinite; }
+@keyframes saison-pas {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-1.5px); }
+}
+.jambe, .bras { transform-box: fill-box; transform-origin: top center; animation: saison-balance .9s ease-in-out infinite alternate; }
+.jambe-arriere, .bras-avant { animation-delay: -.9s; }
+@keyframes saison-balance {
+  from { transform: rotate(18deg); }
+  to { transform: rotate(-18deg); }
+}
+.ballon { animation: saison-ballon 3s ease-in-out infinite; transform-box: fill-box; transform-origin: bottom center; }
+@keyframes saison-ballon {
+  0%, 100% { transform: rotate(-4deg); }
+  50% { transform: rotate(4deg); }
+}
+.moustache { animation: saison-moustache 2.2s ease-in-out infinite; transform-box: fill-box; transform-origin: center; }
+@keyframes saison-moustache {
+  0%, 85%, 100% { transform: scaleX(1); }
+  90% { transform: scaleX(1.12) rotate(2deg); }
+}
+.roue { animation: saison-roue 1s linear infinite; }
+@keyframes saison-roue { to { transform: rotate(360deg); } }
+.roulant.velo .pedale { animation: saison-roue 1s linear infinite; transform-box: fill-box; transform-origin: center; }
+.roulant.voilier { bottom: 6px; }
+.flotte { animation: saison-houle 3s ease-in-out infinite; }
+@keyframes saison-houle {
+  0%, 100% { transform: translateY(0) rotate(-3deg); }
+  50% { transform: translateY(-3px) rotate(3deg); }
+}
+.texte-bus { font: 800 9px var(--w2k-font-sans); }
+.lapin { animation-name: saison-traverse; }
+.lapin svg { animation: saison-saut .7s ease-in-out infinite; }
+@keyframes saison-saut {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-18px); }
+}
+.oeuf { position: absolute; bottom: 0; }
 
-@keyframes saison-tomber {
-  0% { transform: translate(0, 0) rotate(0deg); opacity: 0; }
-  12% { opacity: .9; }
-  50% { transform: translate(14px, 62px) rotate(120deg); }
-  100% { transform: translate(-10px, 140px) rotate(260deg); opacity: 0; }
+/* ---------- Ce qui tombe ou monte ---------- */
+.particule { position: absolute; left: var(--x); top: -14px; scale: var(--echelle); animation: saison-chute var(--duree) linear var(--delai) infinite; }
+.particule svg { display: block; overflow: visible; }
+.particule.feuilles svg, .particule.petales svg { animation: saison-virevolte 2.6s ease-in-out infinite alternate; }
+.particule.pluie { animation-name: saison-pluie; animation-timing-function: linear; }
+.particule.coeurs, .particule.rubans { top: auto; bottom: -14px; animation-name: saison-envol; }
+@keyframes saison-chute {
+  0% { transform: translate(0, 0); opacity: 0; }
+  10% { opacity: 1; }
+  100% { transform: translate(24px, 140px); opacity: .2; }
 }
-@keyframes saison-monter {
-  0% { transform: translate(0, 0) scale(.7); opacity: 0; }
-  15% { opacity: .9; }
-  60% { transform: translate(10px, -70px) scale(1); }
-  100% { transform: translate(-8px, -140px) scale(1.15); opacity: 0; }
+@keyframes saison-virevolte {
+  from { transform: rotate(-35deg) translateX(-6px); }
+  to { transform: rotate(35deg) translateX(6px); }
 }
-@keyframes saison-flotter {
-  0%, 100% { transform: translate(0, 0) rotate(-6deg); opacity: 0; }
-  20%, 80% { opacity: .9; }
-  50% { transform: translate(26px, -30px) rotate(8deg); }
+@keyframes saison-pluie {
+  from { transform: translate(0, 0); opacity: .8; }
+  to { transform: translate(-14px, 140px); opacity: .4; }
 }
-@keyframes saison-scintiller {
-  0%, 100% { transform: scale(.5) rotate(-10deg); opacity: 0; }
-  40%, 60% { transform: scale(1.1) rotate(8deg); opacity: .95; }
+@keyframes saison-envol {
+  0% { transform: translate(0, 0) scale(.6); opacity: 0; }
+  15% { opacity: .95; }
+  100% { transform: translate(16px, -130px) scale(1.1); opacity: 0; }
 }
+
+.gerbe { position: absolute; overflow: visible; animation: saison-gerbe 3.6s ease-out var(--delai) infinite; transform-origin: center; opacity: 0; }
+@keyframes saison-gerbe {
+  0% { transform: scale(.1); opacity: 0; }
+  10% { opacity: 1; }
+  45% { transform: scale(1); opacity: .9; }
+  70%, 100% { transform: scale(1.15) translateY(6px); opacity: 0; }
+}
+
+/* ---------- Décors ---------- */
+.soleil-saison { position: absolute; top: 4px; opacity: .9; }
+.soleil-saison .rayons { animation: saison-roue 24s linear infinite; }
+.mer-saison { position: absolute; left: 0; right: 0; bottom: 0; height: 30px; }
+.vague { position: absolute; bottom: 0; left: 0; width: 200%; height: 100%; animation: saison-vague 9s linear infinite; }
+.vague.rapide { height: 70%; animation-duration: 6s; }
 @keyframes saison-vague {
-  0% { transform: translate(-20px, 6px); opacity: 0; }
-  25% { opacity: .9; }
-  50% { transform: translate(0, -14px); }
-  75% { opacity: .9; }
-  100% { transform: translate(24px, 6px); opacity: 0; }
+  from { transform: translateX(0); }
+  to { transform: translateX(-50%); }
+}
+.montagnes-saison { position: absolute; left: 0; right: 0; bottom: 0; width: 100%; height: 60px; }
+.fleur { position: absolute; bottom: -2px; left: var(--x); scale: var(--echelle); transform-origin: bottom center; animation: saison-pousse 1.6s ease-out both, saison-brise 3.2s ease-in-out 1.6s infinite alternate; }
+@keyframes saison-pousse {
+  from { transform: scaleY(0); }
+  to { transform: scaleY(1); }
+}
+@keyframes saison-brise {
+  from { transform: rotate(-5deg); }
+  to { transform: rotate(5deg); }
+}
+.volant { position: absolute; left: 0; animation: saison-vol var(--duree) linear var(--delai) infinite; }
+.volant .ailes { animation: saison-ailes .35s ease-in-out infinite alternate; transform-box: fill-box; transform-origin: center; }
+@keyframes saison-ailes {
+  from { transform: scaleY(1); }
+  to { transform: scaleY(.3); }
+}
+.guirlande { position: absolute; top: 0; left: 0; width: 100%; height: 18px; }
+.ampoule { animation: saison-scintille 1.6s ease-in-out infinite alternate; }
+@keyframes saison-scintille {
+  from { opacity: 1; }
+  to { opacity: .35; }
+}
+.sapin { position: absolute; bottom: 0; }
+
+/* ---------- Animations réduites (système ou réglage) : rien ne bouge, le message reste lisible ---------- */
+:root[data-mouvement="reduit"] .decor-saison > :not(.saison-message) { display: none; }
+:root[data-mouvement="reduit"] .saison-message { display: block; }
+@media (prefers-reduced-motion: reduce) {
+  .decor-saison > :not(.saison-message) { display: none; }
+  .saison-message { display: block; }
 }
 
-/* Animations réduites (système ou réglage) : on ne garde que le message, les glyphes en mouvement disparaissent */
-:root[data-mouvement="reduit"] .particule { display: none; }
-@media (prefers-reduced-motion: reduce) { .particule { display: none; } }
-
+/* Téléphone : moins de monde, la banderole reste */
 @media (max-width: 767px) {
-  .particule:nth-child(n+9) { display: none; }
-  .saison-message { display: none; }
+  .passant:nth-of-type(n+3), .particule:nth-of-type(n+10), .sapin, .gerbe:nth-of-type(n+3) { display: none; }
 }
 @media print { .decor-saison { display: none !important; } }

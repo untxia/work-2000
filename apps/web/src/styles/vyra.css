@@ -120,3 +120,43 @@ h1 {
 th { background: color-mix(in srgb, var(--w2k-primary) 14%, var(--w2k-surface)); color: var(--w2k-primary); }
 .badge { background: color-mix(in srgb, currentColor 10%, transparent); }
 .info { border-left: 4px solid var(--w2k-secondary); }
+
+/*
+ * Décor de saison de l'en-tête (components/saison/) : couleurs d'illustration (peaux, tenues, ciel, mer, neige…),
+ * identiques en thème clair et sombre. Seules ces variables portent des couleurs dans les scènes.
+ */
+:root {
+  --saison-peau-1: #f2cfae;
+  --saison-peau-2: #c98d62;
+  --saison-peau-3: #8a573a;
+  --saison-cheveux: #3b2a20;
+  --saison-cheveux-clair: #c0904f;
+  --saison-moustache: #4a2c18;
+  --saison-rose: #ec4c8c;
+  --saison-rose-clair: #f8b9d2;
+  --saison-bleu: #2f6fd6;
+  --saison-bleu-fonce: #1f3f7a;
+  --saison-rouge: #d63a3a;
+  --saison-vert: #2f9e5b;
+  --saison-vert-clair: #8ccf6a;
+  --saison-sapin: #1f6b45;
+  --saison-or: #f4b400;
+  --saison-jaune: #ffd23f;
+  --saison-orange: #f08a24;
+  --saison-violet: #8b5cf6;
+  --saison-blanc: #ffffff;
+  --saison-noir: #1d1d24;
+  --saison-gris: #5b6170;
+  --saison-gris-clair: #c9ced8;
+  --saison-mer: #2aa7d6;
+  --saison-mer-fonce: #1a7fb0;
+  --saison-sable: #f2d49b;
+  --saison-montagne: #7d8ca8;
+  --saison-bois: #8a5a35;
+  --saison-feuille-1: #d9822b;
+  --saison-feuille-2: #b5462a;
+  --saison-feuille-3: #e3b23c;
+  --saison-banderole: #fffdf6;
+  --saison-banderole-bord: #d8cfb8;
+  --saison-texte-banderole: #23202c;
+}

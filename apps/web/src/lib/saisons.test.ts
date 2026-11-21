@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { messageDe, paques, saisonDu, SAISONS } from './saisons'
+import { banderoleDe, paques, saisonDu, SAISONS } from './saisons'
 
 const jour = (annee: number, mois: number, j: number) => new Date(annee, mois - 1, j)
 
@@ -19,6 +19,11 @@ describe('saisonDu', () => {
     attendu.forEach((cle, mois) => expect(saisonDu(jour(2026, mois + 1, 20)).cle).toBe(cle))
   })
 
+  it('met Noël dès le 1er décembre et la nouvelle année dès le 1er janvier', () => {
+    expect(saisonDu(jour(2026, 12, 1)).cle).toBe('decembre')
+    expect(saisonDu(jour(2027, 1, 1)).cle).toBe('janvier')
+  })
+
   it('met Pâques à la place du mois, la semaine qui précède et le lundi qui suit', () => {
     expect(saisonDu(jour(2026, 3, 29)).cle).toBe('paques') // une semaine avant, encore en mars
     expect(saisonDu(jour(2026, 4, 5)).cle).toBe('paques')
@@ -26,16 +31,11 @@ describe('saisonDu', () => {
     expect(saisonDu(jour(2026, 3, 28)).cle).toBe('mars')
     expect(saisonDu(jour(2026, 4, 7)).cle).toBe('avril')
   })
+})
 
+describe('banderoleDe', () => {
   it('met l\'année dans les vœux de janvier', () => {
-    expect(messageDe(SAISONS.janvier, jour(2027, 1, 3))).toBe('Bonne année 2027 !')
-    expect(messageDe(SAISONS.octobre, jour(2026, 10, 3))).toBe('Octobre rose')
-  })
-
-  it('a des glyphes et un message pour chaque saison', () => {
-    for (const s of Object.values(SAISONS)) {
-      expect(s.glyphes.length).toBeGreaterThan(2)
-      expect(s.message.length).toBeGreaterThan(5)
-    }
+    expect(banderoleDe(SAISONS.janvier, jour(2027, 1, 3))).toBe('Bonne année 2027 ! Tous nos meilleurs vœux')
+    expect(banderoleDe(SAISONS.novembre, jour(2026, 11, 3))).toBe('Movember : agissons pour la santé des hommes')
   })
 })
