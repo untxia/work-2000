@@ -13,6 +13,7 @@ from app.config import settings
 from app.crypto import CleChiffrementManquante, DonneeIllisible
 from app.database import engine
 from app.routers import (
+    agent,
     candidats,
     competences,
     entreprises,
@@ -81,6 +82,7 @@ for r in (
     perimetres.router, candidats.router, competences.router, entreprises.router, envois.router,
     interimaires.router, missions.router, missions.affectations_router, rgpd.router,
     messages.router, obligations.router, planning.router, planning.indisponibilites_router, signalements.router,
+    agent.router,
 ):
     app.include_router(r, dependencies=[Depends(authentifier)])
 

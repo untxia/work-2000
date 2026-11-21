@@ -1,23 +1,40 @@
 import { cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { MemoryRouter } from 'react-router-dom'
-import { afterEach, beforeEach, describe, expect, it } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { ProfilProvider } from '../../session/Session'
 import { ParametresPage } from './ParametresPage'
+
+const apprentissage = {
+  criteres: [
+    { code: 'ville', libelle: 'Même ville que la mission', depart: 40, poids: 47.3, observations: 6 },
+    { code: 'dossier', libelle: 'Dossier complet', depart: 30, poids: 30, observations: 0 },
+  ],
+  decisions: { validee: 5, refusee: 1 },
+  total: 6,
+  derniere: '2026-11-20T10:00:00',
+}
 
 describe('ParametresPage', () => {
   beforeEach(() => {
+    vi.stubGlobal('fetch', vi.fn(() => Promise.resolve(new Response(JSON.stringify(apprentissage), { status: 200 }))))
     localStorage.clear()
     for (const a of ['data-theme', 'data-relief', 'data-taille', 'data-contraste', 'data-mouvement', 'data-espacement', 'data-apercu', 'data-fond', 'data-flou', 'data-fond-intensite']) {
       document.documentElement.removeAttribute(a)
     }
   })
-  afterEach(cleanup)
+  afterEach(() => {
+    cleanup()
+    vi.unstubAllGlobals()
+  })
 
   const racine = document.documentElement
 
   function afficher() {
     render(
       <MemoryRouter>
-        <ParametresPage />
+        <ProfilProvider value={{ email: 'a@x.fr', nom: 'Admin', role: 'admin', via: 'jeton' }}>
+          <ParametresPage />
+        </ProfilProvider>
       </MemoryRouter>,
     )
   }
@@ -107,5 +124,29 @@ describe('ParametresPage', () => {
     expect(racine.getAttribute('data-fond-intensite')).toBe('marquee')
     fireEvent.click(screen.getByLabelText('Discrète'))
     expect(racine.hasAttribute('data-fond-intensite')).toBe(false) // discrète = valeur par défaut
+  })
+
+  it('choisit le décor de saison de l’en-tête et le mémorise', () => {
+    afficher()
+    fireEvent.change(screen.getByLabelText('Décor de l\'en-tête'), { target: { value: 'octobre' } })
+    expect(localStorage.getItem('work2000.saison')).toBe('octobre')
+    fireEvent.change(screen.getByLabelText('Décor de l\'en-tête'), { target: { value: 'auto' } })
+    expect(localStorage.getItem('work2000.saison')).toBeNull()
+  })
+
+  it('montre ce que l’agent a appris, en toutes lettres', async () => {
+    afficher()
+    expect(await screen.findByText(/6 décisions apprises/)).toBeTruthy()
+    expect(screen.getByText(/5 propositions validées/)).toBeTruthy()
+    expect(screen.getByText('▲ monte de 7')).toBeTruthy()
+    expect(screen.getByText('inchangé')).toBeTruthy()
+  })
+
+  it('laisse un administrateur faire apprendre l’agent de l’historique', async () => {
+    afficher()
+    fireEvent.click(await screen.findByRole('button', { name: "Apprendre de l'historique" }))
+    await vi.waitFor(() =>
+      expect(vi.mocked(fetch).mock.calls.some(([u, i]) => String(u).endsWith('/agent/apprentissage/rejouer') && i?.method === 'POST')).toBe(true),
+    )
   })
 })

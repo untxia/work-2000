@@ -17,7 +17,7 @@ from app.config import settings
 from app.database import get_db
 from app.recherche import filtrer_par_texte
 from app.routers.interimaires import trouver as trouver_interimaire
-from app.services import agent, dossier, obligations, planning
+from app.services import agent, apprentissage, dossier, obligations, planning
 from app.services.rgpd import enregistrer_contact
 from app.valeurs import OrigineAffectation, StatutAffectation, StatutMission
 from app.validation import naif
@@ -439,6 +439,7 @@ def _valider(db: Session, a: m.Affectation) -> None:
     if mission.statut == "ajoutee" and mission.date_debut <= a.valide_le:
         mission.statut = "en_cours"
     obligations.creer_pour_affectation(db, a)
+    apprentissage.apprendre(db, a, "validee", a.valide_le)
 
 
 @affectations_router.post("/{id_affectation}/valider", response_model=AffectationOut)
@@ -503,6 +504,7 @@ def signaler_absence(id_affectation: int, body: AbsenceIn, db: Session = Depends
     a.statut = "annule"
     a.motif_absence = (body.motif or "").strip() or "Absence signalée"
     obligations.annuler_pour_affectation(a)
+    apprentissage.apprendre(db, a, "absence")
     db.flush()
 
     remplacement = None
@@ -521,7 +523,10 @@ def annuler_affectation(id_affectation: int, db: Session = Depends(get_db)):
     a = _affectation(db, id_affectation)
     if a.statut == "annule":
         raise HTTPException(status_code=409, detail="Affectation déjà annulée")
+    etait_une_proposition = a.statut == "propose"
     a.statut = "annule"
     obligations.annuler_pour_affectation(a)
+    if etait_une_proposition:
+        apprentissage.apprendre(db, a, "refusee")  # une proposition écartée par l'humain : l'agent s'en souvient
     db.commit()
     return _affectation_out(a)

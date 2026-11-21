@@ -2,7 +2,7 @@
 
 Journal de ce qui est fait, décidé et reste à faire. **Règle de tenue :** à chaque lot de travail, ajouter une entrée en haut (la plus récente d'abord) avec la date, ce qui a été fait, les décisions prises, ce qui reste ouvert, et les commits concernés. L'entrée se rédige avant le commit.
 
-## État actuel (21 octobre 2026)
+## État actuel (21 novembre 2026)
 
 | Domaine | État |
 |---|---|
@@ -13,6 +13,7 @@ Journal de ce qui est fait, décidé et reste à faire. **Règle de tenue :** à
 | Suppression à 2 ans avec prévenance | **Livré** (API, écran Conformité, commande) ; prévenance à envoyer à la main, entreprises non couvertes, purge à planifier |
 | DPAE et contrats | **Suivi livré** (échéances, validation humaine, transmission) ; documents non générés ni transmis |
 | Agent IA | **Première version à règles livrée** (propositions classées et expliquées, validation humaine) ; pas de modèle de langage |
+| Agent IA : apprentissage | **Livré** : il ajuste seul ses critères d'après les décisions humaines, sans API ni jeton ; écran « Ce que l'agent a appris » ; pas de lecture de texte libre |
 | **Espace personnel** (intérimaires, candidats) | **Livré** (API et interface) : invitation par lien, connexion, planning de la semaine avec « Je suis là / Je ne peux pas », déclaration et retrait des absences, dépôt de pièces (RIB, numéro de sécu, fichiers chiffrés) contrôlées par l'agence, profil et consentement ; **Signalements** côté agence ; pas encore essayé par de vraies personnes |
 | Branchement Tempo | À cadrer |
 | CVLink | Mis de côté |
@@ -35,6 +36,25 @@ Journal de ce qui est fait, décidé et reste à faire. **Règle de tenue :** à
 - Durée de conservation des envois après suppression d'un candidat.
 
 ---
+
+## 2026-11-21 — L'agent apprend tout seul ; décor de saison dans l'en-tête
+
+**Fait**
+- **Apprentissage de l'agent, sans API ni jeton.** L'agent classait avec 4 poids fixes. Il en a maintenant 7 (même ville, dossier complet, contact récent, canal connu, déjà venu chez cette entreprise, a déjà fait ce métier, aucune absence) et **ajuste ces poids tout seul** : valider une proposition ou un « je suis là » est un exemple positif ; refuser une proposition, une absence ou un « je ne peux pas » est un exemple négatif. C'est une régression logistique en ligne, quelques additions : zéro jeton, résultat immédiat, rien ne sort du serveur.
+- Les nouveaux critères démarrent à 0 : tant que rien n'est appris, le classement est exactement celui d'avant. Le motif d'une proposition reste en mots, sans chiffres (explicabilité).
+- **Rejeu de l'historique** : l'agent apprend tout de suite de ce qui existe déjà (bouton « Apprendre de l'historique »), sans jamais apprendre deux fois la même décision.
+- Écran **« Ce que l'agent a appris »** dans les Paramètres : poids de départ et actuels, évolution en toutes lettres, décisions apprises ; « Tout oublier » pour les administrateurs.
+- Migration 0015 (`agent_poids`, `agent_apprentissage`) ; dictionnaire, MLD, `schema.sql`, endpoints et architecture à jour.
+- **Décor de saison dans l'en-tête** : un décor animé par mois (bonne année, amour, beaux jours, **Pâques calculé**, printemps, beau temps, fin d'école, plage, mer et montagne, rentrée, octobre rose, Movember, Noël) avec un message court. Réglage dans Paramètres : Automatique, Aucun, ou un mois pour le voir tout de suite. Coupé par « animations réduites ».
+- Tests : API 254, interface 307.
+
+**Décisions**
+- Apprendre **en continu, localement** plutôt que brancher un modèle de langage : pas de coût par jeton, pas de donnée personnelle envoyée à un tiers. Un modèle de langage reste possible plus tard (`agent.classer` est le point de remplacement).
+- Pas de RAG sur du texte pour l'instant : les décisions portent sur des critères structurés ; un moteur de recherche de texte (TF-IDF, sans API) pourra servir aux messages et aux fiches de poste.
+
+**Limites** : voir « Pièges connus » (préférences de l'agence, texte libre non compris).
+
+**Questions ouvertes** : faut-il faire apprendre l'agent aussi des messages (réponses des intérimaires, délais de réponse) ? Quelles dates de fête ajouter (Mardi gras, Saint-Valentin précise, 14 juillet, Halloween) ?
 
 ## 2026-10-21 — Couleurs des sociétés : bien différentes les unes des autres
 

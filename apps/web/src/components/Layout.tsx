@@ -17,6 +17,7 @@ import { DateHeure } from './DateHeure'
 import { IconeMenu } from './IconeMenu'
 import { MenuLateral } from './MenuLateral'
 import { Marque } from './Marque'
+import { DecorSaison } from './DecorSaison'
 import { MotifEntete } from './MotifEntete'
 import { FournisseurNotifications } from './Notifications'
 import { PaletteRecherche } from './PaletteRecherche'
@@ -82,6 +83,7 @@ export function Layout() {
       <div className="fond-image" aria-hidden="true" />
       <header className="topbar" ref={entete}>
         <MotifEntete />
+        <DecorSaison />
         <Marque grande />
         <DateHeure prenom={profil.via === 'jeton' ? profil.nom.split(' ')[0] : undefined} />
         <ul className="indicateurs" aria-label="À traiter">

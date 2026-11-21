@@ -66,6 +66,12 @@ Le script SQL PostgreSQL complet est dans [schema.sql](schema.sql) ; en producti
 - `CK` fin > debut
 - id_interimaire → interimaire (cascade) ; index (id_interimaire, debut)
 
+**agent_poids** (**critere**, poids, observations, mis_a_jour)
+
+**agent_apprentissage** (**id_apprentissage**, #id_affectation, evenement, appris_le)
+- `CK` evenement ∈ {validee, refusee, absence, reponse_acceptee, reponse_refusee} ; unique (id_affectation, evenement)
+- id_affectation → affectation (cascade)
+
 **mission** (**id_mission**, #id_entreprise, #id_perimetre, metier, localisation, date_debut, date_fin, nombre_postes, statut, cree_le)
 - `CK` date_fin ≥ date_debut ; nombre_postes ≥ 1 ; statut ∈ {ajoutee, en_cours, finie, annulee}
 - id_entreprise → entreprise_utilisatrice (pas de cascade) ; id_perimetre → perimetre_recherche (mis à NULL)

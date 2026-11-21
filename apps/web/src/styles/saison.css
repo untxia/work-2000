@@ -1,0 +1,51 @@
+/* Décor de saison de l'en-tête (components/DecorSaison.tsx). Aucune couleur codée : les glyphes sont des emojis. */
+.decor-saison { position: absolute !important; inset: 0; z-index: 0 !important; overflow: hidden; pointer-events: none; }
+
+.particule { position: absolute; left: var(--x); font-size: var(--taille); opacity: 0; animation-duration: var(--duree); animation-delay: var(--delai); animation-iteration-count: infinite; animation-timing-function: ease-in-out; will-change: transform, opacity; }
+
+.saison-message { position: absolute; top: 6px; left: 50%; transform: translateX(-50%); padding: 1px var(--w2k-space-3); border-radius: 999px; background: color-mix(in srgb, var(--w2k-surface) 82%, transparent); border: 1px solid var(--w2k-border); color: var(--w2k-text); font-size: var(--w2k-text-xs); font-weight: 600; white-space: nowrap; }
+
+[data-mouvement-saison="tomber"] .particule { top: -24px; animation-name: saison-tomber; }
+[data-mouvement-saison="monter"] .particule { bottom: -24px; animation-name: saison-monter; }
+[data-mouvement-saison="flotter"] .particule { top: 55%; animation-name: saison-flotter; }
+[data-mouvement-saison="scintiller"] .particule { top: 30%; animation-name: saison-scintiller; }
+[data-mouvement-saison="vague"] .particule { bottom: 4px; animation-name: saison-vague; }
+
+@keyframes saison-tomber {
+  0% { transform: translate(0, 0) rotate(0deg); opacity: 0; }
+  12% { opacity: .9; }
+  50% { transform: translate(14px, 62px) rotate(120deg); }
+  100% { transform: translate(-10px, 140px) rotate(260deg); opacity: 0; }
+}
+@keyframes saison-monter {
+  0% { transform: translate(0, 0) scale(.7); opacity: 0; }
+  15% { opacity: .9; }
+  60% { transform: translate(10px, -70px) scale(1); }
+  100% { transform: translate(-8px, -140px) scale(1.15); opacity: 0; }
+}
+@keyframes saison-flotter {
+  0%, 100% { transform: translate(0, 0) rotate(-6deg); opacity: 0; }
+  20%, 80% { opacity: .9; }
+  50% { transform: translate(26px, -30px) rotate(8deg); }
+}
+@keyframes saison-scintiller {
+  0%, 100% { transform: scale(.5) rotate(-10deg); opacity: 0; }
+  40%, 60% { transform: scale(1.1) rotate(8deg); opacity: .95; }
+}
+@keyframes saison-vague {
+  0% { transform: translate(-20px, 6px); opacity: 0; }
+  25% { opacity: .9; }
+  50% { transform: translate(0, -14px); }
+  75% { opacity: .9; }
+  100% { transform: translate(24px, 6px); opacity: 0; }
+}
+
+/* Animations réduites (système ou réglage) : on ne garde que le message, les glyphes en mouvement disparaissent */
+:root[data-mouvement="reduit"] .particule { display: none; }
+@media (prefers-reduced-motion: reduce) { .particule { display: none; } }
+
+@media (max-width: 767px) {
+  .particule:nth-child(n+9) { display: none; }
+  .saison-message { display: none; }
+}
+@media print { .decor-saison { display: none !important; } }

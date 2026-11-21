@@ -1,6 +1,7 @@
 import { useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { CLIENT, PRODUIT } from '../../marque'
+import { ApprentissageAgent } from './ApprentissageAgent'
 import {
   choisirPreference,
   lirePreference,
@@ -8,7 +9,9 @@ import {
   type ValeurPreference,
 } from '../../session/accessibilite'
 import { ErreurPhoto, choisirFond, enregistrerPhoto, lireModeFond, lirePhoto, supprimerPhoto, type ModeFond } from '../../session/fond'
+import { LIBELLES_SAISON, type ChoixSaison } from '../../lib/saisons'
 import { choisirRelief, reliefActif } from '../../session/relief'
+import { choisirSaison, lireChoixSaison } from '../../session/saison'
 import { choisirTheme, lireTheme, type Theme } from '../../session/theme'
 
 interface Choix<V extends string> {
@@ -67,6 +70,7 @@ const FICHIERS_MARQUE = [
 export function ParametresPage() {
   const [theme, setTheme] = useState<Theme>(lireTheme)
   const [relief, setRelief] = useState(reliefActif)
+  const [saison, setSaison] = useState<ChoixSaison>(lireChoixSaison)
   const [taille, setTaille] = useState(() => lirePreference('taille'))
   const [contraste, setContraste] = useState(() => lirePreference('contraste'))
   const [mouvement, setMouvement] = useState(() => lirePreference('mouvement'))
@@ -139,6 +143,29 @@ export function ParametresPage() {
             { valeur: 'non', libelle: 'Désactivé' },
           ]}
         />
+        <div className="champ">
+          <label htmlFor="decor-saison">Décor de l'en-tête</label>
+          <p className="small muted">
+            Il change avec le calendrier (bonne année, Pâques, vacances, octobre rose, Noël…). Choisissez un mois pour le voir
+            tout de suite.
+          </p>
+          <select
+            id="decor-saison"
+            value={saison}
+            onChange={(e) => {
+              choisirSaison(e.target.value as ChoixSaison)
+              setSaison(e.target.value as ChoixSaison)
+            }}
+          >
+            <option value="auto">Automatique (selon la date)</option>
+            <option value="aucun">Aucun</option>
+            {Object.entries(LIBELLES_SAISON).map(([cle, libelle]) => (
+              <option key={cle} value={cle}>
+                {libelle}
+              </option>
+            ))}
+          </select>
+        </div>
       </section>
 
       <section className="card" aria-labelledby="titre-fond">
@@ -280,6 +307,8 @@ export function ParametresPage() {
           réglages d'accessibilité viendront ici.
         </p>
       </section>
+
+      <ApprentissageAgent />
 
       <section className="card" aria-labelledby="titre-marque">
         <h2 id="titre-marque">Marque Vyra</h2>

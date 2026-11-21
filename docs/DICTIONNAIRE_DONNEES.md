@@ -239,6 +239,30 @@ affectation déjà validée.
 | origine | VARCHAR(20) | ✓ | `agence` (défaut) ou `interimaire` (déclarée par la personne, qui peut la retirer) | Qui l'a déclarée | |
 | cree_le | TIMESTAMP | ✓ | défaut `now()` | Date de saisie | |
 
+## agent_poids
+
+Poids d'un critère de classement de l'agent, ajusté par son apprentissage (`services/apprentissage.py`). Une ligne
+n'existe qu'une fois le critère touché : sans ligne, le poids de départ du code s'applique.
+
+| Champ | Type | Obl. | Règle / valeurs | Description |
+|---|---|---|---|---|
+| critere | VARCHAR(40) | ✓ | PK ; code d'un critère (`ville`, `dossier`, `contact`, `canal`, `entreprise`, `metier`, `fiable`) | Critère |
+| poids | FLOAT | ✓ | borné entre -40 et 100 | Poids actuel, en points |
+| observations | INTEGER | ✓ | défaut 0 | Décisions où le critère était présent |
+| mis_a_jour | TIMESTAMP | ✓ | défaut `now()` | Dernier ajustement |
+
+## agent_apprentissage
+
+Journal de ce que l'agent a appris : une décision n'est apprise qu'une fois, ce qui permet de rejouer l'historique sans
+doublon. Aucune donnée personnelle (seulement le créneau et le type de décision).
+
+| Champ | Type | Obl. | Règle / valeurs | Description |
+|---|---|---|---|---|
+| id_apprentissage | SERIAL | ✓ | PK | Identifiant |
+| id_affectation | INTEGER | ✓ | FK → affectation, cascade | Créneau concerné |
+| evenement | VARCHAR(20) | ✓ | `validee`, `refusee`, `absence`, `reponse_acceptee`, `reponse_refusee` ; unique avec id_affectation | Décision apprise |
+| appris_le | TIMESTAMP | ✓ | défaut `now()` | Date de l'apprentissage |
+
 ## mission
 
 | Champ | Type | Obl. | Règle / valeurs | Description |

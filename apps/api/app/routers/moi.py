@@ -22,7 +22,7 @@ from app import models as m
 from app.database import get_db
 from app.routers.planning import PERIODE_MAX
 from app.security import Acteur, exiger_personne
-from app.services import espace
+from app.services import apprentissage, espace
 from app.valeurs import Canal, ReponseInterimaire, TypeDocument
 
 router = APIRouter(prefix="/moi", tags=["espace personnel"], dependencies=[Depends(exiger_personne)])
@@ -328,6 +328,8 @@ def repondre_a_un_creneau(
     a.reponse_interimaire = body.reponse
     a.reponse_le = datetime.now()
     a.reponse_motif = (body.motif or "").strip() or None if body.reponse == "refuse" else None
+    if body.reponse != "en_attente":
+        apprentissage.apprendre(db, a, "reponse_acceptee" if body.reponse == "accepte" else "reponse_refusee")
     db.commit()
     return _creneau_out(a)
 

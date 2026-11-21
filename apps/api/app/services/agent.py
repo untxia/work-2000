@@ -8,11 +8,9 @@ de validation d'un humain (écran « À valider »).
 Qui est proposable : intérimaire actif, ayant donné son consentement de contact, sans créneau validé ni
 indisponibilité qui chevauche la mission et pas déjà sur la mission.
 
-Classement (points, cumulés) — à ajuster ici :
-- même ville que la mission : 40 ;
-- dossier complet (données et pièces) : 30 ;
-- contact récent, moins de 90 jours : 20 ;
-- canal habituel renseigné (joignable sans question) : 10.
+Classement : somme des poids des critères présents (liste et poids de départ : `apprentissage.CRITERES` ; même ville 40,
+dossier complet 30, contact récent 20, canal habituel 10). **Les poids s'ajustent tout seuls** d'après les décisions humaines
+(services/apprentissage.py) : sans rien apprendre, le classement est celui de départ.
 Le motif de chaque proposition liste les raisons en mots (sans chiffres), pour pouvoir l'expliquer à la personne concernée
 (exigence d'explicabilité de l'AI Act).
 
@@ -21,20 +19,15 @@ sortie (liste d'`Candidature` avec un motif), le reste (création des propositio
 """
 
 from dataclasses import dataclass
-from datetime import datetime, timedelta
+from datetime import datetime
 
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app import models as m
-from app.services import dossier, messagerie, planning, templates
+from app.services import apprentissage, messagerie, planning, templates
 
 MODELE_ANNONCE = "annonce_mission"
-POINTS_VILLE = 40
-POINTS_DOSSIER = 30
-POINTS_CONTACT_RECENT = 20
-POINTS_CANAL = 10
-CONTACT_RECENT = timedelta(days=90)
 
 
 @dataclass(frozen=True)
@@ -72,23 +65,19 @@ def _proposables(db: Session, mission: m.Mission) -> list[m.Interimaire]:
     )
 
 
-def classer(interimaires: list[m.Interimaire], mission: m.Mission, maintenant: datetime) -> list[Candidature]:
-    """Classe les intérimaires du meilleur au moins bon ; égalité départagée par le nom (résultat stable)."""
+def classer(
+    interimaires: list[m.Interimaire], mission: m.Mission, maintenant: datetime, poids: dict[str, float] | None = None
+) -> list[Candidature]:
+    """Classe les intérimaires du meilleur au moins bon ; égalité départagée par le nom (résultat stable).
+
+    `poids` : les poids appris (`apprentissage.poids(db)`) ; à défaut, ceux de départ.
+    """
+    poids = poids or {code: c.depart for code, c in apprentissage.CRITERES.items()}
     candidatures = []
     for i in interimaires:
-        points, raisons = 0, []
-        if i.localisation and i.localisation.strip().lower() == mission.localisation.strip().lower():
-            points += POINTS_VILLE
-            raisons.append(f"habite {i.localisation} comme la mission")
-        if dossier.diagnostic(i, maintenant)["complet"]:
-            points += POINTS_DOSSIER
-            raisons.append("dossier complet")
-        if maintenant - i.date_dernier_contact <= CONTACT_RECENT:
-            points += POINTS_CONTACT_RECENT
-            raisons.append("contact récent")
-        if i.canal_prefere:
-            points += POINTS_CANAL
-            raisons.append("canal habituel connu")
+        valeurs = apprentissage.caracteristiques(i, mission, maintenant)
+        points = round(apprentissage.score(valeurs, poids))
+        raisons = apprentissage.raisons(valeurs, poids, mission, i)
         candidatures.append(Candidature(i, points, raisons or ["disponible, sans autre critère favorable"]))
     return sorted(candidatures, key=lambda c: (-c.points, c.interimaire.nom, c.interimaire.id_interimaire))
 
@@ -111,7 +100,7 @@ def suggerer_destinataires(
 
     Sert à pré-remplir la liste des destinataires d'un envoi : l'utilisateur la relit et la corrige.
     """
-    candidatures = classer(_proposables(db, mission), mission, maintenant or datetime.now())
+    candidatures = classer(_proposables(db, mission), mission, maintenant or datetime.now(), apprentissage.poids(db))
     return candidatures[: max(0, limite)]
 
 
@@ -138,7 +127,7 @@ def preparer_annonce(
     valeurs = valeurs_mission(mission)
     retenus = [
         c.interimaire
-        for c in classer(_proposables(db, mission), mission, maintenant)
+        for c in classer(_proposables(db, mission), mission, maintenant, apprentissage.poids(db))
         if c.interimaire.id_interimaire not in deja
     ][:limite]
 
@@ -189,7 +178,7 @@ def proposer(
         return []
     a_creer = postes_a_pourvoir(mission) if nombre is None else nombre
     creees = []
-    for candidature in classer(_proposables(db, mission), mission, maintenant)[: max(0, a_creer)]:
+    for candidature in classer(_proposables(db, mission), mission, maintenant, apprentissage.poids(db))[: max(0, a_creer)]:
         affectation = m.Affectation(
             id_mission=mission.id_mission,
             id_interimaire=candidature.interimaire.id_interimaire,

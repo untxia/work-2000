@@ -28,6 +28,8 @@ REPONSES_INTERIMAIRE = ("en_attente", "accepte", "refuse")
 VERIFICATIONS_DOCUMENT = ("verifie", "a_verifier", "refuse")
 #: Qui a déclaré une indisponibilité.
 ORIGINES_INDISPONIBILITE = ("agence", "interimaire")
+#: Ce que l'agent apprend : une décision humaine (valider, refuser, absence) ou la réponse de la personne.
+EVENEMENTS_APPRENTISSAGE = ("validee", "refusee", "absence", "reponse_acceptee", "reponse_refusee")
 TYPES_DESTINATAIRE = ("candidat", "interimaire", "entreprise")
 TYPES_OBLIGATION = ("dpae", "contrat_mission", "contrat_mise_a_disposition")
 STATUTS_OBLIGATION = ("a_faire", "valide", "transmis", "annule")

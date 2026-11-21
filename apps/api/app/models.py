@@ -23,6 +23,7 @@ from app.crypto import EncryptedString
 from app.database import Base
 from app.valeurs import (
     CANAUX,
+    EVENEMENTS_APPRENTISSAGE,
     ORIGINES_AFFECTATION,
     ORIGINES_INDISPONIBILITE,
     REPONSES_INTERIMAIRE,
@@ -531,3 +532,37 @@ class ObligationContrat(Base):
     cree_le: Mapped[datetime] = mapped_column(DateTime, server_default=func.now())
 
     affectation: Mapped[Affectation] = relationship(back_populates="obligations")
+
+
+class AgentPoids(Base):
+    """Poids d'un critère de classement de l'agent, ajusté par l'apprentissage (services/apprentissage.py).
+
+    Une ligne n'existe qu'une fois le critère touché : sans ligne, le poids de départ du code s'applique.
+    """
+
+    __tablename__ = "agent_poids"
+
+    critere: Mapped[str] = mapped_column(String(40), primary_key=True)
+    poids: Mapped[float] = mapped_column(Float)
+    observations: Mapped[int] = mapped_column(Integer, default=0, server_default="0")
+    mis_a_jour: Mapped[datetime] = mapped_column(DateTime, server_default=func.now())
+
+
+class AgentApprentissage(Base):
+    """Journal de ce que l'agent a appris : une décision n'est apprise qu'une fois (rejouable sans doublon).
+
+    Ne contient aucune donnée personnelle : seulement le créneau concerné et le type de décision.
+    """
+
+    __tablename__ = "agent_apprentissage"
+    __table_args__ = (
+        CheckConstraint(
+            en_liste("evenement", EVENEMENTS_APPRENTISSAGE), name="ck_agent_apprentissage_evenement"
+        ),
+        UniqueConstraint("id_affectation", "evenement", name="uq_agent_apprentissage"),
+    )
+
+    id_apprentissage: Mapped[int] = mapped_column(primary_key=True)
+    id_affectation: Mapped[int] = mapped_column(ForeignKey("affectation.id_affectation", ondelete="CASCADE"))
+    evenement: Mapped[str] = mapped_column(String(20))
+    appris_le: Mapped[datetime] = mapped_column(DateTime, server_default=func.now())

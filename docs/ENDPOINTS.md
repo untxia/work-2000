@@ -322,3 +322,17 @@ Le serveur [apps/mcp/server.py](../apps/mcp/server.py) expose au client IA : `li
 | `GET /statistiques` | Tableau de bord | US-G3 |
 | `POST /auth/token` | Connexion OAuth2/JWT | US-G1 |
 | `PATCH /competences/{id}`, `DELETE /competences/{id}` | Gérer le référentiel | — |
+
+## Apprentissage de l'agent — `/agent`
+
+L'agent ajuste seul les poids de ses critères d'après les décisions humaines (voir `services/apprentissage.py`) : aucun
+modèle externe, aucune clé d'API, aucun jeton.
+
+| Méthode | Route | Rôle | Effet |
+|---|---|---|---|
+| GET | `/agent/apprentissage` | agence | Poids actuels et de départ de chaque critère, décisions apprises par type |
+| POST | `/agent/apprentissage/rejouer` | admin | L'agent apprend de tout l'historique existant (sans doublon) |
+| POST | `/agent/apprentissage/reinitialiser` | admin | L'agent oublie tout et revient aux poids de départ |
+
+Ce qui fait apprendre : valider une proposition, refuser une proposition (annuler avant validation), signaler une absence,
+et la réponse « je suis là » ou « je ne peux pas » de l'intérimaire.

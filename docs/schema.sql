@@ -221,6 +221,17 @@ CREATE TABLE affectation (
 );
 CREATE INDEX ix_affectation_interimaire_debut ON affectation (id_interimaire, debut);
 
+CREATE TABLE agent_apprentissage (
+	id_apprentissage SERIAL NOT NULL,
+	id_affectation INTEGER NOT NULL,
+	evenement VARCHAR(20) NOT NULL,
+	appris_le TIMESTAMP WITHOUT TIME ZONE DEFAULT now() NOT NULL,
+	PRIMARY KEY (id_apprentissage),
+	CONSTRAINT ck_agent_apprentissage_evenement CHECK (evenement IN ('validee','refusee','absence','reponse_acceptee','reponse_refusee')),
+	CONSTRAINT uq_agent_apprentissage UNIQUE (id_affectation, evenement),
+	FOREIGN KEY(id_affectation) REFERENCES affectation (id_affectation) ON DELETE CASCADE
+);
+
 CREATE TABLE document_interimaire (
 	id_document SERIAL NOT NULL, 
 	id_interimaire INTEGER NOT NULL, 
@@ -253,6 +264,14 @@ CREATE TABLE indisponibilite (
 	FOREIGN KEY(id_interimaire) REFERENCES interimaire (id_interimaire) ON DELETE CASCADE
 );
 CREATE INDEX ix_indisponibilite_interimaire_debut ON indisponibilite (id_interimaire, debut);
+
+CREATE TABLE agent_poids (
+	critere VARCHAR(40) NOT NULL,
+	poids FLOAT NOT NULL,
+	observations INTEGER DEFAULT '0' NOT NULL,
+	mis_a_jour TIMESTAMP WITHOUT TIME ZONE DEFAULT now() NOT NULL,
+	PRIMARY KEY (critere)
+);
 
 CREATE TABLE lot_message (
 	id_lot SERIAL NOT NULL, 
