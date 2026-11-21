@@ -199,7 +199,7 @@ Pièce reçue. Une pièce saisie par l'agence n'a que ses **métadonnées**. Une
 |---|---|---|---|---|
 | id_document | SERIAL | ✓ | PK | Identifiant |
 | id_interimaire | INTEGER | ✓ | FK → interimaire, cascade | Intérimaire |
-| type_document | VARCHAR(30) | ✓ | `piece_identite`, `justificatif_rib`, `attestation_secu`, `permis_conduire` | Type de pièce |
+| type_document | VARCHAR(30) | ✓ | `piece_identite`, `justificatif_rib`, `attestation_secu`, `permis_conduire`, `visite_medicale`, `caces`, `habilitation_electrique` (les trois dernières : suivies par la veille de l'agent, non requises pour un dossier complet) | Type de pièce |
 | date_reception | TIMESTAMP | ✓ | défaut maintenant | Date de réception |
 | date_expiration | TIMESTAMP | | NULL = sans échéance ; pièce expirée = considérée comme à renouveler | Échéance |
 | commentaire | TEXT | | note libre ; pour une pièce refusée, la raison montrée à la personne | Note |

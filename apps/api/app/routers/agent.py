@@ -144,3 +144,17 @@ def donner_un_avis(body: AvisIn, db: Session = Depends(get_db)):
         raise HTTPException(status_code=422, detail="Type de constat inconnu")
     vigilance.donner_un_avis(db, body.cle, body.type, body.avis)
     db.commit()
+
+
+class RecapitulatifOut(BaseModel):
+    points: int
+    destinataires: list[str]
+    envoye: bool
+    raison: Optional[str]
+
+
+@router.post("/vigilance/recapitulatif", response_model=RecapitulatifOut, dependencies=[Depends(exiger_admin)])
+def envoyer_le_recapitulatif(db: Session = Depends(get_db)):
+    """Envoie tout de suite aux administrateurs, par mail, les points urgents de la veille."""
+    r = vigilance.envoyer_le_recapitulatif(db)
+    return RecapitulatifOut(points=r.points, destinataires=r.destinataires, envoye=r.envoye, raison=r.raison)

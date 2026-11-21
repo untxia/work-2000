@@ -53,6 +53,9 @@ export const LIBELLES_DOCUMENT: Record<TypeDocument, string> = {
   justificatif_rib: 'Justificatif de RIB',
   attestation_secu: 'Attestation de sécurité sociale',
   permis_conduire: 'Permis de conduire',
+  visite_medicale: 'Visite médicale',
+  caces: 'CACES',
+  habilitation_electrique: 'Habilitation électrique',
 }
 
 export const TYPES_DOCUMENT = Object.keys(LIBELLES_DOCUMENT) as TypeDocument[]

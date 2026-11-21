@@ -1,9 +1,10 @@
 import { useState } from 'react'
-import { donnerUnAvis, lireVigilance, type Constat } from '../../api/agent'
+import { donnerUnAvis, envoyerLeRecapitulatif, lireVigilance, type Constat } from '../../api/agent'
 import { EtatVide } from '../../components/EtatVide'
 import { ErrorBanner } from '../../components/ErrorBanner'
 import { Lien } from '../../components/Lien'
 import { useAsync } from '../../hooks/useAsync'
+import { useProfil } from '../../session/Session'
 
 const LIENS: Record<string, string> = { interimaire: '/interimaires', candidat: '/candidats', mission: '/missions' }
 
@@ -20,6 +21,7 @@ function Urgence({ score }: { score: number }) {
  * (« Utile », « Pas pertinent ») lui apprennent ce qui compte pour l'agence, sans API ni jeton.
  */
 export function VigilancePage() {
+  const { role } = useProfil()
   const veille = useAsync(lireVigilance, [])
   const [categorie, setCategorie] = useState<string>('toutes')
   const [erreur, setErreur] = useState<Error>()
@@ -36,6 +38,20 @@ export function VigilancePage() {
     }
   }
 
+  async function recapitulatif() {
+    setErreur(undefined)
+    try {
+      const r = await envoyerLeRecapitulatif()
+      setMerci(
+        r.envoye
+          ? `✔ Récapitulatif envoyé (${r.points} point${r.points > 1 ? 's' : ''} urgent${r.points > 1 ? 's' : ''}) à ${r.destinataires.join(', ')}.`
+          : (r.raison ?? "Aucun mail envoyé."),
+      )
+    } catch (e) {
+      setErreur(e as Error)
+    }
+  }
+
   const v = veille.data
   const visibles = v?.constats.filter((c) => categorie === 'toutes' || c.categorie === categorie) ?? []
 
@@ -43,6 +59,13 @@ export function VigilancePage() {
     <>
       <div className="entete">
         <h1>Veille de l'agent</h1>
+        {role === 'admin' && (
+          <div className="actions">
+            <button type="button" className="btn secondaire" onClick={recapitulatif}>
+              Envoyer les urgences par mail
+            </button>
+          </div>
+        )}
       </div>
       <p className="muted">
         L'agent passe tout le logiciel en revue : dossiers, contrats et formalités, RGPD, planning. Il propose, vous décidez.

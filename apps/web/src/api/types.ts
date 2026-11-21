@@ -5,7 +5,14 @@ export type StatutEnvoi = 'en_attente' | 'envoye' | 'lu' | 'accepte' | 'rejete'
 export type StatutMission = 'ajoutee' | 'en_cours' | 'finie' | 'annulee'
 export type StatutAffectation = 'propose' | 'valide' | 'annule'
 export type OrigineAffectation = 'manuel' | 'agent'
-export type TypeDocument = 'piece_identite' | 'justificatif_rib' | 'attestation_secu' | 'permis_conduire'
+export type TypeDocument =
+  | 'piece_identite'
+  | 'justificatif_rib'
+  | 'attestation_secu'
+  | 'permis_conduire'
+  | 'visite_medicale'
+  | 'caces'
+  | 'habilitation_electrique'
 
 export interface Competence {
   id_competence: number

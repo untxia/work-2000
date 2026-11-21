@@ -52,3 +52,14 @@ export const lireVigilance = () => requete<Vigilance>('/agent/vigilance')
 /** « Utile » ou « pas pertinent » : l'agent en tient compte ; « pas pertinent » masque le point 30 jours. */
 export const donnerUnAvis = (cle: string, type: string, avis: 'utile' | 'inutile') =>
   requete<void>('/agent/vigilance/avis', { method: 'POST', body: { cle, type, avis } })
+
+export interface Recapitulatif {
+  points: number
+  destinataires: string[]
+  envoye: boolean
+  /** Pourquoi rien n'est parti (rien d'urgent, pas de fournisseur de mail…). */
+  raison: string | null
+}
+
+/** Envoie tout de suite aux administrateurs, par mail, les points urgents de la veille. */
+export const envoyerLeRecapitulatif = () => requete<Recapitulatif>('/agent/vigilance/recapitulatif', { method: 'POST' })

@@ -56,7 +56,7 @@ Le script SQL PostgreSQL complet est dans [schema.sql](schema.sql) ; en producti
 - rib et numero_secu : **chiffrés** par l'application, la base ne voit que des jetons
 
 **document_interimaire** (**id_document**, #id_interimaire, type_document, date_reception, date_expiration, commentaire, verification, nom_fichier, type_mime, taille, contenu)
-- `CK` type_document ∈ {piece_identite, justificatif_rib, attestation_secu, permis_conduire}
+- `CK` type_document ∈ {piece_identite, justificatif_rib, attestation_secu, permis_conduire, visite_medicale, caces, habilitation_electrique}
 - id_interimaire → interimaire (cascade)
 
 **lot_message** (**id_lot**, objet, contenu, modele, #id_mission, cree_le)

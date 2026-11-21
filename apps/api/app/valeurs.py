@@ -20,7 +20,17 @@ STATUTS_ENVOI = ("en_attente", "envoye", "lu", "accepte", "rejete")
 STATUTS_MISSION = ("ajoutee", "en_cours", "finie", "annulee")
 STATUTS_AFFECTATION = ("propose", "valide", "annule")
 ORIGINES_AFFECTATION = ("manuel", "agent")
-TYPES_DOCUMENT = ("piece_identite", "justificatif_rib", "attestation_secu", "permis_conduire")
+#: Pièces du dossier. Les trois premières sont requises (services/dossier.py) ; la visite médicale et les habilitations
+#: (CACES, habilitation électrique) sont suivies par la veille de l'agent (date d'expiration, mission qui les exige).
+TYPES_DOCUMENT = (
+    "piece_identite",
+    "justificatif_rib",
+    "attestation_secu",
+    "permis_conduire",
+    "visite_medicale",
+    "caces",
+    "habilitation_electrique",
+)
 STATUTS_MESSAGE = ("a_valider", "envoye", "echec", "refuse")
 #: Réponse de l'intérimaire à un créneau qu'on lui propose (« je suis là » ou « je ne peux pas »).
 REPONSES_INTERIMAIRE = ("en_attente", "accepte", "refuse")

@@ -245,7 +245,7 @@ CREATE TABLE document_interimaire (
 	taille INTEGER, 
 	contenu BYTEA, 
 	PRIMARY KEY (id_document), 
-	CONSTRAINT ck_document_type CHECK (type_document IN ('piece_identite','justificatif_rib','attestation_secu','permis_conduire')), 
+	CONSTRAINT ck_document_type CHECK (type_document IN ('piece_identite','justificatif_rib','attestation_secu','permis_conduire','visite_medicale','caces','habilitation_electrique')), 
 	CONSTRAINT ck_document_verification CHECK (verification IN ('verifie','a_verifier','refuse')), 
 	FOREIGN KEY(id_interimaire) REFERENCES interimaire (id_interimaire) ON DELETE CASCADE
 );

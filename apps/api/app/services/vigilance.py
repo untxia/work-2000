@@ -6,29 +6,41 @@ rien lui-même : c'est une liste de travail, l'humain agit.
 
 Ce qu'il repère (`TYPES`) :
 - **dossiers** : pièces ou données manquantes avant une mission validée, pièces qui expirent bientôt, dossiers
-  incomplets sans mission, consentement de contact absent alors qu'une mission arrive ;
+  incomplets sans mission, consentement de contact absent alors qu'une mission arrive, visite médicale ou habilitation
+  (CACES, habilitation électrique) périmée avant la fin d'une mission, visite médicale non enregistrée ;
 - **contrats et formalités** : DPAE et contrats en retard ou à faire bientôt, DPAE bloquée (numéro de sécu manquant) ;
 - **RGPD** : personnes à prévenir avant suppression, personnes à supprimer ;
 - **planning** : absence ou congés qui tombent sur une mission validée, mission bientôt commencée sans tout son
-  monde, repos de 11 heures non respecté entre deux créneaux.
+  monde, repos de 11 heures non respecté entre deux créneaux, plus de 48 heures de créneaux dans une semaine, fin de
+  période d'essai dans les 48 heures.
+
+Les points urgents peuvent partir par mail aux administrateurs (`envoyer_le_recapitulatif`, bouton de l'écran Veille,
+ou `python -m app.services.vigilance` dans une tâche planifiée chaque matin).
 
 Il **apprend** de vos retours, sans modèle externe ni jeton : « utile » fait monter ce type de constat, « pas
 pertinent » le fait descendre et le masque 30 jours (poids `vigilance.<type>` dans `agent_poids`, même mécanique que
 services/apprentissage.py). L'urgence propre à chaque constat (gravité) reste fixée ici.
 
 Limites : la liste est recalculée à chaque appel (rapide pour une agence, à mettre en cache au-delà de quelques
-milliers de fiches) ; le repos de 11 heures n'est vérifié qu'entre créneaux courts (une affectation de plusieurs jours
-n'a pas d'horaires journaliers) ; la durée maximale hebdomadaire n'est pas contrôlée pour la même raison.
+milliers de fiches) ; le repos de 11 heures et les 48 heures par semaine ne sont vérifiés que sur les créneaux courts
+(une affectation de plusieurs jours n'a pas d'horaires journaliers) ; la durée de la période d'essai suit la règle
+générale de l'intérim (2, 3 ou 5 jours travaillés selon la durée de la mission, jours fériés ignorés) : à faire
+confirmer, une convention ou le contrat peut prévoir autre chose.
 """
 
+import logging
 import math
+from collections import defaultdict
 from dataclasses import dataclass
 from datetime import datetime, timedelta
 
 from sqlalchemy.orm import Session
 
 from app import models as m
-from app.services import apprentissage, dossier, obligations, rgpd
+from app.config import settings
+from app.services import apprentissage, dossier, fournisseurs, obligations, rgpd
+
+logger = logging.getLogger(__name__)
 
 #: Horizon de la veille : missions et pièces regardées dans les jours qui viennent.
 HORIZON_MISSION = timedelta(days=14)
@@ -38,6 +50,11 @@ URGENT = timedelta(hours=48)
 REPOS_MINIMUM = timedelta(hours=11)
 #: Un créneau plus long ne se compare pas pour le repos (affectation sur plusieurs jours, sans horaires du jour).
 CRENEAU_COURT = timedelta(hours=14)
+#: Pièces dont la date compte pour travailler : sans elles à jour, la mission ne devrait pas commencer.
+HABILITATIONS = ("visite_medicale", "caces", "habilitation_electrique")
+DUREE_HEBDO_MAX = timedelta(hours=48)
+#: Constats à partir desquels un point part dans le récapitulatif par mail.
+SEUIL_URGENT = 80
 #: Durée pendant laquelle un constat jugé « pas pertinent » reste masqué.
 MASQUE = timedelta(days=30)
 #: Un constat compte comme « important » (compteur du menu) à partir de ce score.
@@ -71,6 +88,14 @@ TYPES: dict[str, Type] = {
         "planning", "Mission bientôt sans tout son monde", 65, "Proposer ou valider des intérimaires"
     ),
     "repos_insuffisant": Type("planning", "Repos de 11 heures non respecté", 70, "Décaler un des deux créneaux"),
+    "habilitation_perimee": Type(
+        "dossiers", "Visite médicale ou habilitation périmée pendant une mission", 80, "Faire renouveler avant le début"
+    ),
+    "visite_medicale_absente": Type(
+        "dossiers", "Visite médicale non enregistrée", 30, "Programmer la visite d'information et de prévention"
+    ),
+    "duree_hebdo_depassee": Type("planning", "Plus de 48 heures dans la semaine", 75, "Alléger le planning de la semaine"),
+    "fin_periode_essai": Type("planning", "Fin de période d'essai", 50, "Faire le point avec l'entreprise avant la fin"),
 }
 
 CATEGORIES = {"dossiers": "Dossiers", "contrats": "Contrats et formalités", "rgpd": "RGPD", "planning": "Planning"}
@@ -96,6 +121,19 @@ class Constat:
 
 def _nom(i: m.Interimaire) -> str:
     return f"{i.prenom} {i.nom}"
+
+
+def _majuscule(texte: str) -> str:
+    return texte[:1].upper() + texte[1:]
+
+
+def jours_d_essai(duree_mission: timedelta) -> int:
+    """Durée de la période d'essai d'un contrat de mission, en jours travaillés (règle générale de l'intérim)."""
+    if duree_mission <= timedelta(days=31):
+        return 2
+    if duree_mission <= timedelta(days=62):
+        return 3
+    return 5
 
 
 def _dossiers(db: Session, maintenant: datetime) -> list[Constat]:
@@ -138,9 +176,39 @@ def _dossiers(db: Session, maintenant: datetime) -> list[Constat]:
                     i.id_interimaire,
                 )
             )
+        perimees = set()
+        if prochaines:
+            a = prochaines[0]
+            for d in i.documents:
+                if d.type_document in HABILITATIONS and d.verification != "refuse" and d.date_expiration:
+                    if d.date_expiration < a.fin:
+                        perimees.add(d.id_document)
+                        constats.append(
+                            Constat(
+                                "habilitation_perimee",
+                                _nom(i),
+                                f"{_majuscule(dossier.LIBELLES_DOCUMENTS[d.type_document])} valable jusqu'au "
+                                f"{d.date_expiration:%d/%m/%Y} ; mission {a.mission.metier} "
+                                f"du {a.debut:%d/%m} au {a.fin:%d/%m}",
+                                "interimaire",
+                                i.id_interimaire,
+                                precision=str(d.id_document),
+                            )
+                        )
+            if not any(d.type_document == "visite_medicale" and d.verification != "refuse" for d in i.documents):
+                constats.append(
+                    Constat(
+                        "visite_medicale_absente",
+                        _nom(i),
+                        f"Mission {a.mission.metier} le {a.debut:%d/%m} : aucune visite médicale dans le dossier",
+                        "interimaire",
+                        i.id_interimaire,
+                    )
+                )
         for d in i.documents:
             if (
-                d.verification != "refuse"
+                d.id_document not in perimees
+                and d.verification != "refuse"
                 and d.date_expiration
                 and maintenant <= d.date_expiration <= maintenant + HORIZON_PIECE
             ):
@@ -148,7 +216,7 @@ def _dossiers(db: Session, maintenant: datetime) -> list[Constat]:
                     Constat(
                         "piece_expire_bientot",
                         _nom(i),
-                        f"{dossier.LIBELLES_DOCUMENTS[d.type_document].capitalize()} expire le {d.date_expiration:%d/%m/%Y}",
+                        f"{_majuscule(dossier.LIBELLES_DOCUMENTS[d.type_document])} expire le {d.date_expiration:%d/%m/%Y}",
                         "interimaire",
                         i.id_interimaire,
                         precision=str(d.id_document),
@@ -246,6 +314,43 @@ def _planning(db: Session, maintenant: datetime) -> list[Constat]:
                     precision=f"{avant.id_affectation}-{apres.id_affectation}",
                 )
             )
+    # Plus de 48 heures de créneaux courts dans une même semaine (pauses déduites)
+    semaines: dict[tuple[int, int, int], timedelta] = defaultdict(timedelta)
+    for a in valides:
+        if a.fin - a.debut <= CRENEAU_COURT:
+            annee, semaine, _ = a.debut.isocalendar()
+            semaines[(a.id_interimaire, annee, semaine)] += a.fin - a.debut - timedelta(minutes=a.pause_minutes)
+    personnes = {a.id_interimaire: a.interimaire for a in valides}
+    for (id_interimaire, annee, semaine), duree in semaines.items():
+        if duree > DUREE_HEBDO_MAX:
+            constats.append(
+                Constat(
+                    "duree_hebdo_depassee",
+                    _nom(personnes[id_interimaire]),
+                    f"{duree.total_seconds() / 3600:.0f} h de travail prévues la semaine {semaine}",
+                    "interimaire",
+                    id_interimaire,
+                    precision=f"{annee}-{semaine}",
+                )
+            )
+    # Fin de période d'essai dans les 48 heures : le moment de faire le point avec l'entreprise
+    for a in valides:
+        if a.debut > maintenant:
+            continue
+        jours = jours_d_essai(a.fin - a.debut)
+        fin_essai = obligations.jours_ouvrables_apres(a.debut - timedelta(days=1), jours)
+        if maintenant <= fin_essai <= maintenant + URGENT:
+            constats.append(
+                Constat(
+                    "fin_periode_essai",
+                    _nom(a.interimaire),
+                    f"Période d'essai de {jours} jours travaillés jusqu'au {fin_essai:%d/%m} ; mission {a.mission.metier} "
+                    f"chez {a.mission.entreprise.nom}",
+                    "mission",
+                    a.id_mission,
+                    precision=str(a.id_affectation),
+                )
+            )
     missions = db.query(m.Mission).filter(
         m.Mission.statut.in_(("ajoutee", "en_cours")),
         m.Mission.date_fin >= maintenant,
@@ -319,3 +424,60 @@ def donner_un_avis(db: Session, cle: str, type_: str, avis: str, maintenant: dat
         )
     )
     db.flush()
+
+
+@dataclass(frozen=True)
+class Recapitulatif:
+    points: int
+    destinataires: list[str]
+    envoye: bool
+    #: Pourquoi rien n'est parti (rien d'urgent, pas d'administrateur, envoi impossible).
+    raison: str | None = None
+
+
+def texte_du_recapitulatif(urgents: list[tuple[Constat, int]]) -> str:
+    """Le mail : les points urgents par catégorie, chacun avec ce que l'agent propose."""
+    lignes = [f"Bonjour,\n\nLa veille de l'agent a repéré {len(urgents)} point(s) urgent(s) dans Vyra :"]
+    for code, libelle in CATEGORIES.items():
+        de_la_categorie = [c for c, _ in urgents if TYPES[c.type].categorie == code]
+        if de_la_categorie:
+            lignes.append(f"\n{libelle}")
+            lignes += [f"- {c.titre} : {c.detail} → {TYPES[c.type].action}" for c in de_la_categorie]
+    if settings.url_publique:
+        lignes.append(f"\nTout voir : {settings.url_publique.rstrip('/')}/vigilance")
+    lignes.append("\nL'agent ne fait rien de lui-même : chaque point attend votre décision.")
+    return "\n".join(lignes)
+
+
+def envoyer_le_recapitulatif(db: Session, maintenant: datetime | None = None) -> Recapitulatif:
+    """Envoie par mail aux administrateurs actifs les points urgents du moment ; rien s'il n'y a rien d'urgent."""
+    urgents = [(c, n) for c, n in constats(db, maintenant) if n >= SEUIL_URGENT]
+    admins = [u.email for u in db.query(m.Utilisateur).filter(m.Utilisateur.role == "admin", m.Utilisateur.actif.is_(True))]
+    if not urgents:
+        return Recapitulatif(0, admins, False, "Rien d'urgent : aucun mail envoyé")
+    if not admins:
+        return Recapitulatif(len(urgents), [], False, "Aucun administrateur actif à prévenir")
+    objet = f"Vyra : {len(urgents)} point(s) urgent(s) à traiter"
+    texte = texte_du_recapitulatif(urgents)
+    try:
+        fournisseur = fournisseurs.fournisseur_pour("email")
+        for email in admins:
+            fournisseur.envoyer("email", email, objet, texte)
+    except fournisseurs.ErreurEnvoi as e:
+        logger.warning("Récapitulatif de la veille : le mail n'a pas pu partir (%s)", e)
+        return Recapitulatif(len(urgents), admins, False, f"Envoi impossible : {e}")
+    return Recapitulatif(len(urgents), admins, True)
+
+
+def main() -> None:
+    """Tâche planifiée (chaque matin par exemple) : envoie le récapitulatif des urgences aux administrateurs."""
+    from app.database import SessionLocal
+
+    logging.basicConfig(level=logging.INFO)
+    with SessionLocal() as db:
+        r = envoyer_le_recapitulatif(db)
+    print(f"{r.points} point(s) urgent(s) ; " + ("mail envoyé" if r.envoye else (r.raison or "rien envoyé")))
+
+
+if __name__ == "__main__":
+    main()

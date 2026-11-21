@@ -14,7 +14,7 @@ Journal de ce qui est fait, décidé et reste à faire. **Règle de tenue :** à
 | DPAE et contrats | **Suivi livré** (échéances, validation humaine, transmission) ; documents non générés ni transmis |
 | Agent IA | **Première version à règles livrée** (propositions classées et expliquées, validation humaine) ; pas de modèle de langage |
 | Agent IA : apprentissage | **Livré** : il ajuste seul ses critères d'après les décisions humaines, sans API ni jeton ; écran « Ce que l'agent a appris » ; pas de lecture de texte libre |
-| Agent IA : veille | **Livré** : dossiers, contrats et formalités, RGPD, planning ; apprend de « utile / pas pertinent » |
+| Agent IA : veille | **Livré** : dossiers (dont visite médicale, CACES, habilitation électrique), contrats et formalités, RGPD, planning (absences, postes, repos 11 h, 48 h, période d'essai) ; apprend de « utile / pas pertinent » ; mail des urgences (fournisseur de mail à brancher) |
 | **Espace personnel** (intérimaires, candidats) | **Livré** (API et interface) : invitation par lien, connexion, planning de la semaine avec « Je suis là / Je ne peux pas », déclaration et retrait des absences, dépôt de pièces (RIB, numéro de sécu, fichiers chiffrés) contrôlées par l'agence, profil et consentement ; **Signalements** côté agence ; pas encore essayé par de vraies personnes |
 | Branchement Tempo | À cadrer |
 | CVLink | Mis de côté |
@@ -37,6 +37,20 @@ Journal de ce qui est fait, décidé et reste à faire. **Règle de tenue :** à
 - Durée de conservation des envois après suppression d'un candidat.
 
 ---
+
+## 2026-11-21 — Veille : visite médicale, habilitations, 48 heures, période d'essai, mail des urgences
+
+**Fait**
+- Trois nouvelles pièces du dossier, avec date d'expiration : **visite médicale**, **CACES**, **habilitation électrique** (migration 0017). Elles ne comptent pas pour un dossier complet : c'est la veille qui les suit.
+- Nouveaux contrôles de la veille :
+  - visite médicale ou habilitation **périmée avant la fin d'une mission** (urgent) ;
+  - **visite médicale non enregistrée** alors qu'une mission arrive ;
+  - **plus de 48 heures** de créneaux dans une semaine (pauses déduites) ;
+  - **fin de période d'essai** dans les 48 heures (2, 3 ou 5 jours travaillés selon la durée de la mission) : faire le point avec l'entreprise.
+- **Récapitulatif des urgences par mail** aux administrateurs : bouton « Envoyer les urgences par mail » (écran Veille) et commande pour une tâche planifiée chaque matin (`python -m app.services.vigilance`, voir DEPLOIEMENT.md). Sans fournisseur de mail, l'écran dit pourquoi rien n'est parti.
+- Tests : API 272, interface 312.
+
+**À faire confirmer** : la durée de période d'essai retenue (règle générale de l'intérim), et le rythme du suivi médical des intérimaires (visite d'information et de prévention).
 
 ## 2026-11-21 — Veille de l'agent : il surveille tout le logiciel
 

@@ -174,3 +174,108 @@ def test_tout_oublier_efface_aussi_les_avis(client):
     client.post("/agent/vigilance/avis", json={"cle": c["cle"], "type": c["type"], "avis": "inutile"})
     client.post("/agent/apprentissage/reinitialiser")
     assert len(_constats(client, "mission_non_pourvue")) == 1
+
+
+# ---- visite médicale, habilitations, 48 heures, période d'essai, récapitulatif par mail ----
+
+
+def test_repere_une_habilitation_perimee_pendant_une_mission(client):
+    debut = datetime.now() + timedelta(days=3)
+    iid = _interimaire(client, "Ana")
+    _dossier_complet(client, iid)
+    _valider(client, _mission(client, _entreprise(client), debut, duree=timedelta(days=5)), iid)
+    client.post(f"/interimaires/{iid}/documents", json={"type_document": "visite_medicale"})
+    expire = _iso(debut + timedelta(days=1))
+    client.post(f"/interimaires/{iid}/documents", json={"type_document": "caces", "date_expiration": expire})
+    (c,) = _constats(client, "habilitation_perimee")
+    assert c["detail"].startswith("CACES valable jusqu'au") and c["important"] is True
+    # la même pièce n'est pas signalée une seconde fois comme « expire bientôt »
+    assert _constats(client, "piece_expire_bientot") == []
+    assert _constats(client, "visite_medicale_absente") == []
+
+
+def test_repere_une_visite_medicale_absente_avant_une_mission(client):
+    iid = _interimaire(client, "Ana")
+    _dossier_complet(client, iid)
+    _valider(client, _mission(client, _entreprise(client), datetime.now() + timedelta(days=2)), iid)
+    (c,) = _constats(client, "visite_medicale_absente")
+    assert c["id_cible"] == iid
+
+
+def test_repere_plus_de_48_heures_dans_la_semaine(client):
+    entreprise = _entreprise(client)
+    iid = _interimaire(client, "Ana")
+    _dossier_complet(client, iid)
+    lundi = (datetime.now() + timedelta(days=14)).replace(hour=6, minute=0, second=0)
+    lundi -= timedelta(days=lundi.weekday())
+    mission = _mission(client, entreprise, lundi, duree=timedelta(days=6))
+    for jour in range(5):  # 5 créneaux de 10 h 30 = 52 h 30
+        _valider(client, mission, iid, debut=lundi + timedelta(days=jour), duree=timedelta(hours=10, minutes=30))
+    (c,) = _constats(client, "duree_hebdo_depassee")
+    assert "52 h de travail" in c["detail"] or "53 h de travail" in c["detail"]
+
+
+def test_repere_la_fin_de_la_periode_d_essai(client):
+    from app.services import vigilance
+
+    assert vigilance.jours_d_essai(timedelta(days=10)) == 2
+    assert vigilance.jours_d_essai(timedelta(days=45)) == 3
+    assert vigilance.jours_d_essai(timedelta(days=90)) == 5
+    iid = _interimaire(client, "Ana")
+    _dossier_complet(client, iid)
+    # mission de 10 jours commencée le lundi 23 novembre 2026 : 2 jours travaillés d'essai, jusqu'au mardi 24
+    lundi = datetime(2026, 11, 23, 8, 0)
+    _valider(client, _mission(client, _entreprise(client), lundi, duree=timedelta(days=10)), iid)
+    with client.Session() as db:
+        types = lambda quand: [c.type for c, _ in vigilance.constats(db, quand)]  # noqa: E731
+        assert "fin_periode_essai" in types(datetime(2026, 11, 23, 12, 0))
+        assert "fin_periode_essai" not in types(datetime(2026, 11, 26, 12, 0))  # l'essai est fini
+
+
+def test_le_recapitulatif_part_par_mail_aux_administrateurs(client, monkeypatch):
+    from app.services import comptes, fournisseurs
+
+    envoyes = []
+
+    class FauxMail:
+        def envoyer(self, canal, adresse, objet, contenu):
+            envoyes.append((adresse, objet, contenu))
+
+    monkeypatch.setattr(fournisseurs, "fournisseur_pour", lambda canal: FauxMail())
+    entreprise = _entreprise(client)
+    with client.Session() as db:
+        comptes.creer_utilisateur(db, email="chef@x.fr", nom="Chef", mot_de_passe="motdepasse-long", role="admin")
+    jeton = client.post("/auth/connexion", json={"email": "chef@x.fr", "mot_de_passe": "motdepasse-long"}).json()["jeton"]
+    entete = {"Authorization": f"Bearer {jeton}"}
+
+    # rien d'urgent : pas de mail
+    r = client.post("/agent/vigilance/recapitulatif", headers=entete).json()
+    assert r["envoye"] is False and r["points"] == 0 and envoyes == []
+
+    client.post(
+        "/missions/",
+        headers=entete,
+        json={
+            "id_entreprise": entreprise["id_entreprise"],
+            "metier": "Cariste",
+            "localisation": "Pau",
+            "date_debut": _iso(datetime.now() + timedelta(hours=20)),
+            "date_fin": _iso(datetime.now() + timedelta(hours=28)),
+        },
+    )
+    r = client.post("/agent/vigilance/recapitulatif", headers=entete).json()
+    assert r["envoye"] is True and r["points"] == 1 and r["destinataires"] == ["chef@x.fr"]
+    ((adresse, objet, contenu),) = envoyes
+    assert adresse == "chef@x.fr" and "1 point(s) urgent(s)" in objet
+    assert "Planning" in contenu and "Proposer ou valider des intérimaires" in contenu
+
+
+def test_le_recapitulatif_dit_pourquoi_le_mail_n_est_pas_parti(client):
+    from app.services import comptes
+
+    _mission(client, _entreprise(client), datetime.now() + timedelta(hours=20))
+    with client.Session() as db:
+        comptes.creer_utilisateur(db, email="chef@x.fr", nom="Chef", mot_de_passe="motdepasse-long", role="admin")
+    jeton = client.post("/auth/connexion", json={"email": "chef@x.fr", "mot_de_passe": "motdepasse-long"}).json()["jeton"]
+    r = client.post("/agent/vigilance/recapitulatif", headers={"Authorization": f"Bearer {jeton}"}).json()
+    assert r["envoye"] is False and r["raison"].startswith("Envoi impossible")

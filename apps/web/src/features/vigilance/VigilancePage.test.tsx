@@ -2,6 +2,7 @@ import { cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { MemoryRouter } from 'react-router-dom'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { Constat, Vigilance } from '../../api/agent'
+import { ProfilProvider } from '../../session/Session'
 import { VigilancePage } from './VigilancePage'
 
 const constat = (surcharge: Partial<Constat>): Constat => ({
@@ -39,7 +40,9 @@ describe('VigilancePage', () => {
   const afficher = () =>
     render(
       <MemoryRouter>
-        <VigilancePage />
+        <ProfilProvider value={{ email: 'a@x.fr', nom: 'Admin', role: 'admin', via: 'jeton' }}>
+          <VigilancePage />
+        </ProfilProvider>
       </MemoryRouter>,
     )
 
@@ -69,5 +72,16 @@ describe('VigilancePage', () => {
       expect(JSON.parse(String(appel![1]?.body))).toEqual({ cle: 'dpae_bloquee:interimaire:9:3', type: 'dpae_bloquee', avis: 'inutile' })
     })
     expect(await screen.findByText(/Masqué 30 jours/)).toBeTruthy()
+  })
+
+  it('dit pourquoi le récapitulatif par mail n’est pas parti', async () => {
+    vi.mocked(fetch).mockImplementation((url, init) =>
+      init?.method === 'POST' && String(url).endsWith('/recapitulatif')
+        ? json({ points: 2, destinataires: ['a@x.fr'], envoye: false, raison: 'Envoi impossible : aucun fournisseur' })
+        : json(veille),
+    )
+    afficher()
+    fireEvent.click(await screen.findByRole('button', { name: 'Envoyer les urgences par mail' }))
+    expect(await screen.findByText('Envoi impossible : aucun fournisseur')).toBeTruthy()
   })
 })

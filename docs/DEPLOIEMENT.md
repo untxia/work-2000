@@ -71,7 +71,13 @@ docker compose exec -T api python -m app.services.rgpd
 docker compose exec -T api python -m app.services.rgpd --executer
 ```
 
-Recommandation : commencer par la simulation, vérifier la liste dans l'écran **Conformité**, puis passer à `--executer` quand le circuit de prévenance est rodé. Les prévenances elles-mêmes se préparent dans **Conformité** et se valident dans **Messages**.
+Récapitulatif des urgences de la veille de l'agent, par mail aux administrateurs (par exemple chaque matin à 7 h ; il faut un fournisseur de mail, `MESSAGERIE_FOURNISSEUR`) :
+
+```bash
+docker compose exec -T api python -m app.services.vigilance
+```
+
+Recommandation pour la suppression : commencer par la simulation, vérifier la liste dans l'écran **Conformité**, puis passer à `--executer` quand le circuit de prévenance est rodé. Les prévenances elles-mêmes se préparent dans **Conformité** et se valident dans **Messages**.
 
 ## Mises à jour
 

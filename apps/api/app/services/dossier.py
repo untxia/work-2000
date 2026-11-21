@@ -16,6 +16,9 @@ LIBELLES_DOCUMENTS = {
     "justificatif_rib": "justificatif de RIB",
     "attestation_secu": "attestation de sécurité sociale",
     "permis_conduire": "permis de conduire",
+    "visite_medicale": "visite médicale",
+    "caces": "CACES",
+    "habilitation_electrique": "habilitation électrique",
 }
 
 

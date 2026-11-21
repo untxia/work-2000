@@ -338,3 +338,4 @@ Ce qui fait apprendre : valider une proposition, refuser une proposition (annule
 et la réponse « je suis là » ou « je ne peux pas » de l'intérimaire.
 | GET | `/agent/vigilance` | agence | Veille de l'agent : constats (dossiers, contrats, RGPD, planning) du plus urgent au moins urgent, avec la proposition d'action, comptes par catégorie |
 | POST | `/agent/vigilance/avis` | agence | `{"cle", "type", "avis": "utile" \| "inutile"}` : l'agent ajuste l'importance de ce type de constat ; « inutile » masque le constat 30 jours (204) |
+| POST | `/agent/vigilance/recapitulatif` | admin | Envoie tout de suite aux administrateurs actifs, par mail, les points urgents de la veille → `{points, destinataires, envoye, raison}` (`raison` : rien d'urgent, aucun administrateur, envoi impossible) |
