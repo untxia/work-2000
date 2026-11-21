@@ -16,7 +16,7 @@ interface Rubrique {
   total: number
 }
 
-function rubriques({ propositions, messages, echeances, relances, signalements, nombreDeSignalements }: ATraiter): Rubrique[] {
+function rubriques({ propositions, messages, echeances, relances, signalements, nombreDeSignalements, veille }: ATraiter): Rubrique[] {
   return [
     {
       cle: 'propositions',
@@ -49,6 +49,13 @@ function rubriques({ propositions, messages, echeances, relances, signalements, 
         ...signalements.absences_a_traiter.map((x) => `${x.interimaire_nom} est absent·e sur une mission validée`),
       ],
       total: nombreDeSignalements,
+    },
+    {
+      cle: 'veille',
+      titre: "Veille de l'agent",
+      vers: '/vigilance',
+      lignes: veille.map((c) => `${c.libelle} : ${c.titre}`),
+      total: veille.length,
     },
     {
       cle: 'relances',

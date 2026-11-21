@@ -98,6 +98,17 @@ const DESSINS: Record<string, { de: string; a: string; dessin: Dessin }> = {
       </>
     ),
   },
+  // Veille de l'agent : un bouclier vert coché
+  '/vigilance': {
+    de: '#6ee7b7',
+    a: '#047857',
+    dessin: (fond) => (
+      <>
+        <path d="M16 3.5 27 7.5v8c0 7-4.8 11.6-11 13-6.2-1.4-11-6-11-13v-8z" fill={fond} />
+        <path d="M11 16l3.5 3.5L21.5 12" fill="none" stroke={BLANC} strokeWidth="2.8" strokeLinecap="round" strokeLinejoin="round" />
+      </>
+    ),
+  },
   // Missions : une mallette
   '/missions': {
     de: '#ffb27a',

@@ -72,6 +72,9 @@ Le script SQL PostgreSQL complet est dans [schema.sql](schema.sql) ; en producti
 - `CK` evenement ∈ {validee, refusee, absence, reponse_acceptee, reponse_refusee} ; unique (id_affectation, evenement)
 - id_affectation → affectation (cascade)
 
+**agent_avis** (**id_avis**, cle, type_constat, avis, donne_le, jusqu_au)
+- `CK` avis ∈ {utile, inutile} ; index (cle)
+
 **mission** (**id_mission**, #id_entreprise, #id_perimetre, metier, localisation, date_debut, date_fin, nombre_postes, statut, cree_le)
 - `CK` date_fin ≥ date_debut ; nombre_postes ≥ 1 ; statut ∈ {ajoutee, en_cours, finie, annulee}
 - id_entreprise → entreprise_utilisatrice (pas de cascade) ; id_perimetre → perimetre_recherche (mis à NULL)

@@ -25,6 +25,7 @@ import { PerimetreDetailPage } from './features/perimetres/PerimetreDetailPage'
 import { PerimetresPage } from './features/perimetres/PerimetresPage'
 import { PlanningPage } from './features/planning/PlanningPage'
 import { SignalementsPage } from './features/signalements/SignalementsPage'
+import { VigilancePage } from './features/vigilance/VigilancePage'
 import { TableauDeBordPage } from './features/tableau/TableauDeBordPage'
 import { UtilisateursPage } from './features/utilisateurs/UtilisateursPage'
 import { ConnexionPage } from './session/ConnexionPage'
@@ -69,6 +70,7 @@ export function App() {
         <Route path="/messages" element={<MessagesPage />} />
         <Route path="/echeances" element={<ObligationsPage />} />
         <Route path="/signalements" element={<SignalementsPage />} />
+        <Route path="/vigilance" element={<VigilancePage />} />
         <Route path="/planning" element={<PlanningPage />} />
         <Route path="/tableau-de-bord" element={<TableauDeBordPage />} />
         <Route path="/missions" element={<MissionsPage />} />

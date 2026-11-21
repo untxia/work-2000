@@ -246,7 +246,7 @@ n'existe qu'une fois le critère touché : sans ligne, le poids de départ du co
 
 | Champ | Type | Obl. | Règle / valeurs | Description |
 |---|---|---|---|---|
-| critere | VARCHAR(40) | ✓ | PK ; code d'un critère (`ville`, `dossier`, `contact`, `canal`, `entreprise`, `metier`, `fiable`) | Critère |
+| critere | VARCHAR(40) | ✓ | PK ; code d'un critère de classement (`ville`, `dossier`, `contact`, `canal`, `entreprise`, `metier`, `fiable`) ou d'un type de constat de la veille (`vigilance.<type>`, départ 0) | Critère |
 | poids | FLOAT | ✓ | borné entre -40 et 100 | Poids actuel, en points |
 | observations | INTEGER | ✓ | défaut 0 | Décisions où le critère était présent |
 | mis_a_jour | TIMESTAMP | ✓ | défaut `now()` | Dernier ajustement |
@@ -262,6 +262,20 @@ doublon. Aucune donnée personnelle (seulement le créneau et le type de décisi
 | id_affectation | INTEGER | ✓ | FK → affectation, cascade | Créneau concerné |
 | evenement | VARCHAR(20) | ✓ | `validee`, `refusee`, `absence`, `reponse_acceptee`, `reponse_refusee` ; unique avec id_affectation | Décision apprise |
 | appris_le | TIMESTAMP | ✓ | défaut `now()` | Date de l'apprentissage |
+
+## agent_avis
+
+Retour de l'humain sur un constat de la veille de l'agent (`services/vigilance.py`) : `utile` fait monter ce type de
+constat, `inutile` le fait descendre et masque ce constat 30 jours. Aucune donnée personnelle : la clé décrit le constat.
+
+| Champ | Type | Obl. | Règle / valeurs | Description |
+|---|---|---|---|---|
+| id_avis | SERIAL | ✓ | PK | Identifiant |
+| cle | VARCHAR(120) | ✓ | indexée ; `type:cible:identifiant:précision` | Constat concerné |
+| type_constat | VARCHAR(40) | ✓ | un type de `vigilance.TYPES` | Type de constat |
+| avis | VARCHAR(10) | ✓ | `utile` ou `inutile` | Retour de l'humain |
+| donne_le | TIMESTAMP | ✓ | défaut `now()` | Date du retour |
+| jusqu_au | TIMESTAMP | | renseigné pour `inutile` | Fin du masquage |
 
 ## mission
 

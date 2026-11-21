@@ -56,6 +56,7 @@ export function Layout() {
     messages: aTraiter.messages.length,
     echeances: aTraiter.echeances.length,
     signalements: aTraiter.nombreDeSignalements,
+    veille: aTraiter.veille.length,
   }
   const [recherche, setRecherche] = useState(false)
   // Première ouverture, ou « Revoir la visite guidée » des Paramètres (adresse ?visite=1).

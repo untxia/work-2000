@@ -265,6 +265,18 @@ CREATE TABLE indisponibilite (
 );
 CREATE INDEX ix_indisponibilite_interimaire_debut ON indisponibilite (id_interimaire, debut);
 
+CREATE TABLE agent_avis (
+	id_avis SERIAL NOT NULL,
+	cle VARCHAR(120) NOT NULL,
+	type_constat VARCHAR(40) NOT NULL,
+	avis VARCHAR(10) NOT NULL,
+	donne_le TIMESTAMP WITHOUT TIME ZONE DEFAULT now() NOT NULL,
+	jusqu_au TIMESTAMP WITHOUT TIME ZONE,
+	PRIMARY KEY (id_avis),
+	CONSTRAINT ck_agent_avis CHECK (avis IN ('utile','inutile'))
+);
+CREATE INDEX ix_agent_avis_cle ON agent_avis (cle);
+
 CREATE TABLE agent_poids (
 	critere VARCHAR(40) NOT NULL,
 	poids FLOAT NOT NULL,

@@ -9,7 +9,7 @@ const entrees: EntreeMenu[] = [
   { vers: '/planning', libelle: 'Planning', raccourci: 'p' },
   { vers: '/a-valider', libelle: 'À valider', raccourci: 'v', compteur: 'propositions' },
 ]
-const nombres = { propositions: 41, messages: 0, echeances: 0, signalements: 0 }
+const nombres = { propositions: 41, messages: 0, echeances: 0, signalements: 0, veille: 0 }
 
 function afficher(reduit: boolean, onBascule = vi.fn()) {
   render(

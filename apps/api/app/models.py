@@ -22,6 +22,7 @@ from sqlalchemy.orm import Mapped, mapped_column, relationship
 from app.crypto import EncryptedString
 from app.database import Base
 from app.valeurs import (
+    AVIS_CONSTAT,
     CANAUX,
     EVENEMENTS_APPRENTISSAGE,
     ORIGINES_AFFECTATION,
@@ -566,3 +567,21 @@ class AgentApprentissage(Base):
     id_affectation: Mapped[int] = mapped_column(ForeignKey("affectation.id_affectation", ondelete="CASCADE"))
     evenement: Mapped[str] = mapped_column(String(20))
     appris_le: Mapped[datetime] = mapped_column(DateTime, server_default=func.now())
+
+
+class AgentAvis(Base):
+    """Retour de l'humain sur un constat de la veille de l'agent (services/vigilance.py).
+
+    `utile` fait monter ce type de constat ; `inutile` le fait descendre et masque ce constat jusqu'à `jusqu_au`.
+    La clé décrit le constat (type, cible, identifiant), sans donnée personnelle.
+    """
+
+    __tablename__ = "agent_avis"
+    __table_args__ = (CheckConstraint(en_liste("avis", AVIS_CONSTAT), name="ck_agent_avis"),)
+
+    id_avis: Mapped[int] = mapped_column(primary_key=True)
+    cle: Mapped[str] = mapped_column(String(120), index=True)
+    type_constat: Mapped[str] = mapped_column(String(40))
+    avis: Mapped[str] = mapped_column(String(10))
+    donne_le: Mapped[datetime] = mapped_column(DateTime, server_default=func.now())
+    jusqu_au: Mapped[Optional[datetime]] = mapped_column(DateTime)

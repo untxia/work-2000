@@ -160,7 +160,8 @@ def rejouer(db: Session) -> int:
 
 
 def reinitialiser(db: Session) -> None:
-    """Oublie tout : poids de départ et journal vide (l'historique peut être rejoué ensuite)."""
+    """Oublie tout : poids de départ, journal vide, avis sur la veille effacés (l'historique peut être rejoué ensuite)."""
+    db.query(m.AgentAvis).delete()
     db.query(m.AgentApprentissage).delete()
     db.query(m.AgentPoids).delete()
     db.flush()

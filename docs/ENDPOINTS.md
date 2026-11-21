@@ -336,3 +336,5 @@ modèle externe, aucune clé d'API, aucun jeton.
 
 Ce qui fait apprendre : valider une proposition, refuser une proposition (annuler avant validation), signaler une absence,
 et la réponse « je suis là » ou « je ne peux pas » de l'intérimaire.
+| GET | `/agent/vigilance` | agence | Veille de l'agent : constats (dossiers, contrats, RGPD, planning) du plus urgent au moins urgent, avec la proposition d'action, comptes par catégorie |
+| POST | `/agent/vigilance/avis` | agence | `{"cle", "type", "avis": "utile" \| "inutile"}` : l'agent ajuste l'importance de ce type de constat ; « inutile » masque le constat 30 jours (204) |

@@ -1,12 +1,13 @@
-"""Ce que l'agent a appris : poids de ses critères, et commandes pour le faire apprendre de l'historique ou l'oublier.
+"""L'agent, côté agence : ce qu'il a appris (poids de ses critères) et sa veille sur tout le logiciel (constats).
 
-Lecture ouverte à l'agence ; rejouer et réinitialiser sont réservés aux administrateurs (ils changent le classement).
+Lecture et avis ouverts à l'agence ; rejouer et réinitialiser l'apprentissage sont réservés aux administrateurs (ils
+changent le classement des propositions).
 """
 
 from datetime import datetime
-from typing import Optional
+from typing import Literal, Optional
 
-from fastapi import APIRouter, Depends
+from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel
 from sqlalchemy import func
 from sqlalchemy.orm import Session
@@ -14,7 +15,7 @@ from sqlalchemy.orm import Session
 from app import models as m
 from app.database import get_db
 from app.security import exiger_admin
-from app.services import apprentissage
+from app.services import apprentissage, vigilance
 
 router = APIRouter(prefix="/agent", tags=["agent"])
 
@@ -39,13 +40,14 @@ class ApprentissageOut(BaseModel):
 def _etat(db: Session) -> ApprentissageOut:
     actuels = apprentissage.poids(db)
     observations = {p.critere: p.observations for p in db.query(m.AgentPoids)}
-    decisions = dict(
-        db.query(m.AgentApprentissage.evenement, func.count()).group_by(m.AgentApprentissage.evenement).all()
-    )
+    decisions = dict(db.query(m.AgentApprentissage.evenement, func.count()).group_by(m.AgentApprentissage.evenement).all())
     return ApprentissageOut(
         criteres=[
             CritereOut(
-                code=code, libelle=c.libelle, depart=c.depart, poids=round(actuels[code], 1),
+                code=code,
+                libelle=c.libelle,
+                depart=c.depart,
+                poids=round(actuels[code], 1),
                 observations=observations.get(code, 0),
             )
             for code, c in apprentissage.CRITERES.items()
@@ -76,3 +78,69 @@ def reinitialiser_l_apprentissage(db: Session = Depends(get_db)):
     apprentissage.reinitialiser(db)
     db.commit()
     return _etat(db)
+
+
+class ConstatOut(BaseModel):
+    cle: str
+    type: str
+    categorie: str
+    libelle: str
+    titre: str
+    detail: str
+    action: str
+    cible: str
+    id_cible: int
+    score: int
+    important: bool
+
+
+class VigilanceOut(BaseModel):
+    constats: list[ConstatOut]
+    #: Nombre de constats par catégorie (dossiers, contrats, rgpd, planning), et libellés des catégories.
+    par_categorie: dict[str, int]
+    categories: dict[str, str]
+    importants: int
+
+
+class AvisIn(BaseModel):
+    cle: str
+    type: str
+    avis: Literal["utile", "inutile"]
+
+
+@router.get("/vigilance", response_model=VigilanceOut)
+def lire_la_vigilance(db: Session = Depends(get_db)):
+    """Tout ce qui demande une action (dossiers, contrats, RGPD, planning), du plus urgent au moins urgent."""
+    notes = vigilance.constats(db)
+    constats = [
+        ConstatOut(
+            cle=c.cle,
+            type=c.type,
+            categorie=vigilance.TYPES[c.type].categorie,
+            libelle=vigilance.TYPES[c.type].libelle,
+            titre=c.titre,
+            detail=c.detail,
+            action=vigilance.TYPES[c.type].action,
+            cible=c.cible,
+            id_cible=c.id_cible,
+            score=note,
+            important=note >= vigilance.SEUIL_IMPORTANT,
+        )
+        for c, note in notes
+    ]
+    par_categorie = {code: sum(1 for c in constats if c.categorie == code) for code in vigilance.CATEGORIES}
+    return VigilanceOut(
+        constats=constats,
+        par_categorie=par_categorie,
+        categories=vigilance.CATEGORIES,
+        importants=sum(1 for c in constats if c.important),
+    )
+
+
+@router.post("/vigilance/avis", status_code=204)
+def donner_un_avis(body: AvisIn, db: Session = Depends(get_db)):
+    """« Utile » ou « pas pertinent » sur un constat : l'agent en tient compte pour les prochains."""
+    if body.type not in vigilance.TYPES:
+        raise HTTPException(status_code=422, detail="Type de constat inconnu")
+    vigilance.donner_un_avis(db, body.cle, body.type, body.avis)
+    db.commit()

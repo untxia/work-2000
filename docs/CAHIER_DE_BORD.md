@@ -14,6 +14,7 @@ Journal de ce qui est fait, décidé et reste à faire. **Règle de tenue :** à
 | DPAE et contrats | **Suivi livré** (échéances, validation humaine, transmission) ; documents non générés ni transmis |
 | Agent IA | **Première version à règles livrée** (propositions classées et expliquées, validation humaine) ; pas de modèle de langage |
 | Agent IA : apprentissage | **Livré** : il ajuste seul ses critères d'après les décisions humaines, sans API ni jeton ; écran « Ce que l'agent a appris » ; pas de lecture de texte libre |
+| Agent IA : veille | **Livré** : dossiers, contrats et formalités, RGPD, planning ; apprend de « utile / pas pertinent » |
 | **Espace personnel** (intérimaires, candidats) | **Livré** (API et interface) : invitation par lien, connexion, planning de la semaine avec « Je suis là / Je ne peux pas », déclaration et retrait des absences, dépôt de pièces (RIB, numéro de sécu, fichiers chiffrés) contrôlées par l'agence, profil et consentement ; **Signalements** côté agence ; pas encore essayé par de vraies personnes |
 | Branchement Tempo | À cadrer |
 | CVLink | Mis de côté |
@@ -36,6 +37,21 @@ Journal de ce qui est fait, décidé et reste à faire. **Règle de tenue :** à
 - Durée de conservation des envois après suppression d'un candidat.
 
 ---
+
+## 2026-11-21 — Veille de l'agent : il surveille tout le logiciel
+
+**Fait**
+- Nouvel écran **« Veille de l'agent »** (menu, compteur, cloche et tableau de bord) : l'agent passe tout Vyra en revue et liste ce qui demande une action, du plus urgent au moins urgent, avec **sa proposition** et le lien vers la fiche.
+  - **Dossiers** : pièces ou données manquantes avant une mission validée, pièces qui expirent dans les 30 jours, dossiers incomplets, consentement absent alors qu'une mission arrive.
+  - **Contrats et formalités** (les « dossiers pas signés ») : DPAE et contrats en retard ou à faire bientôt, DPAE bloquée faute de numéro de sécu.
+  - **RGPD** : personnes à prévenir avant suppression, personnes à supprimer.
+  - **Planning et vacances** : absence ou congés sur une mission validée, mission qui commence bientôt sans tout son monde, repos de 11 h non respecté.
+- Il **apprend de vos retours**, sans API ni jeton : « Utile » fait monter ce type de point, « Pas pertinent » le fait descendre et le masque 30 jours. Il ne recopie aucune règle : il interroge les modules qui les portent.
+- Migration 0016 (`agent_avis`) ; dictionnaire, MLD, `schema.sql`, endpoints, architecture à jour. Tests : API 266, interface 311.
+
+**Limites** : voir « Pièges connus » (recalcul à chaque appel, durée hebdomadaire non contrôlée).
+
+**Questions ouvertes** : quels autres contrôles l'agence attend (visite médicale, habilitations, CACES, fin de période d'essai) ? Faut-il prévenir par mail un responsable quand un point urgent apparaît ?
 
 ## 2026-11-21 — L'en-tête séparé de l'image de fond
 

@@ -23,3 +23,32 @@ export const rejouerHistorique = () => requete<Apprentissage>('/agent/apprentiss
 
 export const reinitialiserApprentissage = () =>
   requete<Apprentissage>('/agent/apprentissage/reinitialiser', { method: 'POST' })
+
+/** Un point repéré par la veille de l'agent, avec ce qu'il propose de faire. */
+export interface Constat {
+  cle: string
+  type: string
+  categorie: string
+  libelle: string
+  titre: string
+  detail: string
+  action: string
+  /** `interimaire`, `candidat` ou `mission` : la fiche où agir. */
+  cible: string
+  id_cible: number
+  score: number
+  important: boolean
+}
+
+export interface Vigilance {
+  constats: Constat[]
+  par_categorie: Record<string, number>
+  categories: Record<string, string>
+  importants: number
+}
+
+export const lireVigilance = () => requete<Vigilance>('/agent/vigilance')
+
+/** « Utile » ou « pas pertinent » : l'agent en tient compte ; « pas pertinent » masque le point 30 jours. */
+export const donnerUnAvis = (cle: string, type: string, avis: 'utile' | 'inutile') =>
+  requete<void>('/agent/vigilance/avis', { method: 'POST', body: { cle, type, avis } })

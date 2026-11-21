@@ -30,6 +30,8 @@ VERIFICATIONS_DOCUMENT = ("verifie", "a_verifier", "refuse")
 ORIGINES_INDISPONIBILITE = ("agence", "interimaire")
 #: Ce que l'agent apprend : une décision humaine (valider, refuser, absence) ou la réponse de la personne.
 EVENEMENTS_APPRENTISSAGE = ("validee", "refusee", "absence", "reponse_acceptee", "reponse_refusee")
+#: Retour de l'humain sur un constat de la veille de l'agent (services/vigilance.py).
+AVIS_CONSTAT = ("utile", "inutile")
 TYPES_DESTINATAIRE = ("candidat", "interimaire", "entreprise")
 TYPES_OBLIGATION = ("dpae", "contrat_mission", "contrat_mise_a_disposition")
 STATUTS_OBLIGATION = ("a_faire", "valide", "transmis", "annule")
