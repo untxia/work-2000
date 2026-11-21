@@ -103,7 +103,7 @@ src/
 | Carte flottante sur un nom (l'essentiel, sans cliquer) | `components/FicheFlottante.tsx`, `features/apercu/essentiel.ts` ; attribut `data-personne` posé par `attributsPersonne` sur le lien du nom |
 | Écran de lancement animé, page 3D et VR | `components/EcranLancement.tsx`, `styles/lancement.css`, `features/experience/ExperiencePage.tsx` |
 | Icônes 3D du menu et de l'en-tête | `components/IconeMenu.tsx` (un dessin par écran, grille de 32) |
-| Image de fond (nette en-tête, floue derrière) et photo de l'utilisateur | `session/fond.ts`, `styles/fond.css`, `public/fond/`, réglage dans `features/parametres/` |
+| Image de fond (floutée derrière le contenu, jamais dans l'en-tête) et photo de l'utilisateur | `session/fond.ts`, `styles/fond.css`, `public/fond/`, réglage dans `features/parametres/` |
 | Date et heure en direct de l'en-tête (tuile du jour, heure, moment de la journée, semaine) | `components/DateHeure.tsx` |
 | Liste des écrans (menu, recherche globale, raccourcis « g puis lettre ») | `lib/navigation.ts` (`ENTREES`) |
 | Recherche globale Ctrl+K ou « / » et raccourcis clavier | `components/PaletteRecherche.tsx`, `hooks/useRaccourcis.ts` |

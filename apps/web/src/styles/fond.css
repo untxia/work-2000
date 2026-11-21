@@ -1,7 +1,7 @@
 /*
- * Image de fond : nette dans l'en-tête, floutée derrière le reste (session/fond.ts, réglages dans Paramètres).
+ * Image de fond : floutée derrière le contenu (session/fond.ts, réglages dans Paramètres). Elle ne touche pas à
+ * l'en-tête, qui garde son propre habillage et son décor de saison (styles/saison.css).
  * Présente seulement si <html> porte data-fond. Le flou se règle par data-flou (accessibilite.ts).
- * Chargé en dernier : il surcharge l'habillage de l'en-tête (vyra.css, relief.css).
  */
 
 /* Visibilité de l'image derrière le contenu : discrète par défaut, réglable dans Paramètres */
@@ -34,17 +34,5 @@
   pointer-events: none;
 }
 
-/* En-tête : la même image, nette, avec un voile qui garde le texte lisible */
-:root[data-fond] .topbar,
-:root[data-fond][data-relief="on"] .topbar {
-  background-image:
-    linear-gradient(100deg, color-mix(in srgb, var(--w2k-surface) 88%, transparent) 0%, color-mix(in srgb, var(--w2k-surface) 55%, transparent) 55%, color-mix(in srgb, var(--w2k-surface) 18%, transparent) 100%),
-    var(--fond-image);
-  background-size: cover;
-  background-position: center 42%; /* têtes et épaules des personnes de l'illustration */
-}
+/* L'en-tête reste opaque : l'image floutée ne transparaît pas derrière lui */
 :root[data-fond] .topbar { background-color: var(--w2k-surface); }
-:root[data-fond][data-relief="on"] .topbar { backdrop-filter: none; }
-
-/* Le motif décoratif se fond dans l'image */
-:root[data-fond] .motif-entete { opacity: 0.22; mix-blend-mode: screen; }

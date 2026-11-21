@@ -171,7 +171,7 @@ export function ParametresPage() {
       <section className="card" aria-labelledby="titre-fond">
         <h2 id="titre-fond">Image de fond</h2>
         <p className="small muted">
-          L'image apparaît nette dans l'en-tête et floutée derrière le contenu. Une photo reste sur cet appareil.
+          L'image apparaît floutée derrière le contenu ; l'en-tête garde son propre décor. Une photo reste sur cet appareil.
         </p>
         <Groupe<ModeFond>
           nom="fond"
@@ -220,7 +220,6 @@ export function ParametresPage() {
         <Groupe<ValeurPreference<'intensiteFond'>>
           nom="intensite-fond"
           titre="Visibilité de l'image derrière le contenu"
-          aide="L'en-tête garde toujours l'image nette."
           valeur={intensite}
           onChange={preference('intensiteFond', setIntensite)}
           choix={[

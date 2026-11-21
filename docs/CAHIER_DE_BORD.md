@@ -37,6 +37,12 @@ Journal de ce qui est fait, décidé et reste à faire. **Règle de tenue :** à
 
 ---
 
+## 2026-11-21 — L'en-tête séparé de l'image de fond
+
+**Fait**
+- L'image de fond (illustration ou photo) **n'est plus reprise dans l'en-tête** : elle reste floutée derrière le contenu, et l'en-tête garde son propre habillage. Le décor de saison (avion et banderole, passants…) y redevient bien visible ; avant, la grande illustration de l'en-tête le couvrait.
+- Textes des Paramètres et documentation mis à jour.
+
 ## 2026-11-21 — Décor de saison refait : de vraies scènes animées
 
 **Fait**

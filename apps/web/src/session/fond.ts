@@ -1,5 +1,6 @@
 /**
- * Image de fond de l'application : en haut (l'en-tête) elle est nette, derrière tout le reste elle est floutée.
+ * Image de fond de l'application, floutée derrière le contenu. L'en-tête n'est pas concerné : il garde son propre
+ * habillage et son décor de saison.
  *
  * Trois choix, gardés dans le navigateur (écran Paramètres) :
  * - `illustration` : l'illustration Vyra (`IMAGE_PAR_DEFAUT`, une équipe au travail) ;
