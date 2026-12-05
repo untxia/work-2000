@@ -52,7 +52,7 @@ def _acteur(request: Request, authorization: str | None, db: Session) -> Acteur:
     """Qui fait la requête, quel que soit son rôle (les routes décident ensuite qui elles acceptent)."""
     jeton = authorization[len("Bearer "):] if authorization and authorization.startswith("Bearer ") else ""
 
-    if jeton and settings.api_key and hmac.compare_digest(jeton, settings.api_key):
+    if jeton and settings.api_key and hmac.compare_digest(jeton.encode(), settings.api_key.encode()):
         acteur = Acteur("service", "Clé de service", "recruteur", "cle_service")
     elif jeton:
         id_utilisateur = comptes.lire_jeton(jeton)
@@ -121,6 +121,13 @@ def _acces_ouvert(db: Session) -> bool:
     if settings.is_production or settings.api_key:
         return False
     return db.query(m.Utilisateur.id_utilisateur).first() is None
+
+
+def exiger_gestionnaire(acteur: Acteur = Depends(authentifier)) -> Acteur:
+    """Administrateur ou recruteur : ce qu'un compte en lecture seule ne doit pas obtenir (pièces d'identité déchiffrées)."""
+    if acteur.role not in ("admin", "recruteur"):
+        raise HTTPException(status_code=403, detail="Droits insuffisants : réservé aux administrateurs et recruteurs")
+    return acteur
 
 
 def exiger_admin(acteur: Acteur = Depends(authentifier)) -> Acteur:

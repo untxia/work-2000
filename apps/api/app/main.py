@@ -42,6 +42,7 @@ app = FastAPI(
     description="Sourcing de candidats pour l'intérim, avec matching IA explicable, intérimaires et planning.",
     docs_url=None if settings.is_production else "/docs",
     redoc_url=None if settings.is_production else "/redoc",
+    openapi_url=None if settings.is_production else "/openapi.json",
 )
 
 if settings.cors_origins:

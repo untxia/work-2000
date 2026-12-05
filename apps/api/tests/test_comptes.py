@@ -167,28 +167,49 @@ def test_le_journal_rgpd_d_un_envoi_nomme_l_acteur(client, monde):
 
 # --- Mot de passe oublié -----------------------------------------------------------------------------------
 
+class _BoiteAuxLettres:
+    """Faux fournisseur : garde les mails « envoyés » en mémoire, pour que le test lise le lien reçu."""
+
+    def __init__(self):
+        self.messages: list[str] = []
+
+    def envoyer(self, canal, adresse, objet, contenu):
+        self.messages.append(contenu)
+
+
 @pytest.fixture()
-def mails_en_simulation(caplog):
-    """Messagerie en simulation : le mail (avec son lien) est lu dans les journaux au lieu de partir."""
+def mails_en_simulation(monkeypatch):
+    """Les mails partent dans une boîte en mémoire au lieu de partir vraiment."""
     from app.config import settings
+    from app.services import fournisseurs
 
-    avant = (settings.messagerie_fournisseur, settings.url_publique)
-    object.__setattr__(settings, "messagerie_fournisseur", "journal")
+    boite = _BoiteAuxLettres()
+    monkeypatch.setattr(fournisseurs, "fournisseur_pour", lambda canal: boite)
+    avant = settings.url_publique
     object.__setattr__(settings, "url_publique", "https://vyra.exemple.fr")
-    caplog.set_level("INFO", logger="app.services.fournisseurs")
-    yield caplog
-    object.__setattr__(settings, "messagerie_fournisseur", avant[0])
-    object.__setattr__(settings, "url_publique", avant[1])
+    yield boite
+    object.__setattr__(settings, "url_publique", avant)
 
 
-def _lien_recu(caplog) -> str | None:
+def _lien_recu(boite) -> str | None:
     import re
 
-    for ligne in reversed(caplog.messages):
+    for ligne in reversed(boite.messages):
         trouve = re.search(r"https://vyra\.exemple\.fr/reinitialiser\?jeton=([\w.-]+)", ligne)
         if trouve:
             return trouve.group(1)
     return None
+
+
+def test_la_simulation_n_ecrit_ni_le_contenu_ni_l_adresse_dans_les_journaux(caplog):
+    """Un lien de connexion dans les journaux permettrait à qui les lit de prendre le compte."""
+    from app.services.fournisseurs import FournisseurJournal
+
+    caplog.set_level("INFO", logger="app.services.fournisseurs")
+    FournisseurJournal().envoyer("email", "jeanne@exemple.fr", "Objet", "https://vyra.exemple.fr/reinitialiser?jeton=SECRET")
+    journal = " ".join(caplog.messages)
+    assert "SECRET" not in journal and "jeanne@" not in journal
+    assert "j***@exemple.fr" in journal
 
 
 def _reinitialiser(client, jeton, mot_de_passe):

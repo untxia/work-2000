@@ -38,6 +38,9 @@ export interface Constat {
   id_cible: number
   score: number
   important: boolean
+  urgence: 'urgent' | 'important' | 'a_prevoir'
+  /** Faux pour une obligation légale (DPAE, contrats, suppression RGPD) : elle ne peut pas être masquée. */
+  masquable: boolean
 }
 
 export interface Vigilance {

@@ -38,7 +38,7 @@ from sqlalchemy.orm import Session
 
 from app import models as m
 from app.config import settings
-from app.services import apprentissage, dossier, fournisseurs, obligations, rgpd
+from app.services import apprentissage, dossier, fournisseurs, obligations, planning, rgpd
 
 logger = logging.getLogger(__name__)
 
@@ -57,6 +57,8 @@ DUREE_HEBDO_MAX = timedelta(hours=48)
 SEUIL_URGENT = 80
 #: Durée pendant laquelle un constat jugé « pas pertinent » reste masqué.
 MASQUE = timedelta(days=30)
+#: Les avis (qui nomment un constat, donc une personne) ne sont pas gardés au-delà.
+CONSERVATION_AVIS = timedelta(days=90)
 #: Un constat compte comme « important » (compteur du menu) à partir de ce score.
 SEUIL_IMPORTANT = 60
 
@@ -69,6 +71,9 @@ class Type:
     gravite: int
     #: Ce que l'agent propose de faire.
     action: str
+    #: Une obligation légale (DPAE, contrats, suppression RGPD) ne peut pas être jugée « pas pertinente » : elle reste
+    #: visible tant qu'elle n'est pas faite, et le retour de l'humain ne peut pas la faire descendre.
+    masquable: bool = True
 
 
 TYPES: dict[str, Type] = {
@@ -78,11 +83,15 @@ TYPES: dict[str, Type] = {
     "dossier_incomplet": Type("dossiers", "Dossier incomplet", 25, "Demander les pièces (espace personnel)"),
     "piece_expire_bientot": Type("dossiers", "Pièce qui expire bientôt", 40, "Demander la pièce renouvelée"),
     "consentement_absent": Type("dossiers", "Consentement de contact absent", 35, "Recueillir le consentement"),
-    "formalite_en_retard": Type("contrats", "Formalité en retard", 90, "Valider puis transmettre sans attendre"),
-    "formalite_bientot": Type("contrats", "Formalité à faire bientôt", 55, "Préparer et valider"),
-    "dpae_bloquee": Type("contrats", "DPAE bloquée", 85, "Obtenir le numéro de sécurité sociale"),
+    "formalite_en_retard": Type(
+        "contrats", "Formalité en retard", 90, "Valider puis transmettre sans attendre", masquable=False
+    ),
+    "formalite_bientot": Type("contrats", "Formalité à faire bientôt", 55, "Préparer et valider", masquable=False),
+    "dpae_bloquee": Type("contrats", "DPAE bloquée", 85, "Obtenir le numéro de sécurité sociale", masquable=False),
     "rgpd_a_prevenir": Type("rgpd", "À prévenir avant suppression", 45, "Envoyer la prévenance (écran Conformité)"),
-    "rgpd_a_supprimer": Type("rgpd", "À supprimer (durée de conservation écoulée)", 60, "Supprimer (écran Conformité)"),
+    "rgpd_a_supprimer": Type(
+        "rgpd", "À supprimer (durée de conservation écoulée)", 60, "Supprimer (écran Conformité)", masquable=False
+    ),
     "absence_sur_mission": Type("planning", "Absence sur une mission validée", 85, "Signaler l'absence et remplacer"),
     "mission_non_pourvue": Type(
         "planning", "Mission bientôt sans tout son monde", 65, "Proposer ou valider des intérimaires"
@@ -148,7 +157,7 @@ def _dossiers(db: Session, maintenant: datetime) -> list[Constat]:
             ),
             key=lambda a: a.debut,
         )
-        manques = [t for t in dossier.alertes(i) if not t.startswith("Consentement")]
+        manques = dossier.manques(i, maintenant)
         if manques and prochaines:
             a = prochaines[0]
             constats.append(
@@ -176,11 +185,16 @@ def _dossiers(db: Session, maintenant: datetime) -> list[Constat]:
                     i.id_interimaire,
                 )
             )
+        derniers = [
+            d
+            for d in (dossier.dernier_depot(i, t) for t in {d.type_document for d in i.documents})
+            if d is not None and d.verification != "refuse"
+        ]
         perimees = set()
         if prochaines:
             a = prochaines[0]
-            for d in i.documents:
-                if d.type_document in HABILITATIONS and d.verification != "refuse" and d.date_expiration:
+            for d in derniers:
+                if d.type_document in HABILITATIONS and d.date_expiration:
                     if d.date_expiration < a.fin:
                         perimees.add(d.id_document)
                         constats.append(
@@ -195,7 +209,7 @@ def _dossiers(db: Session, maintenant: datetime) -> list[Constat]:
                                 precision=str(d.id_document),
                             )
                         )
-            if not any(d.type_document == "visite_medicale" and d.verification != "refuse" for d in i.documents):
+            if not any(d.type_document == "visite_medicale" for d in derniers):
                 constats.append(
                     Constat(
                         "visite_medicale_absente",
@@ -205,10 +219,9 @@ def _dossiers(db: Session, maintenant: datetime) -> list[Constat]:
                         i.id_interimaire,
                     )
                 )
-        for d in i.documents:
+        for d in derniers:
             if (
                 d.id_document not in perimees
-                and d.verification != "refuse"
                 and d.date_expiration
                 and maintenant <= d.date_expiration <= maintenant + HORIZON_PIECE
             ):
@@ -274,27 +287,28 @@ def _rgpd(db: Session, maintenant: datetime) -> list[Constat]:
 
 def _planning(db: Session, maintenant: datetime) -> list[Constat]:
     constats = []
-    valides = (
+    lundi = datetime.combine((maintenant - timedelta(days=maintenant.weekday())).date(), datetime.min.time())
+    de_la_semaine = (
         db.query(m.Affectation)
         .join(m.Interimaire)
-        .filter(m.Affectation.statut == "valide", m.Affectation.fin >= maintenant, m.Interimaire.supprime_le.is_(None))
+        .filter(m.Affectation.statut == "valide", m.Affectation.fin >= lundi, m.Interimaire.supprime_le.is_(None))
         .order_by(m.Affectation.id_interimaire, m.Affectation.debut)
         .all()
     )
+    valides = [a for a in de_la_semaine if a.fin >= maintenant]
     for a in valides:
-        for x in a.interimaire.indisponibilites:
-            if x.debut < a.fin and x.fin > a.debut:
-                constats.append(
-                    Constat(
-                        "absence_sur_mission",
-                        _nom(a.interimaire),
-                        f"{x.motif or 'Absence'} du {x.debut:%d/%m} au {x.fin:%d/%m} ; mission {a.mission.metier} chez "
-                        f"{a.mission.entreprise.nom} le {a.debut:%d/%m}",
-                        "mission",
-                        a.id_mission,
-                        precision=f"{a.id_affectation}-{x.id_indisponibilite}",
-                    )
+        for x in planning.indisponibilites_sur(a.interimaire, a.debut, a.fin):
+            constats.append(
+                Constat(
+                    "absence_sur_mission",
+                    _nom(a.interimaire),
+                    f"{x.motif or 'Absence'} du {x.debut:%d/%m} au {x.fin:%d/%m} ; mission {a.mission.metier} chez "
+                    f"{a.mission.entreprise.nom} le {a.debut:%d/%m}",
+                    "mission",
+                    a.id_mission,
+                    precision=f"{a.id_affectation}-{x.id_indisponibilite}",
                 )
+            )
     # Repos de 11 heures entre deux créneaux courts consécutifs d'une même personne
     for avant, apres in zip(valides, valides[1:], strict=False):
         if avant.id_interimaire != apres.id_interimaire:
@@ -316,11 +330,11 @@ def _planning(db: Session, maintenant: datetime) -> list[Constat]:
             )
     # Plus de 48 heures de créneaux courts dans une même semaine (pauses déduites)
     semaines: dict[tuple[int, int, int], timedelta] = defaultdict(timedelta)
-    for a in valides:
+    for a in de_la_semaine:
         if a.fin - a.debut <= CRENEAU_COURT:
             annee, semaine, _ = a.debut.isocalendar()
             semaines[(a.id_interimaire, annee, semaine)] += a.fin - a.debut - timedelta(minutes=a.pause_minutes)
-    personnes = {a.id_interimaire: a.interimaire for a in valides}
+    personnes = {a.id_interimaire: a.interimaire for a in de_la_semaine}
     for (id_interimaire, annee, semaine), duree in semaines.items():
         if duree > DUREE_HEBDO_MAX:
             constats.append(
@@ -334,21 +348,24 @@ def _planning(db: Session, maintenant: datetime) -> list[Constat]:
                 )
             )
     # Fin de période d'essai dans les 48 heures : le moment de faire le point avec l'entreprise
-    for a in valides:
-        if a.debut > maintenant:
+    contrats = {(a.id_mission, a.id_interimaire) for a in valides}
+    for id_mission, id_interimaire in contrats:
+        mission = db.get(m.Mission, id_mission)
+        debut = min(a.debut for a in mission.affectations if a.statut == "valide" and a.id_interimaire == id_interimaire)
+        if debut > maintenant:
             continue
-        jours = jours_d_essai(a.fin - a.debut)
-        fin_essai = obligations.jours_ouvrables_apres(a.debut - timedelta(days=1), jours)
+        jours = jours_d_essai(mission.date_fin - debut)
+        fin_essai = obligations.jours_ouvrables_apres(debut - timedelta(days=1), jours)
         if maintenant <= fin_essai <= maintenant + URGENT:
             constats.append(
                 Constat(
                     "fin_periode_essai",
-                    _nom(a.interimaire),
-                    f"Période d'essai de {jours} jours travaillés jusqu'au {fin_essai:%d/%m} ; mission {a.mission.metier} "
-                    f"chez {a.mission.entreprise.nom}",
+                    _nom(personnes[id_interimaire]),
+                    f"Période d'essai de {jours} jours travaillés jusqu'au {fin_essai:%d/%m} ; mission {mission.metier} "
+                    f"chez {mission.entreprise.nom}",
                     "mission",
-                    a.id_mission,
-                    precision=str(a.id_affectation),
+                    id_mission,
+                    precision=str(id_interimaire),
                 )
             )
     missions = db.query(m.Mission).filter(
@@ -390,6 +407,13 @@ def score(constat: Constat, poids: dict[str, float]) -> int:
     return round(TYPES[constat.type].gravite + constat.bonus + poids[constat.type])
 
 
+def urgence(note: int) -> str:
+    """`urgent`, `important` ou `a_prevoir` : les seuils ne vivent qu'ici (l'interface affiche ce mot)."""
+    if note >= SEUIL_URGENT:
+        return "urgent"
+    return "important" if note >= SEUIL_IMPORTANT else "a_prevoir"
+
+
 def constats(db: Session, maintenant: datetime | None = None) -> list[tuple[Constat, int]]:
     """Tous les constats du moment, sans ceux jugés « pas pertinents » récemment, du plus urgent au moins urgent."""
     maintenant = maintenant or datetime.now()
@@ -400,20 +424,21 @@ def constats(db: Session, maintenant: datetime | None = None) -> list[tuple[Cons
     return sorted(notes, key=lambda cs: (-cs[1], cs[0].type, cs[0].titre))
 
 
+class AvisImpossible(ValueError):
+    """Le retour ne peut pas être pris en compte (message destiné à l'utilisateur)."""
+
+
 def donner_un_avis(db: Session, cle: str, type_: str, avis: str, maintenant: datetime | None = None) -> None:
     """Retour de l'humain sur un constat : l'agent ajuste l'importance de ce type de constat ; « inutile » le masque.
 
-    Ne valide pas : l'appelant fait le commit.
+    Un même constat n'apprend qu'une fois (cliquer dix fois ne pousse pas un type au-delà du raisonnable) ; une
+    obligation légale ne se masque pas. Les avis de plus de 90 jours sont effacés. Ne valide pas : l'appelant commit.
     """
     maintenant = maintenant or datetime.now()
-    code = f"vigilance.{type_}"
-    ligne = db.get(m.AgentPoids, code) or m.AgentPoids(critere=code, poids=0.0, observations=0)
-    attendu = 1 / (1 + math.exp(-(TYPES[type_].gravite + ligne.poids - apprentissage.SEUIL) / apprentissage.ECHELLE))
-    erreur = (1.0 if avis == "utile" else 0.0) - attendu
-    ligne.poids = min(apprentissage.PLAFOND, max(apprentissage.PLANCHER, ligne.poids + apprentissage.TAUX * erreur))
-    ligne.observations += 1
-    ligne.mis_a_jour = maintenant
-    db.add(ligne)
+    if avis == "inutile" and not TYPES[type_].masquable:
+        raise AvisImpossible("Obligation légale : ce point reste affiché tant qu'il n'est pas traité")
+    db.query(m.AgentAvis).filter(m.AgentAvis.donne_le < maintenant - CONSERVATION_AVIS).delete()
+    deja = db.query(m.AgentAvis).filter_by(cle=cle).first()
     db.add(
         m.AgentAvis(
             cle=cle,
@@ -423,6 +448,17 @@ def donner_un_avis(db: Session, cle: str, type_: str, avis: str, maintenant: dat
             jusqu_au=maintenant + MASQUE if avis == "inutile" else None,
         )
     )
+    if deja is not None or not TYPES[type_].masquable:
+        db.flush()
+        return
+    code = f"vigilance.{type_}"
+    ligne = db.get(m.AgentPoids, code) or m.AgentPoids(critere=code, poids=0.0, observations=0)
+    attendu = 1 / (1 + math.exp(-(TYPES[type_].gravite + ligne.poids - apprentissage.SEUIL) / apprentissage.ECHELLE))
+    erreur = (1.0 if avis == "utile" else 0.0) - attendu
+    ligne.poids = min(apprentissage.PLAFOND, max(apprentissage.PLANCHER, ligne.poids + apprentissage.TAUX * erreur))
+    ligne.observations += 1
+    ligne.mis_a_jour = maintenant
+    db.add(ligne)
     db.flush()
 
 
@@ -436,13 +472,19 @@ class Recapitulatif:
 
 
 def texte_du_recapitulatif(urgents: list[tuple[Constat, int]]) -> str:
-    """Le mail : les points urgents par catégorie, chacun avec ce que l'agent propose."""
+    """Le mail : combien de points urgents, de quel type, et ce que l'agent propose.
+
+    Ni nom ni détail : un mail circule hors de Vyra, et un motif d'absence peut contenir une donnée de santé. Le détail
+    se lit dans l'écran Veille, derrière la connexion.
+    """
     lignes = [f"Bonjour,\n\nLa veille de l'agent a repéré {len(urgents)} point(s) urgent(s) dans Vyra :"]
     for code, libelle in CATEGORIES.items():
-        de_la_categorie = [c for c, _ in urgents if TYPES[c.type].categorie == code]
-        if de_la_categorie:
+        types = [c.type for c, _ in urgents if TYPES[c.type].categorie == code]
+        if types:
             lignes.append(f"\n{libelle}")
-            lignes += [f"- {c.titre} : {c.detail} → {TYPES[c.type].action}" for c in de_la_categorie]
+            lignes += [
+                f"- {types.count(t)} × {TYPES[t].libelle} → {TYPES[t].action}" for t in dict.fromkeys(types)
+            ]
     if settings.url_publique:
         lignes.append(f"\nTout voir : {settings.url_publique.rstrip('/')}/vigilance")
     lignes.append("\nL'agent ne fait rien de lui-même : chaque point attend votre décision.")

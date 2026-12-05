@@ -5,20 +5,24 @@ en clair : l'API n'expose qu'une version masquée.
 La suppression est logique et anonymise les données personnelles (droit à l'oubli).
 """
 
+import logging
 from datetime import datetime
 from typing import Optional
 
-from fastapi import APIRouter, Depends, HTTPException, Query, Response
+from fastapi import APIRouter, Depends, HTTPException, Query
 from pydantic import BaseModel, ConfigDict, EmailStr, Field, field_validator
 from sqlalchemy.orm import Session
 
-from app import crypto, validation
 from app import models as m
+from app import validation
 from app.database import get_db
 from app.recherche import filtrer_par_texte
-from app.services import dossier
+from app.security import Acteur, exiger_gestionnaire
+from app.services import dossier, espace
 from app.services.rgpd import anonymiser_interimaire
 from app.valeurs import Canal, TypeDocument, VerificationDocument
+
+logger = logging.getLogger(__name__)
 
 router = APIRouter(prefix="/interimaires", tags=["interimaires"])
 
@@ -248,20 +252,18 @@ def _document(db: Session, id_interimaire: int, id_document: int) -> m.DocumentI
 
 
 @router.get("/{id_interimaire}/documents/{id_document}/fichier")
-def telecharger_document(id_interimaire: int, id_document: int, db: Session = Depends(get_db)):
-    """Fichier déposé par la personne, en téléchargement seulement (jamais affiché dans une page)."""
+def telecharger_document(
+    id_interimaire: int, id_document: int, acteur: Acteur = Depends(exiger_gestionnaire), db: Session = Depends(get_db)
+):
+    """Fichier déposé par la personne, en téléchargement seulement (jamais affiché dans une page).
+
+    Réservé aux administrateurs et recruteurs (pas aux comptes en lecture seule), et tracé : qui, quelle pièce, quand.
+    """
     doc = _document(db, id_interimaire, id_document)
     if doc.contenu is None:
         raise HTTPException(status_code=404, detail="Aucun fichier pour ce document")
-    return Response(
-        content=crypto.dechiffrer_octets(doc.contenu),
-        media_type=doc.type_mime or "application/octet-stream",
-        headers={
-            "Content-Disposition": f'attachment; filename="{doc.nom_fichier or "piece"}"',
-            "X-Content-Type-Options": "nosniff",
-            "Cache-Control": "private, no-store",
-        },
-    )
+    logger.info("Pièce %s de l'intérimaire %s téléchargée par %s", id_document, id_interimaire, acteur.email)
+    return espace.reponse_fichier(doc)
 
 
 @router.patch("/{id_interimaire}/documents/{id_document}/verification", response_model=DocumentOut)

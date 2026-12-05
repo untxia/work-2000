@@ -92,6 +92,10 @@ class ConstatOut(BaseModel):
     id_cible: int
     score: int
     important: bool
+    #: `urgent`, `important` ou `a_prevoir` (seuils de services/vigilance.py).
+    urgence: str
+    #: Faux pour une obligation légale : pas de bouton « pas pertinent ».
+    masquable: bool
 
 
 class VigilanceOut(BaseModel):
@@ -125,6 +129,8 @@ def lire_la_vigilance(db: Session = Depends(get_db)):
             id_cible=c.id_cible,
             score=note,
             important=note >= vigilance.SEUIL_IMPORTANT,
+            urgence=vigilance.urgence(note),
+            masquable=vigilance.TYPES[c.type].masquable,
         )
         for c, note in notes
     ]
@@ -142,7 +148,10 @@ def donner_un_avis(body: AvisIn, db: Session = Depends(get_db)):
     """« Utile » ou « pas pertinent » sur un constat : l'agent en tient compte pour les prochains."""
     if body.type not in vigilance.TYPES:
         raise HTTPException(status_code=422, detail="Type de constat inconnu")
-    vigilance.donner_un_avis(db, body.cle, body.type, body.avis)
+    try:
+        vigilance.donner_un_avis(db, body.cle, body.type, body.avis)
+    except vigilance.AvisImpossible as e:
+        raise HTTPException(status_code=409, detail=str(e)) from e
     db.commit()
 
 

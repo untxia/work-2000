@@ -48,7 +48,9 @@ class Settings:
 
     @property
     def is_production(self) -> bool:
-        return self.env == "production"
+        # Sur Vercel (variable VERCEL posée par l'hébergeur), on est en production même si APP_ENV a été oublié :
+        # l'accès ouvert de développement ne doit jamais s'y activer.
+        return self.env == "production" or bool(os.environ.get("VERCEL"))
 
 
 settings = Settings()

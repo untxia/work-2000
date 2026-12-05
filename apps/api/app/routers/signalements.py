@@ -17,6 +17,7 @@ from sqlalchemy.orm import Session
 
 from app import models as m
 from app.database import get_db
+from app.services import planning
 
 router = APIRouter(prefix="/signalements", tags=["signalements"])
 
@@ -111,11 +112,7 @@ def lister_les_signalements(db: Session = Depends(get_db)):
 
     a_traiter = []
     for x in absences:
-        touchees = [
-            a
-            for a in x.interimaire.affectations
-            if a.statut == "valide" and a.debut < x.fin and a.fin > x.debut and a.fin >= maintenant
-        ]
+        touchees = [a for a in planning.creneaux_valides_sur(x.interimaire, x.debut, x.fin) if a.fin >= maintenant]
         if touchees:
             a_traiter.append(
                 AbsenceASignaler(

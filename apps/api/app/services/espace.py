@@ -14,7 +14,11 @@ import base64
 import binascii
 import re
 from datetime import datetime
+from urllib.parse import quote
 
+from fastapi import Response
+
+from app import crypto
 from app import models as m
 from app.services import dossier
 
@@ -59,27 +63,37 @@ def nom_de_fichier(nom: str, mime: str) -> str:
     return base + EXTENSIONS[mime]
 
 
+def reponse_fichier(doc: m.DocumentInterimaire) -> Response:
+    """Le fichier déchiffré, en téléchargement seulement (jamais affiché dans une page ni gardé en cache).
+
+    Le nom est donné deux fois : en ASCII pour les anciens navigateurs, et en UTF-8 (RFC 5987) pour garder les accents ;
+    un nom en écriture non latine faisait sinon échouer la réponse.
+    """
+    nom = doc.nom_fichier or "piece"
+    ascii_seul = re.sub(r"[^A-Za-z0-9._ -]", "_", nom) or "piece"
+    return Response(
+        content=crypto.dechiffrer_octets(doc.contenu),
+        media_type=doc.type_mime or "application/octet-stream",
+        headers={
+            "Content-Disposition": f"attachment; filename=\"{ascii_seul}\"; filename*=UTF-8''{quote(nom)}",
+            "X-Content-Type-Options": "nosniff",
+            "Cache-Control": "private, no-store",
+        },
+    )
+
+
 def etat_des_documents(interimaire: m.Interimaire, maintenant: datetime | None = None) -> list[dict]:
-    """Pour chaque pièce demandée : son état (manquant, à vérifier, vérifié, refusé, expiré) et le dernier dépôt."""
+    """Pour chaque pièce demandée : son état (règle de services/dossier.py) et son dernier dépôt."""
     maintenant = maintenant or datetime.now()
-    requis = list(dossier.DOCUMENTS_REQUIS) + (["permis_conduire"] if interimaire.permis_conduire else [])
     resultat = []
-    for type_document in requis:
-        depots = sorted(
-            (d for d in interimaire.documents if d.type_document == type_document),
-            key=lambda d: (d.date_reception, d.id_document),
-        )
-        dernier = depots[-1] if depots else None
-        if dernier is None:
-            etat = "manquant"
-        elif dernier.verification == "refuse":
-            etat = "refuse"
-        elif dernier.date_expiration is not None and dernier.date_expiration < maintenant:
-            etat = "expire"
-        else:
-            etat = "a_verifier" if dernier.verification == "a_verifier" else "verifie"
-        resultat.append({"type_document": type_document, "libelle": dossier.LIBELLES_DOCUMENTS[type_document], "etat": etat,
-                         "id_document": dernier.id_document if dernier else None})
+    for type_document in dossier.pieces_requises(interimaire):
+        dernier = dossier.dernier_depot(interimaire, type_document)
+        resultat.append({
+            "type_document": type_document,
+            "libelle": dossier.LIBELLES_DOCUMENTS[type_document],
+            "etat": dossier.etat_piece(interimaire, type_document, maintenant),
+            "id_document": dernier.id_document if dernier else None,
+        })
     return resultat
 
 

@@ -8,7 +8,7 @@ import { VigilancePage } from './VigilancePage'
 const constat = (surcharge: Partial<Constat>): Constat => ({
   cle: 'dpae_bloquee:interimaire:9:3', type: 'dpae_bloquee', categorie: 'contrats', libelle: 'DPAE bloquée',
   titre: 'Ana Diaz', detail: 'DPAE pour Cariste chez Logis SA', action: 'Obtenir le numéro de sécurité sociale',
-  cible: 'interimaire', id_cible: 9, score: 85, important: true, ...surcharge,
+  cible: 'interimaire', id_cible: 9, score: 85, important: true, urgence: 'urgent', masquable: true, ...surcharge,
 })
 
 const veille: Vigilance = {
@@ -17,7 +17,7 @@ const veille: Vigilance = {
     constat({
       cle: 'rgpd_a_prevenir:candidat:4:', type: 'rgpd_a_prevenir', categorie: 'rgpd', libelle: 'À prévenir avant suppression',
       titre: 'Paul Martin', detail: 'Dernier contact le 01/09/2024', action: 'Envoyer la prévenance', cible: 'candidat',
-      id_cible: 4, score: 45, important: false,
+      id_cible: 4, score: 45, important: false, urgence: 'a_prevoir',
     }),
   ],
   par_categorie: { dossiers: 0, contrats: 1, rgpd: 1, planning: 0 },
@@ -83,5 +83,13 @@ describe('VigilancePage', () => {
     afficher()
     fireEvent.click(await screen.findByRole('button', { name: 'Envoyer les urgences par mail' }))
     expect(await screen.findByText('Envoi impossible : aucun fournisseur')).toBeTruthy()
+  })
+
+  it('ne propose pas « pas pertinent » pour une obligation légale', async () => {
+    const legale = { ...veille, constats: [constat({ masquable: false })] }
+    vi.mocked(fetch).mockImplementation(() => json(legale))
+    afficher()
+    expect(await screen.findByText(/Obligation légale/)).toBeTruthy()
+    expect(screen.queryByRole('button', { name: 'Pas pertinent' })).toBeNull()
   })
 })

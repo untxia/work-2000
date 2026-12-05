@@ -22,6 +22,14 @@ def indisponibilites_sur(interimaire: m.Interimaire, debut: datetime, fin: datet
     )
 
 
+def creneaux_valides_sur(interimaire: m.Interimaire, debut: datetime, fin: datetime) -> list[m.Affectation]:
+    """Créneaux validés de la personne qui chevauchent [debut, fin[, du plus proche au plus lointain."""
+    return sorted(
+        (a for a in interimaire.affectations if a.statut == "valide" and a.debut < fin and a.fin > debut),
+        key=lambda a: a.debut,
+    )
+
+
 def ids_indisponibles(debut: datetime, fin: datetime):
     """Sous-requête : intérimaires ayant une indisponibilité qui chevauche [debut, fin[."""
     return select(m.Indisponibilite.id_interimaire).where(

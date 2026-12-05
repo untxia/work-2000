@@ -78,20 +78,29 @@ export function CarteAcces({ type, id }: { type: TypePersonne; id: number }) {
       {invitation && (
         <div className="info" role="status">
           {invitation.mail_envoye ? (
-            <p style={{ margin: 0 }}>✔ Invitation envoyée à {invitation.email}.</p>
-          ) : (
+            <p style={{ margin: 0 }}>✔ Lien envoyé par mail à {invitation.email}.</p>
+          ) : invitation.lien ? (
             <p style={{ margin: 0 }}>
               Le mail n'est pas parti{invitation.raison_mail ? ` (${invitation.raison_mail})` : ''} : transmettez ce lien à la
               personne (valable 7 jours).
             </p>
+          ) : (
+            <p style={{ margin: 0 }}>
+              Le mail n'est pas parti{invitation.raison_mail ? ` (${invitation.raison_mail})` : ''}. La personne s'est déjà
+              connectée : pour sa sécurité, le lien ne part que par mail (ou elle utilise « Mot de passe oublié »).
+            </p>
           )}
-          <div className="champ">
-            <label htmlFor={`lien-${type}`}>Lien d'invitation</label>
-            <input id={`lien-${type}`} type="text" readOnly value={invitation.lien} onFocus={(e) => e.target.select()} />
-          </div>
-          <button type="button" className="btn secondaire petit" onClick={() => copier(invitation.lien)}>
-            {copie ? '✔ Lien copié' : 'Copier le lien'}
-          </button>
+          {invitation.lien && (
+            <>
+              <div className="champ">
+                <label htmlFor={`lien-${type}`}>Lien d'invitation</label>
+                <input id={`lien-${type}`} type="text" readOnly value={invitation.lien} onFocus={(e) => e.target.select()} />
+              </div>
+              <button type="button" className="btn secondaire petit" onClick={() => copier(invitation.lien ?? '')}>
+                {copie ? '✔ Lien copié' : 'Copier le lien'}
+              </button>
+            </>
+          )}
         </div>
       )}
     </section>

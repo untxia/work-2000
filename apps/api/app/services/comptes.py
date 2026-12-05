@@ -239,8 +239,9 @@ def reinitialiser_mot_de_passe(db: Session, jeton: str, nouveau: str) -> None:
 @dataclass(frozen=True)
 class Invitation:
     utilisateur: m.Utilisateur
-    #: Lien pour créer son mot de passe (absolu si l'adresse publique est connue, sinon « /reinitialiser?jeton=... »).
-    lien: str
+    #: Lien pour créer son mot de passe (absolu si l'adresse publique est connue, sinon « /reinitialiser?jeton=... ») ;
+    #: `None` si le compte a déjà servi (le lien part alors seulement par mail).
+    lien: str | None
     cree: bool
     mail_envoye: bool
     #: Pourquoi aucun mail n'est parti (consentement absent, pas de fournisseur…) ; `None` si le mail est parti.
@@ -263,7 +264,9 @@ def inviter(db: Session, personne: m.Interimaire | m.Candidat) -> Invitation:
     de 7 jours pour en choisir un ; envoie ce lien par mail si le consentement et un fournisseur le permettent.
 
     Réinviter une personne qui a déjà un compte donne un nouveau lien (l'ancien reste valable jusqu'à son expiration
-    tant que le mot de passe n'a pas changé). Le lien est aussi rendu à l'agent, qui peut le transmettre lui-même.
+    tant que le mot de passe n'a pas changé). Le lien n'est rendu à l'agence que si le compte n'a jamais servi : une fois
+    la personne connectée, le lien (qui permet de changer son mot de passe) part seulement par mail, pour qu'un membre de
+    l'agence ne puisse pas prendre la place de la personne.
     """
     utilisateur = _compte_de(db, personne)
     cree = utilisateur is None
@@ -287,7 +290,7 @@ def inviter(db: Session, personne: m.Interimaire | m.Candidat) -> Invitation:
     base = _base_des_liens()
     lien = f"{base}{chemin}" if base else chemin
     envoye, raison = _envoyer_invitation(personne, utilisateur, lien if base else None)
-    return Invitation(utilisateur, lien, cree, envoye, raison)
+    return Invitation(utilisateur, lien if utilisateur.derniere_connexion is None else None, cree, envoye, raison)
 
 
 def _envoyer_invitation(

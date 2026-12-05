@@ -11,7 +11,8 @@ Fonctionnement, en trois temps :
 
 Définition retenue de « dernier contact » (à confirmer, voir docs/CAHIER_DE_BORD.md) :
 création de la fiche, consentement donné, envoi de son profil à une entreprise, validation
-d'une affectation. Tout nouveau contact remet à zéro la prévenance. Pour changer cette
+d'une affectation, activité dans son espace personnel (profil modifié, réponse à un créneau, absence déclarée,
+pièce déposée). Tout nouveau contact remet à zéro la prévenance. Pour changer cette
 définition, appeler `enregistrer_contact` aux endroits voulus ; c'est le seul point d'entrée.
 
 Ne sont jamais purgées les personnes en relation en cours : intérimaire avec une affectation
@@ -24,7 +25,7 @@ from dataclasses import dataclass
 from datetime import datetime, timedelta
 from typing import Literal
 
-from sqlalchemy.orm import Session
+from sqlalchemy.orm import Session, object_session
 
 from app import models as m
 from app.config import settings
@@ -49,8 +50,30 @@ def enregistrer_contact(personne: m.Candidat | m.Interimaire, quand: datetime | 
     personne.prevenu_le = None
 
 
+def _effacer_les_traces(personne: m.Candidat | m.Interimaire, type_: TypePersonne, id_: int) -> None:
+    """Ce qui nomme encore la personne ailleurs que sur sa fiche : son compte, les messages qu'on lui a écrits, les avis
+    de la veille qui la visent. Le compte reste (le lien avec la fiche) mais n'ouvre plus rien et ne la nomme plus."""
+    db = object_session(personne)
+    if db is None:
+        return
+    compte = (
+        db.query(m.Utilisateur)
+        .filter((m.Utilisateur.id_interimaire if type_ == "interimaire" else m.Utilisateur.id_candidat) == id_)
+        .first()
+    )
+    if compte is not None:
+        compte.email = f"supprime-compte-{compte.id_utilisateur}@anonyme.invalid"
+        compte.nom = "Anonyme"
+        compte.actif = False
+        compte.mot_de_passe_hash = "supprime"  # aucun mot de passe ne correspond plus
+    for message in db.query(m.Message).filter(m.Message.destinataire_type == type_, m.Message.destinataire_id == id_):
+        message.objet = None
+        message.contenu = "Message effacé (droit à l'oubli)"
+    db.query(m.AgentAvis).filter(m.AgentAvis.cle.like(f"%:{type_}:{id_}:%")).delete(synchronize_session=False)
+
+
 def anonymiser_candidat(c: m.Candidat, quand: datetime | None = None) -> None:
-    """Droit à l'oubli : efface l'identité, garde l'historique des envois sans identité."""
+    """Droit à l'oubli : efface l'identité et ce qui la nomme ailleurs, garde l'historique des envois sans identité."""
     c.supprime_le = quand or datetime.now()
     c.prenom, c.nom = "Anonyme", "Anonyme"
     c.email = f"supprime-{c.id_candidat}@anonyme.invalid"
@@ -58,10 +81,12 @@ def anonymiser_candidat(c: m.Candidat, quand: datetime | None = None) -> None:
     c.canal_prefere = None
     c.consentement_envoi = False
     c.prevenu_le = None
+    _effacer_les_traces(c, "candidat", c.id_candidat)
 
 
 def anonymiser_interimaire(i: m.Interimaire, quand: datetime | None = None) -> None:
-    """Droit à l'oubli : efface identité, coordonnées, RIB, sécu, pièces et indisponibilités ; le planning reste."""
+    """Droit à l'oubli : efface identité, coordonnées, RIB, sécu, pièces, indisponibilités et texte libre des créneaux
+    (notes, motifs, qui peuvent contenir une donnée de santé) ; le planning reste, sans identité."""
     i.supprime_le = quand or datetime.now()
     i.prenom, i.nom = "Anonyme", "Anonyme"
     i.email = f"supprime-interimaire-{i.id_interimaire}@anonyme.invalid"
@@ -72,6 +97,11 @@ def anonymiser_interimaire(i: m.Interimaire, quand: datetime | None = None) -> N
     i.prevenu_le = None
     i.documents.clear()
     i.indisponibilites.clear()
+    for a in i.affectations:
+        a.note = a.reponse_motif = None
+        if a.motif_absence:
+            a.motif_absence = "Absence"  # reste renseigné : il sert à ne pas reproposer la personne sur la mission
+    _effacer_les_traces(i, "interimaire", i.id_interimaire)
 
 
 def _relation_en_cours(i: m.Interimaire, maintenant: datetime) -> bool:

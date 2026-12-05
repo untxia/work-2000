@@ -106,7 +106,7 @@ export function ApprentissageAgent() {
       {oubli && (
         <ConfirmDialog
           titre="Faire oublier l'agent ?"
-          message="Les critères reviennent à leurs poids de départ et l'agent oublie ce qu'il a appris. Vous pourrez le faire réapprendre de l'historique."
+          message="Les critères reviennent à leurs poids de départ, l'agent oublie ce qu'il a appris et vos avis sur sa veille sont effacés (les points masqués réapparaissent). Vous pourrez le faire réapprendre de l'historique."
           libelleConfirmer="Tout oublier"
           onConfirmer={() => {
             setOubli(false)

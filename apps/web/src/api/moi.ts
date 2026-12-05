@@ -29,7 +29,8 @@ export interface MonProfil {
 export interface ModificationProfil {
   telephone?: string
   localisation?: string
-  canal_prefere?: Canal
+  /** `null` : sans préférence. */
+  canal_prefere?: Canal | null
   consentement?: boolean
   permis_conduire?: string
   rib?: string

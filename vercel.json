@@ -5,6 +5,17 @@
     { "src": "api/index.py", "use": "@vercel/python" }
   ],
   "routes": [
+    {
+      "src": "/(.*)",
+      "headers": {
+        "Referrer-Policy": "no-referrer",
+        "X-Frame-Options": "DENY",
+        "X-Content-Type-Options": "nosniff",
+        "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+        "Strict-Transport-Security": "max-age=31536000; includeSubDomains"
+      },
+      "continue": true
+    },
     { "src": "/api/(.*)", "dest": "/api/index.py" },
     { "src": "/(.+[.].+)", "dest": "/apps/web/$1" },
     { "src": "/(.*)", "dest": "/apps/web/index.html" }

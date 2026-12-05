@@ -42,6 +42,14 @@ class Fournisseur(Protocol):
     def envoyer(self, canal: str, adresse: str, objet: str | None, contenu: str) -> None: ...
 
 
+def _masquer(adresse: str) -> str:
+    """« j***@exemple.fr » ou « ***89 » : assez pour s'y retrouver, pas assez pour contacter la personne."""
+    if "@" in adresse:
+        nom, domaine = adresse.split("@", 1)
+        return f"{nom[:1]}***@{domaine}"
+    return f"***{adresse[-2:]}"
+
+
 class FournisseurJournal:
     """Simulation : écrit le message dans les journaux. Rien n'est réellement envoyé."""
 
@@ -49,7 +57,10 @@ class FournisseurJournal:
     canaux = ("email", "sms", "whatsapp")
 
     def envoyer(self, canal: str, adresse: str, objet: str | None, contenu: str) -> None:
-        logger.info("[SIMULATION] %s vers %s | %s | %s", canal, adresse, objet or "(sans objet)", contenu)
+        # Ni le contenu (il peut porter un lien de connexion) ni l'adresse complète : les journaux sont lus par d'autres.
+        logger.info(
+            "[SIMULATION] %s vers %s | %s (%d caractères)", canal, _masquer(adresse), objet or "(sans objet)", len(contenu)
+        )
 
 
 class FournisseurSmtp:

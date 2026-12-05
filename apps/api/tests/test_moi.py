@@ -424,3 +424,76 @@ def test_une_absence_declaree_sur_une_mission_validee_est_a_traiter(client, agen
 
 def test_les_signalements_sont_reserves_a_l_agence(client, ana):
     assert client.get("/signalements/", headers=ana[1]).status_code == 403
+
+
+# --- corrections de la relecture et de l'audit de sécurité -------------------------------------------------------------
+
+
+def test_un_nom_de_fichier_en_ecriture_non_latine_se_retelecharge(client, agence, ana):
+    iid, entetes = ana
+    d = _deposer(client, entetes, nom="Pièce d’identité 日本 €.pdf").json()
+    for url, qui in ((f"/moi/documents/{d['id_document']}/fichier", entetes),
+                     (f"/interimaires/{iid}/documents/{d['id_document']}/fichier", agence)):
+        r = client.get(url, headers=qui)
+        assert r.status_code == 200 and r.content == PDF
+        assert "filename*=UTF-8''" in r.headers["content-disposition"]
+
+
+def test_un_compte_en_lecture_seule_ne_telecharge_pas_les_pieces(client, agence, ana):
+    iid, entetes = ana
+    d = _deposer(client, entetes).json()
+    with client.Session() as db:
+        comptes.creer_utilisateur(db, email="lec@agence.fr", nom="Lec", mot_de_passe=MOT_DE_PASSE, role="lecteur")
+    jeton = client.post("/auth/connexion", json={"email": "lec@agence.fr", "mot_de_passe": MOT_DE_PASSE}).json()["jeton"]
+    r = client.get(f"/interimaires/{iid}/documents/{d['id_document']}/fichier", headers={"Authorization": f"Bearer {jeton}"})
+    assert r.status_code == 403
+
+
+def test_une_piece_deposee_ne_complete_le_dossier_qu_une_fois_verifiee(client, agence, ana):
+    iid, entetes = ana
+    client.patch("/moi/profil", json={"rib": IBAN, "numero_secu": NIR}, headers=entetes)
+    requis = ("piece_identite", "justificatif_rib", "attestation_secu")
+    depots = [_deposer(client, entetes, type_document=t).json() for t in requis]
+    assert client.get(f"/interimaires/{iid}/dossier", headers=agence).json()["complet"] is False
+    for d in depots:
+        _controler(client, agence, iid, d["id_document"], "verifie")
+    assert client.get(f"/interimaires/{iid}/dossier", headers=agence).json()["complet"] is True
+
+
+def test_le_dernier_depot_decide_pour_la_personne_comme_pour_l_agence(client, agence, ana):
+    iid, entetes = ana
+    premier = _deposer(client, entetes).json()
+    _controler(client, agence, iid, premier["id_document"], "verifie")
+    second = _deposer(client, entetes).json()
+    _controler(client, agence, iid, second["id_document"], "refuse", "Photo floue")
+    assert _etat_piece(client, entetes) == "refuse"
+    dossier = client.get(f"/interimaires/{iid}/dossier", headers=agence).json()
+    assert "piece_identite" in dossier["documents_refuses"] and dossier["complet"] is False
+
+
+def test_l_activite_dans_l_espace_compte_comme_un_contact(client, ana):
+    iid, entetes = ana
+    with client.Session() as db:
+        db.get(m.Interimaire, iid).date_dernier_contact = datetime.now() - timedelta(days=700)
+        db.commit()
+    client.patch("/moi/profil", json={"telephone": "0600000000"}, headers=entetes)
+    with client.Session() as db:
+        assert datetime.now() - db.get(m.Interimaire, iid).date_dernier_contact < timedelta(minutes=1)
+
+
+def test_une_disponibilite_vide_est_refusee_proprement(client, agence):
+    with client.Session() as db:
+        c = m.Candidat(
+            prenom="Cleo", nom="Test", email="cleo@exemple.fr", localisation="Pau", statut_disponibilite="immédiate"
+        )
+        db.add(c)
+        db.commit()
+        cid = c.id_candidat
+    entetes = _inviter_et_connecter(client, agence, "candidats", cid, "cleo@exemple.fr")
+    assert client.patch("/moi/profil", json={"statut_disponibilite": None}, headers=entetes).status_code == 422
+
+
+def test_le_lien_d_un_compte_deja_utilise_n_est_plus_rendu_a_l_agence(client, agence, ana):
+    iid, _ = ana  # Ana s'est connectée : son compte a servi
+    r = client.post(f"/invitations/interimaires/{iid}", headers=agence)
+    assert r.status_code == 201 and r.json()["lien"] is None

@@ -2,7 +2,7 @@
 
 Journal de ce qui est fait, décidé et reste à faire. **Règle de tenue :** à chaque lot de travail, ajouter une entrée en haut (la plus récente d'abord) avec la date, ce qui a été fait, les décisions prises, ce qui reste ouvert, et les commits concernés. L'entrée se rédige avant le commit.
 
-## État actuel (21 novembre 2026)
+## État actuel (5 décembre 2026)
 
 | Domaine | État |
 |---|---|
@@ -37,6 +37,19 @@ Journal de ce qui est fait, décidé et reste à faire. **Règle de tenue :** à
 - Durée de conservation des envois après suppression d'un candidat.
 
 ---
+
+## 2026-12-05 — Relecture et audit de sécurité du dernier lot, corrections
+
+**Fait** (équipe Buruzagi : relecteur et sécurité, en lecture seule, puis corrections)
+- **Pièces** : une seule règle pour l'agence, l'espace personnel et la veille (`dossier.dernier_depot`, `etat_piece`) ; le dernier dépôt décide (une pièce remplacée ne compte plus) ; **un dossier n'est complet qu'avec des pièces vérifiées** par l'agence (avant, un dépôt non contrôlé suffisait et faisait gagner des points au classement).
+- **Veille** : fin de période d'essai calculée par contrat (mission et intérimaire) et non par créneau ; les 48 h comptent aussi les créneaux déjà faits de la semaine ; un même point n'apprend qu'une fois (plusieurs clics ne poussent plus un type) ; **les obligations légales** (DPAE, contrats, suppression RGPD) **ne peuvent plus être masquées** ; l'urgence est calculée par l'API ; le **mail des urgences ne contient plus ni nom ni détail** (un motif d'absence peut contenir une donnée de santé).
+- **Apprentissage** : le rejeu n'apprend plus de « refus » pour un créneau validé puis annulé ; un double clic ne provoque plus d'erreur.
+- **Sécurité** : la simulation d'envoi n'écrit plus le lien ni l'adresse dans les journaux ; production reconnue sur Vercel même sans `APP_ENV` ; `openapi.json` masqué en production ; clé de service comparée sans erreur 500 ; téléchargement des pièces réservé aux administrateurs et recruteurs, et tracé ; noms de fichiers en écriture non latine retéléchargeables ; lien d'invitation non rendu pour un compte déjà utilisé ; en-têtes de sécurité dans `vercel.json`.
+- **RGPD** : le droit à l'oubli efface aussi le compte d'espace personnel, les messages adressés à la personne, le texte libre de ses créneaux et les avis de la veille qui la visent ; l'activité dans l'espace personnel compte comme un contact ; avis de la veille effacés après 90 jours.
+- **Interface** : « Sans préférence » efface vraiment le canal ; boutons désactivés pendant l'envoi ; vrai nom de fichier au téléchargement.
+- Tests : API 290, interface 313.
+
+**Reste à décider** (proposé, non fait) : mettre en base les compteurs d'échecs de connexion (migration) ; mettre à jour `react-router` (2 vulnérabilités « high », sans effet réel ici : pas de rendu serveur) ; invalider les jetons de connexion à un changement de mot de passe ; écrire une CSP ; confirmer les fuseaux horaires ; durée de conservation propre aux pièces d'identité et information au dépôt ; planifier la purge RGPD.
 
 ## 2026-11-21 — Veille : visite médicale, habilitations, 48 heures, période d'essai, mail des urgences
 

@@ -279,3 +279,84 @@ def test_le_recapitulatif_dit_pourquoi_le_mail_n_est_pas_parti(client):
     jeton = client.post("/auth/connexion", json={"email": "chef@x.fr", "mot_de_passe": "motdepasse-long"}).json()["jeton"]
     r = client.post("/agent/vigilance/recapitulatif", headers={"Authorization": f"Bearer {jeton}"}).json()
     assert r["envoye"] is False and r["raison"].startswith("Envoi impossible")
+
+
+
+# ---- corrections de la relecture -----------------------------------------------------------------------------------
+
+
+def test_une_habilitation_remplacee_ne_compte_plus(client):
+    iid = _interimaire(client, "Ana")
+    _dossier_complet(client, iid)
+    _valider(client, _mission(client, _entreprise(client), datetime.now() + timedelta(days=3)), iid)
+    client.post(f"/interimaires/{iid}/documents", json={"type_document": "visite_medicale"})
+    vieux = _iso(datetime.now() - timedelta(days=400))
+    client.post(f"/interimaires/{iid}/documents", json={"type_document": "caces", "date_expiration": vieux,
+                                                         "date_reception": _iso(datetime.now() - timedelta(days=800))})
+    client.post(f"/interimaires/{iid}/documents", json={"type_document": "caces",
+                                                         "date_expiration": _iso(datetime.now() + timedelta(days=900))})
+    assert _constats(client, "habilitation_perimee") == []
+
+
+def test_une_seule_fin_d_essai_par_contrat_meme_en_creneaux_journaliers(client):
+    from app.services import vigilance
+
+    iid = _interimaire(client, "Ana")
+    _dossier_complet(client, iid)
+    lundi = datetime(2026, 11, 23, 8, 0)
+    mission = _mission(client, _entreprise(client), lundi, duree=timedelta(days=20))
+    for jour in range(5):
+        _valider(client, mission, iid, debut=lundi + timedelta(days=jour), duree=timedelta(hours=7))
+    with client.Session() as db:
+        types = [c.type for c, _ in vigilance.constats(db, datetime(2026, 11, 23, 12, 0))]
+    assert types.count("fin_periode_essai") == 1
+
+
+def test_les_48_heures_comptent_aussi_les_creneaux_deja_faits_de_la_semaine(client):
+    from app.services import vigilance
+
+    iid = _interimaire(client, "Ana")
+    _dossier_complet(client, iid)
+    lundi = datetime(2026, 11, 23, 6, 0)
+    mission = _mission(client, _entreprise(client), lundi, duree=timedelta(days=6))
+    for jour in range(5):  # 5 × 10 h 30 = 52 h 30
+        _valider(client, mission, iid, debut=lundi + timedelta(days=jour), duree=timedelta(hours=10, minutes=30))
+    with client.Session() as db:
+        jeudi_soir = datetime(2026, 11, 26, 20, 0)  # lundi, mardi, mercredi et jeudi sont déjà faits
+        types = [c.type for c, _ in vigilance.constats(db, jeudi_soir)]
+    assert "duree_hebdo_depassee" in types
+
+
+def test_un_meme_point_n_apprend_qu_une_fois(client):
+    _mission(client, _entreprise(client), datetime.now() + timedelta(days=4))
+    (c,) = _constats(client, "mission_non_pourvue")
+    client.post("/agent/vigilance/avis", json={"cle": c["cle"], "type": c["type"], "avis": "utile"})
+    (une_fois,) = _constats(client, "mission_non_pourvue")
+    for _ in range(5):
+        client.post("/agent/vigilance/avis", json={"cle": c["cle"], "type": c["type"], "avis": "utile"})
+    (apres,) = _constats(client, "mission_non_pourvue")
+    assert apres["score"] == une_fois["score"] > c["score"]
+
+
+def test_une_obligation_legale_ne_se_masque_pas(client):
+    iid = _interimaire(client, "Ana")
+    debut = datetime.now() - timedelta(days=5)
+    _valider(client, _mission(client, _entreprise(client), debut, duree=timedelta(days=10)), iid)
+    (c,) = _constats(client, "dpae_bloquee")
+    assert c["masquable"] is False and c["urgence"] == "urgent"
+    r = client.post("/agent/vigilance/avis", json={"cle": c["cle"], "type": c["type"], "avis": "inutile"})
+    assert r.status_code == 409
+    assert len(_constats(client, "dpae_bloquee")) == 1
+
+
+def test_le_mail_des_urgences_ne_nomme_personne(client):
+    from app.services import vigilance
+
+    iid = _interimaire(client, "Zoe")
+    debut = datetime.now() - timedelta(days=5)
+    _valider(client, _mission(client, _entreprise(client), debut, duree=timedelta(days=10)), iid)
+    with client.Session() as db:
+        urgents = [(c, n) for c, n in vigilance.constats(db) if n >= vigilance.SEUIL_URGENT]
+        texte = vigilance.texte_du_recapitulatif(urgents)
+    assert urgents and "Zoe" not in texte and "Lafont" not in texte
+    assert "DPAE bloquée" in texte

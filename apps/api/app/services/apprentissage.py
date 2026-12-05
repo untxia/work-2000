@@ -28,6 +28,7 @@ import math
 from dataclasses import dataclass
 from datetime import datetime, timedelta
 
+from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from app import models as m
@@ -125,16 +126,22 @@ def apprendre(db: Session, a: m.Affectation, evenement: str, maintenant: datetim
     valeurs = caracteristiques(a.interimaire, a.mission, maintenant, avant=a.debut)
     actuels = poids(db)
     erreur = RESULTATS[evenement] - _attendu(score(valeurs, actuels))
-    for code, x in valeurs.items():
-        if not x:
-            continue
-        ligne = db.get(m.AgentPoids, code) or m.AgentPoids(critere=code, poids=actuels[code], observations=0)
-        ligne.poids = min(PLAFOND, max(PLANCHER, actuels[code] + TAUX * erreur))
-        ligne.observations += 1
-        ligne.mis_a_jour = maintenant
-        db.add(ligne)
-    db.add(m.AgentApprentissage(id_affectation=a.id_affectation, evenement=evenement))
-    db.flush()
+    try:
+        # Dans un point de sauvegarde : si la même décision arrive deux fois en même temps (double clic), la seconde
+        # se heurte à l'unicité du journal et ne change rien, sans faire échouer la requête.
+        with db.begin_nested():
+            for code, x in valeurs.items():
+                if not x:
+                    continue
+                ligne = db.get(m.AgentPoids, code) or m.AgentPoids(critere=code, poids=actuels[code], observations=0)
+                ligne.poids = min(PLAFOND, max(PLANCHER, actuels[code] + TAUX * erreur))
+                ligne.observations += 1
+                ligne.mis_a_jour = maintenant
+                db.add(ligne)
+            db.add(m.AgentApprentissage(id_affectation=a.id_affectation, evenement=evenement))
+            db.flush()
+    except IntegrityError:
+        return False
     return True
 
 
@@ -149,8 +156,12 @@ def rejouer(db: Session) -> int:
         evenements = []
         if a.statut == "valide":
             evenements.append("validee")
-        elif a.statut == "annule":
-            evenements.append("absence" if a.motif_absence else "refusee")
+        elif a.statut == "annule" and a.motif_absence:
+            evenements.append("absence")
+        elif a.statut == "annule" and a.valide_le is None:
+            # comme en direct : seule une proposition écartée avant validation est un refus (une annulation après
+            # validation ne dit rien de la personne)
+            evenements.append("refusee")
         if a.reponse_interimaire == "accepte":
             evenements.append("reponse_acceptee")
         elif a.reponse_interimaire == "refuse":

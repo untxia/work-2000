@@ -109,13 +109,16 @@ export async function telecharger(chemin: string, nomParDefaut: string): Promise
     const corps: unknown = await reponse.json().catch(() => null)
     throw new ApiError(reponse.status, messageErreur(corps, reponse.status))
   }
-  const nomRecu = /filename="([^"]+)"/.exec(reponse.headers.get('Content-Disposition') ?? '')?.[1]
+  const disposition = reponse.headers.get('Content-Disposition') ?? ''
+  const nomUtf8 = /filename\*=UTF-8''([^;]+)/.exec(disposition)?.[1]
+  const nomRecu = nomUtf8 ? decodeURIComponent(nomUtf8) : /filename="([^"]+)"/.exec(disposition)?.[1]
   const adresse = URL.createObjectURL(await reponse.blob())
   const lien = document.createElement('a')
   lien.href = adresse
   lien.download = nomRecu ?? nomParDefaut
   lien.click()
-  URL.revokeObjectURL(adresse)
+  // libérée un peu plus tard : certains navigateurs lisent l'adresse après le clic
+  setTimeout(() => URL.revokeObjectURL(adresse), 60_000)
 }
 
 /** Paramètres communs des listes : recherche texte et page demandée (`limit` par défaut : 100, le maximum de l'API). */

@@ -14,7 +14,7 @@ export interface Acces {
 export interface Invitation {
   email: string
   /** Lien pour créer son mot de passe, valable 7 jours : à transmettre soi-même si le mail n'est pas parti. */
-  lien: string
+  lien: string | null
   compte_cree: boolean
   mail_envoye: boolean
   raison_mail: string | null

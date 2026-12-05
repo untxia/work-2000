@@ -13,7 +13,7 @@ absence déclarée alimente les propositions à venir mais n'annule aucune missi
 from datetime import datetime
 from typing import Literal, Optional
 
-from fastapi import APIRouter, Depends, HTTPException, Query, Response
+from fastapi import APIRouter, Depends, HTTPException, Query
 from pydantic import BaseModel, Field, field_validator, model_validator
 from sqlalchemy.orm import Session
 
@@ -22,7 +22,7 @@ from app import models as m
 from app.database import get_db
 from app.routers.planning import PERIODE_MAX
 from app.security import Acteur, exiger_personne
-from app.services import apprentissage, espace
+from app.services import apprentissage, espace, planning, rgpd
 from app.valeurs import Canal, ReponseInterimaire, TypeDocument
 
 router = APIRouter(prefix="/moi", tags=["espace personnel"], dependencies=[Depends(exiger_personne)])
@@ -73,6 +73,13 @@ class ProfilUpdate(BaseModel):
 
     _rib = field_validator("rib")(validation.rib_ou_erreur)
     _secu = field_validator("numero_secu")(validation.secu_ou_erreur)
+
+    @field_validator("statut_disponibilite")
+    @classmethod
+    def _disponibilite_renseignee(cls, valeur: Optional[str]) -> Optional[str]:
+        if valeur is None or not valeur.strip():
+            raise ValueError("Indiquez votre disponibilité")
+        return valeur
 
 
 class MonCreneau(BaseModel):
@@ -263,6 +270,7 @@ def modifier_mon_profil(body: ProfilUpdate, acteur: Acteur = Depends(exiger_pers
         if consentement and not getattr(personne, attribut):
             personne.date_consentement = datetime.now()
         setattr(personne, attribut, consentement)
+    rgpd.enregistrer_contact(personne)
     db.commit()
     return mon_profil(acteur, db)
 
@@ -328,8 +336,8 @@ def repondre_a_un_creneau(
     a.reponse_interimaire = body.reponse
     a.reponse_le = datetime.now()
     a.reponse_motif = (body.motif or "").strip() or None if body.reponse == "refuse" else None
-    if body.reponse != "en_attente":
-        apprentissage.apprendre(db, a, "reponse_acceptee" if body.reponse == "accepte" else "reponse_refusee")
+    apprentissage.apprendre(db, a, "reponse_acceptee" if body.reponse == "accepte" else "reponse_refusee")
+    rgpd.enregistrer_contact(i)
     db.commit()
     return _creneau_out(a)
 
@@ -359,10 +367,9 @@ def declarer_une_absence(body: AbsenceIn, acteur: Acteur = Depends(exiger_person
         origine="interimaire",
     )
     db.add(x)
+    rgpd.enregistrer_contact(i)
     db.commit()
-    concernes = [
-        a for a in i.affectations if a.statut == "valide" and a.debut < fin and a.fin > debut
-    ]
+    concernes = planning.creneaux_valides_sur(i, debut, fin)
     return AbsenceCreee(absence=_absence_out(x), creneaux_concernes=[_creneau_out(a) for a in concernes])
 
 
@@ -414,6 +421,7 @@ def deposer_un_document(body: DepotDocument, acteur: Acteur = Depends(exiger_per
         contenu=crypto.chiffrer_octets(octets),
     )
     db.add(d)
+    rgpd.enregistrer_contact(i)
     db.commit()
     return _document_out(d)
 
@@ -425,15 +433,7 @@ def telecharger_mon_document(id_document: int, acteur: Acteur = Depends(exiger_p
     d = db.get(m.DocumentInterimaire, id_document)
     if d is None or d.id_interimaire != i.id_interimaire or d.contenu is None:
         raise HTTPException(status_code=404, detail="Document non trouvé")
-    return Response(
-        content=crypto.dechiffrer_octets(d.contenu),
-        media_type=d.type_mime or "application/octet-stream",
-        headers={
-            "Content-Disposition": f'attachment; filename="{d.nom_fichier or "piece"}"',
-            "X-Content-Type-Options": "nosniff",
-            "Cache-Control": "private, no-store",
-        },
-    )
+    return espace.reponse_fichier(d)
 
 
 @router.delete("/documents/{id_document}", status_code=204)

@@ -128,3 +128,34 @@ def test_la_simulation_ne_modifie_rien(client, candidat_id):
     with client.Session() as db:
         assert [e.id for e in rgpd.purger(db)] == [candidat_id]
     assert client.get(f"/candidats/{candidat_id}").status_code == 200
+
+
+
+def test_le_droit_a_l_oubli_efface_aussi_le_compte_les_messages_et_les_notes(client):
+    from app.services import comptes
+    from app.services import rgpd as service
+
+    i = client.post("/interimaires/", json={"prenom": "Lina", "nom": "Roux", "email": "lina@exemple.fr",
+                                            "consentement_contact": True}).json()["id_interimaire"]
+    entreprise = client.post("/entreprises-utilisatrices/", json={"nom": "Lafont", "email_contact": "rh@l.fr"}).json()
+    mission = client.post("/missions/", json={"id_entreprise": entreprise["id_entreprise"], "metier": "X",
+                                              "localisation": "Pau", "date_debut": "2026-11-02T08:00:00",
+                                              "date_fin": "2026-11-02T17:00:00"}).json()
+    with client.Session() as db:
+        personne = db.get(m.Interimaire, i)
+        comptes.inviter(db, personne)
+        db.add(m.Affectation(id_mission=mission["id_mission"], id_interimaire=i, debut=datetime(2026, 11, 2, 8),
+                             fin=datetime(2026, 11, 2, 17), note="Allergie déclarée", reponse_motif="malade"))
+        db.add(m.Message(destinataire_type="interimaire", destinataire_id=i, canal="email", objet="Bonjour Lina",
+                         contenu="Bonjour Lina Roux"))
+        db.add(m.AgentAvis(cle=f"dossier_incomplet:interimaire:{i}:", type_constat="dossier_incomplet", avis="utile"))
+        db.commit()
+        service.anonymiser_interimaire(db.get(m.Interimaire, i))
+        db.commit()
+        compte = db.query(m.Utilisateur).filter_by(id_interimaire=i).one()
+        assert compte.email.endswith("@anonyme.invalid") and compte.nom == "Anonyme" and compte.actif is False
+        message = db.query(m.Message).filter_by(destinataire_id=i).one()
+        assert "Lina" not in message.contenu and message.objet is None
+        a = db.query(m.Affectation).filter_by(id_interimaire=i).one()
+        assert a.note is None and a.reponse_motif is None
+        assert db.query(m.AgentAvis).count() == 0

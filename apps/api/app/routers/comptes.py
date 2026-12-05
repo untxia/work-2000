@@ -202,8 +202,9 @@ class AccesOut(BaseModel):
 
 class InvitationOut(BaseModel):
     email: str
-    #: Lien pour créer son mot de passe, valable 7 jours : à transmettre si le mail n'est pas parti.
-    lien: str
+    #: Lien pour créer son mot de passe, valable 7 jours : à transmettre si le mail n'est pas parti. Absent si la
+    #: personne s'est déjà connectée (il part alors seulement par mail).
+    lien: Optional[str] = None
     compte_cree: bool
     mail_envoye: bool
     raison_mail: Optional[str] = None

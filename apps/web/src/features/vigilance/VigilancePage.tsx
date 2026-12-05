@@ -8,11 +8,11 @@ import { useProfil } from '../../session/Session'
 
 const LIENS: Record<string, string> = { interimaire: '/interimaires', candidat: '/candidats', mission: '/missions' }
 
-/** Urgence en toutes lettres (jamais la couleur seule). */
-function Urgence({ score }: { score: number }) {
-  if (score >= 80) return <span className="badge ko">⚠ Urgent</span>
-  if (score >= 60) return <span className="badge warn">● Important</span>
-  return <span className="badge neutre">○ À prévoir</span>
+/** Urgence en toutes lettres (jamais la couleur seule) ; c'est l'API qui la décide. */
+const URGENCES: Record<Constat['urgence'], { classe: string; texte: string }> = {
+  urgent: { classe: 'ko', texte: '⚠ Urgent' },
+  important: { classe: 'warn', texte: '● Important' },
+  a_prevoir: { classe: 'neutre', texte: '○ À prévoir' },
 }
 
 /**
@@ -26,15 +26,19 @@ export function VigilancePage() {
   const [categorie, setCategorie] = useState<string>('toutes')
   const [erreur, setErreur] = useState<Error>()
   const [merci, setMerci] = useState<string>()
+  const [enCours, setEnCours] = useState<string>()
 
   async function avis(c: Constat, valeur: 'utile' | 'inutile') {
     setErreur(undefined)
+    setEnCours(c.cle)
     try {
       await donnerUnAvis(c.cle, c.type, valeur)
       setMerci(valeur === 'utile' ? "Noté : l'agent mettra ce genre de point plus en avant." : 'Masqué 30 jours : l’agent en tiendra compte.')
       veille.reload()
     } catch (e) {
       setErreur(e as Error)
+    } finally {
+      setEnCours(undefined)
     }
   }
 
@@ -107,7 +111,8 @@ export function VigilancePage() {
             <li key={c.cle} className="card">
               <div>
                 <div>
-                  <Urgence score={c.score} /> <span className="small muted">{c.libelle}</span>
+                  <span className={`badge ${URGENCES[c.urgence].classe}`}>{URGENCES[c.urgence].texte}</span>{' '}
+                  <span className="small muted">{c.libelle}</span>
                 </div>
                 <b>
                   <Lien to={`${LIENS[c.cible]}/${c.id_cible}`}>{c.titre}</Lien>
@@ -118,12 +123,16 @@ export function VigilancePage() {
                 </div>
               </div>
               <span className="actions">
-                <button type="button" className="btn secondaire petit" onClick={() => avis(c, 'utile')}>
+                <button type="button" className="btn secondaire petit" disabled={enCours === c.cle} onClick={() => avis(c, 'utile')}>
                   Utile
                 </button>
-                <button type="button" className="btn secondaire petit" onClick={() => avis(c, 'inutile')}>
-                  Pas pertinent
-                </button>
+                {c.masquable ? (
+                  <button type="button" className="btn secondaire petit" disabled={enCours === c.cle} onClick={() => avis(c, 'inutile')}>
+                    Pas pertinent
+                  </button>
+                ) : (
+                  <span className="small muted">Obligation légale : reste affichée jusqu'à ce qu'elle soit faite</span>
+                )}
               </span>
             </li>
           ))}

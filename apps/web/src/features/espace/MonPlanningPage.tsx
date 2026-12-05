@@ -58,18 +58,22 @@ export function MonPlanningPage() {
   const [aRefuser, setARefuser] = useState<MonCreneau>()
   const [absenceLe, setAbsenceLe] = useState<Date>()
   const [erreur, setErreur] = useState<Error>()
+  const [enCours, setEnCours] = useState(false)
   const semaine = planning.data
   const jours = joursDeLaSemaine(lundi)
   const aujourdhui = new Date()
 
   async function repondre(c: MonCreneau, reponse: 'accepte' | 'refuse', motif?: string) {
     setErreur(undefined)
+    setEnCours(true)
     try {
       await repondreAuCreneau(c.id_affectation, reponse, motif)
       setARefuser(undefined)
       planning.reload()
     } catch (e) {
       setErreur(e as Error)
+    } finally {
+      setEnCours(false)
     }
   }
 
@@ -149,7 +153,7 @@ export function MonPlanningPage() {
                     {new Date(c.fin) >= aujourdhui && (
                       <div className="actions">
                         {c.reponse !== 'accepte' && (
-                          <button type="button" className="btn petit" onClick={() => repondre(c, 'accepte')}>
+                          <button type="button" className="btn petit" disabled={enCours} onClick={() => repondre(c, 'accepte')}>
                             Je suis là
                           </button>
                         )}

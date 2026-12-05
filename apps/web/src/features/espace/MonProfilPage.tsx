@@ -68,7 +68,7 @@ export function MonProfilPage() {
       await modifierMonProfil({
         telephone,
         localisation,
-        ...(canal ? { canal_prefere: canal } : {}),
+        canal_prefere: canal || null,
         consentement,
         ...(interimaire ? { permis_conduire: permis } : { statut_disponibilite: disponibilite }),
       })

@@ -170,3 +170,14 @@ def test_rejouer_et_reinitialiser_sont_reserves_aux_administrateurs(client):
     assert client.post("/agent/apprentissage/rejouer", headers=lecteur).status_code == 403
     assert client.post("/agent/apprentissage/reinitialiser", headers=lecteur).status_code == 403
     assert client.post("/agent/apprentissage/rejouer", headers=admin).status_code == 200
+
+
+
+def test_le_rejeu_n_invente_pas_de_refus_pour_un_creneau_valide_puis_annule(client):
+    entreprise = _entreprise(client)
+    iid = _interimaire(client, "Alice", localisation="Pau")
+    a = _proposer(client, _mission(client, entreprise), iid)
+    client.post(f"/affectations/{a['id_affectation']}/valider")
+    client.post(f"/affectations/{a['id_affectation']}/annuler")
+    client.post("/agent/apprentissage/reinitialiser")
+    assert client.post("/agent/apprentissage/rejouer").json()["decisions"] == {}

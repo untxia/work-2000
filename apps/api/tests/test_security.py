@@ -34,3 +34,22 @@ def test_production_sans_secret_de_jeton_refuse_de_demarrer():
 
 def test_production_avec_secret_demarre():
     assert _demarrer(APP_ENV="production", WORK2000_JWT_SECRET="x").returncode == 0
+
+
+def test_sur_vercel_on_est_en_production_meme_sans_app_env(monkeypatch):
+    from app.config import Settings
+
+    monkeypatch.setenv("VERCEL", "1")
+    assert Settings(env="development").is_production is True
+    monkeypatch.delenv("VERCEL")
+    assert Settings(env="development").is_production is False
+
+
+def test_une_cle_de_service_non_ascii_est_refusee_sans_erreur(client, monkeypatch):
+    from app import security
+    from app.config import Settings
+
+    monkeypatch.setattr(security, "settings", Settings(api_key="secret"))
+    # un navigateur peut envoyer un octet non ASCII dans l'en-tête : c'est un refus (401), pas une erreur (500)
+    entete = b"Bearer " + bytes([0xE9])
+    assert client.get("/perimetres/", headers={"Authorization": entete}).status_code == 401

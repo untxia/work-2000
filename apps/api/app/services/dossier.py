@@ -22,6 +22,33 @@ LIBELLES_DOCUMENTS = {
 }
 
 
+def pieces_requises(interimaire: m.Interimaire) -> list[str]:
+    """Pièces exigées pour un dossier complet (le permis seulement si la personne en déclare un)."""
+    return list(DOCUMENTS_REQUIS) + (["permis_conduire"] if interimaire.permis_conduire else [])
+
+
+def dernier_depot(interimaire: m.Interimaire, type_document: str) -> m.DocumentInterimaire | None:
+    """Le dépôt le plus récent d'un type de pièce : c'est lui qui compte (une pièce remplacée ne compte plus)."""
+    depots = [d for d in interimaire.documents if d.type_document == type_document]
+    return max(depots, key=lambda d: (d.date_reception, d.id_document), default=None)
+
+
+def etat_piece(interimaire: m.Interimaire, type_document: str, maintenant: datetime) -> str:
+    """`manquant`, `refuse` (à redéposer), `expire`, `a_verifier` (déposée, pas encore contrôlée) ou `verifie`.
+
+    Seule une pièce contrôlée par l'agence (`verifie`) et non expirée rend le dossier complet : un dépôt de la
+    personne ne suffit pas tant qu'il n'a pas été vérifié.
+    """
+    dernier = dernier_depot(interimaire, type_document)
+    if dernier is None:
+        return "manquant"
+    if dernier.verification == "refuse":
+        return "refuse"
+    if dernier.date_expiration is not None and dernier.date_expiration < maintenant:
+        return "expire"
+    return dernier.verification
+
+
 def diagnostic(interimaire: m.Interimaire, maintenant: datetime | None = None) -> dict:
     maintenant = maintenant or datetime.now()
 
@@ -31,38 +58,30 @@ def diagnostic(interimaire: m.Interimaire, maintenant: datetime | None = None) -
     if not interimaire.numero_secu:
         donnees_manquantes.append("numero_secu")
 
-    requis = list(DOCUMENTS_REQUIS)
-    if interimaire.permis_conduire:
-        requis.append("permis_conduire")
-
-    # Une pièce refusée par l'agence ne compte pas : la personne doit la redéposer.
-    acceptes = [d for d in interimaire.documents if d.verification != "refuse"]
-    valides = {d.type_document for d in acceptes if d.date_expiration is None or d.date_expiration >= maintenant}
-    fournis = {d.type_document for d in acceptes}
-    refuses = [t for t in requis if t not in fournis and any(d.type_document == t for d in interimaire.documents)]
-    documents_expires = [t for t in requis if t in fournis and t not in valides]
-    documents_manquants = [t for t in requis if t not in fournis and t not in refuses]
-    a_verifier = [t for t in requis if any(d.type_document == t and d.verification == "a_verifier" for d in acceptes)]
-
+    etats = {t: etat_piece(interimaire, t, maintenant) for t in pieces_requises(interimaire)}
+    par_etat = lambda e: [t for t, x in etats.items() if x == e]  # noqa: E731
     return {
-        "complet": not (donnees_manquantes or documents_manquants or documents_expires or refuses),
+        "complet": not donnees_manquantes and all(x == "verifie" for x in etats.values()),
         "donnees_manquantes": donnees_manquantes,
-        "documents_manquants": documents_manquants,
-        "documents_expires": documents_expires,
-        "documents_refuses": refuses,
-        "documents_a_verifier": a_verifier,
+        "documents_manquants": par_etat("manquant"),
+        "documents_expires": par_etat("expire"),
+        "documents_refuses": par_etat("refuse"),
+        "documents_a_verifier": par_etat("a_verifier"),
     }
 
 
-def alertes(interimaire: m.Interimaire) -> list[str]:
-    """Phrases lisibles pour l'utilisateur qui valide une affectation."""
-    d = diagnostic(interimaire)
-    texte = []
-    if not interimaire.consentement_contact:
-        texte.append("Consentement de contact absent")
-    texte += [f"Donnée manquante : {LIBELLES_DONNEES[n]}" for n in d["donnees_manquantes"]]
+def manques(interimaire: m.Interimaire, maintenant: datetime | None = None) -> list[str]:
+    """Ce qui manque au dossier, en phrases : données, pièces manquantes, expirées, refusées ou à vérifier."""
+    d = diagnostic(interimaire, maintenant)
+    texte = [f"Donnée manquante : {LIBELLES_DONNEES[n]}" for n in d["donnees_manquantes"]]
     texte += [f"Pièce manquante : {LIBELLES_DOCUMENTS[n]}" for n in d["documents_manquants"]]
     texte += [f"Pièce expirée : {LIBELLES_DOCUMENTS[n]}" for n in d["documents_expires"]]
     texte += [f"Pièce refusée, à redéposer : {LIBELLES_DOCUMENTS[n]}" for n in d["documents_refuses"]]
     texte += [f"Pièce à vérifier : {LIBELLES_DOCUMENTS[n]}" for n in d["documents_a_verifier"]]
     return texte
+
+
+def alertes(interimaire: m.Interimaire) -> list[str]:
+    """Phrases lisibles pour l'utilisateur qui valide une affectation."""
+    consentement = [] if interimaire.consentement_contact else ["Consentement de contact absent"]
+    return consentement + manques(interimaire)
