@@ -11,6 +11,7 @@ from fastapi import APIRouter, Depends, HTTPException, Query
 from pydantic import BaseModel, ConfigDict, Field
 from sqlalchemy.orm import Session
 
+from app import heure
 from app import models as m
 from app.config import settings
 from app.database import get_db
@@ -360,7 +361,7 @@ def marquer_reponse(id_message: int, recue: bool = True, db: Session = Depends(g
     message = _message(db, id_message)
     if message.statut != "envoye":
         raise HTTPException(status_code=409, detail="Seul un message envoyé peut recevoir une réponse")
-    message.reponse_le = datetime.now() if recue else None
+    message.reponse_le = heure.maintenant() if recue else None
     db.commit()
     return _out(db, message)
 

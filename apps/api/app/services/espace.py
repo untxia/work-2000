@@ -18,7 +18,7 @@ from urllib.parse import quote
 
 from fastapi import Response
 
-from app import crypto
+from app import crypto, heure
 from app import models as m
 from app.services import dossier
 
@@ -84,7 +84,7 @@ def reponse_fichier(doc: m.DocumentInterimaire) -> Response:
 
 def etat_des_documents(interimaire: m.Interimaire, maintenant: datetime | None = None) -> list[dict]:
     """Pour chaque pièce demandée : son état (règle de services/dossier.py) et son dernier dépôt."""
-    maintenant = maintenant or datetime.now()
+    maintenant = maintenant or heure.maintenant()
     resultat = []
     for type_document in dossier.pieces_requises(interimaire):
         dernier = dossier.dernier_depot(interimaire, type_document)

@@ -31,6 +31,7 @@ from datetime import datetime, timedelta
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
+from app import heure
 from app import models as m
 from app.services import dossier
 
@@ -122,7 +123,7 @@ def apprendre(db: Session, a: m.Affectation, evenement: str, maintenant: datetim
     """Apprend une décision sur un créneau ; renvoie `False` si elle était déjà apprise. L'appelant fait le commit."""
     if db.query(m.AgentApprentissage).filter_by(id_affectation=a.id_affectation, evenement=evenement).first():
         return False
-    maintenant = maintenant or datetime.now()
+    maintenant = maintenant or heure.maintenant()
     valeurs = caracteristiques(a.interimaire, a.mission, maintenant, avant=a.debut)
     actuels = poids(db)
     erreur = RESULTATS[evenement] - _attendu(score(valeurs, actuels))

@@ -17,6 +17,7 @@ import { DateHeure } from './DateHeure'
 import { IconeMenu } from './IconeMenu'
 import { MenuLateral } from './MenuLateral'
 import { Marque } from './Marque'
+import { BandeauModeTest } from './BandeauModeTest'
 import { DecorSaison } from './DecorSaison'
 import { MotifEntete } from './MotifEntete'
 import { FournisseurNotifications } from './Notifications'
@@ -82,6 +83,7 @@ export function Layout() {
     <FournisseurNotifications>
     <div className="shell" data-menu={menuReduit ? 'reduit' : undefined}>
       <div className="fond-image" aria-hidden="true" />
+      <BandeauModeTest via={profil.via} />
       <header className="topbar" ref={entete}>
         <MotifEntete />
         <DecorSaison />

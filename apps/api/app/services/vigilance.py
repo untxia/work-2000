@@ -36,6 +36,7 @@ from datetime import datetime, timedelta
 
 from sqlalchemy.orm import Session
 
+from app import heure
 from app import models as m
 from app.config import settings
 from app.services import apprentissage, dossier, fournisseurs, obligations, planning, rgpd
@@ -416,7 +417,7 @@ def urgence(note: int) -> str:
 
 def constats(db: Session, maintenant: datetime | None = None) -> list[tuple[Constat, int]]:
     """Tous les constats du moment, sans ceux jugés « pas pertinents » récemment, du plus urgent au moins urgent."""
-    maintenant = maintenant or datetime.now()
+    maintenant = maintenant or heure.maintenant()
     masques = {a.cle for a in db.query(m.AgentAvis).filter(m.AgentAvis.avis == "inutile", m.AgentAvis.jusqu_au > maintenant)}
     tous = _dossiers(db, maintenant) + _formalites(db, maintenant) + _rgpd(db, maintenant) + _planning(db, maintenant)
     poids = _poids(db)
@@ -434,7 +435,7 @@ def donner_un_avis(db: Session, cle: str, type_: str, avis: str, maintenant: dat
     Un même constat n'apprend qu'une fois (cliquer dix fois ne pousse pas un type au-delà du raisonnable) ; une
     obligation légale ne se masque pas. Les avis de plus de 90 jours sont effacés. Ne valide pas : l'appelant commit.
     """
-    maintenant = maintenant or datetime.now()
+    maintenant = maintenant or heure.maintenant()
     if avis == "inutile" and not TYPES[type_].masquable:
         raise AvisImpossible("Obligation légale : ce point reste affiché tant qu'il n'est pas traité")
     db.query(m.AgentAvis).filter(m.AgentAvis.donne_le < maintenant - CONSERVATION_AVIS).delete()

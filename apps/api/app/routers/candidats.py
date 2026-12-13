@@ -11,6 +11,7 @@ from fastapi import APIRouter, Depends, HTTPException, Query
 from pydantic import BaseModel, ConfigDict, EmailStr
 from sqlalchemy.orm import Session
 
+from app import heure
 from app import models as m
 from app.database import get_db
 from app.recherche import filtrer_par_texte
@@ -113,7 +114,7 @@ def creer_candidat(body: CandidatCreate, db: Session = Depends(get_db)):
         raise HTTPException(status_code=409, detail="Un candidat avec cet email existe déjà")
     c = m.Candidat(**body.model_dump())
     if body.consentement_envoi:
-        c.date_consentement = datetime.now()
+        c.date_consentement = heure.maintenant()
     db.add(c)
     db.commit()
     return _out(c)
@@ -129,7 +130,7 @@ def modifier_candidat(id_candidat: int, body: CandidatUpdate, db: Session = Depe
     c = _candidat(db, id_candidat)
     champs = body.model_dump(exclude_unset=True)
     if champs.get("consentement_envoi") and not c.consentement_envoi:
-        c.date_consentement = datetime.now()
+        c.date_consentement = heure.maintenant()
         enregistrer_contact(c, c.date_consentement)
     for k, v in champs.items():
         setattr(c, k, v)

@@ -26,6 +26,7 @@ from typing import Any
 
 from sqlalchemy.orm import Session
 
+from app import heure
 from app import models as m
 
 # Poids des critères, en % ; leur somme vaut 100.
@@ -187,7 +188,7 @@ def actualiser_matchings(db: Session, perimetre: m.PerimetreRecherche) -> int:
             db.flush()  # obtient id_matching avant d'enregistrer les critères
         else:
             matching.score = resultat.score
-            matching.date_matching = datetime.now()
+            matching.date_matching = heure.maintenant()
 
         existants = {c.nom_critere: c for c in matching.criteres}
         for nom, details in resultat.criteres.items():

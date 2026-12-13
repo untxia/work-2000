@@ -11,6 +11,9 @@ class Settings:
     # Hébergement sans processus durable (Vercel) : pas de pool de connexions côté API, le pooler de la base s'en charge
     database_sans_pool: bool = os.environ.get("DATABASE_SANS_POOL", "false").lower() in ("1", "true", "oui")
     api_key: str | None = os.environ.get("WORK2000_API_KEY") or None
+    # Mode test : tout le monde entre sans se connecter, en administrateur (voir security._acces_ouvert). Seulement pour
+    # faire essayer Vyra avec des données fictives : à couper (VYRA_MODE_TEST absent) avant d'y mettre de vraies données.
+    mode_test: bool = os.environ.get("VYRA_MODE_TEST", "").lower() in ("1", "true", "oui")
     # Adresse publique de l'interface (https://...), pour les liens envoyés par mail (mot de passe oublié)
     url_publique: str | None = os.environ.get("APP_URL_PUBLIQUE") or None
     cors_origins: tuple[str, ...] = tuple(

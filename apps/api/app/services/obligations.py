@@ -21,6 +21,7 @@ from typing import Literal
 
 from sqlalchemy.orm import Session
 
+from app import heure
 from app import models as m
 
 #: Jours avant le début à partir desquels la DPAE peut être préparée.
@@ -103,12 +104,12 @@ def annuler_pour_affectation(affectation: m.Affectation) -> None:
 def derniere_minute(obligation: m.ObligationContrat) -> bool:
     """Vrai si la formalité a été créée moins de 48 h avant le début de la mission."""
     debut = obligation.affectation.debut
-    cree = obligation.cree_le or datetime.now()
+    cree = obligation.cree_le or heure.maintenant()
     return debut - cree < DERNIERE_MINUTE
 
 
 def delai(obligation: m.ObligationContrat, maintenant: datetime | None = None) -> Delai:
-    maintenant = maintenant or datetime.now()
+    maintenant = maintenant or heure.maintenant()
     if obligation.statut in ("transmis", "annule"):
         return "traite"
     if obligation.echeance < maintenant:
@@ -128,7 +129,7 @@ def valider(obligation: m.ObligationContrat, par: str, maintenant: datetime | No
     if interimaire.supprime_le:
         raise ObligationNonTraitable("L'intérimaire a été supprimé")
     obligation.statut = "valide"
-    obligation.valide_le = maintenant or datetime.now()
+    obligation.valide_le = maintenant or heure.maintenant()
     obligation.valide_par = par
 
 
@@ -137,5 +138,5 @@ def transmettre(obligation: m.ObligationContrat, reference: str | None, maintena
     if obligation.statut != "valide":
         raise ObligationNonTraitable("Validez d'abord la formalité avant de la marquer comme transmise")
     obligation.statut = "transmis"
-    obligation.transmis_le = maintenant or datetime.now()
+    obligation.transmis_le = maintenant or heure.maintenant()
     obligation.reference = (reference or "").strip() or None

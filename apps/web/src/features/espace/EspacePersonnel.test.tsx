@@ -5,6 +5,7 @@ import type { MonCreneau, MonProfil } from '../../api/moi'
 import { ContexteEspace } from './EspaceContexte'
 import { MesPiecesPage } from './MesPiecesPage'
 import { MonPlanningPage } from './MonPlanningPage'
+import { MonProfilPage } from './MonProfilPage'
 
 const profil = (surcharge: Partial<MonProfil> = {}): MonProfil => ({
   type: 'interimaire', prenom: 'Ana', nom: 'Diaz', email: 'ana@exemple.fr', telephone: null, localisation: null,
@@ -139,5 +140,35 @@ describe('MesPiecesPage', () => {
     afficher(<MesPiecesPage />, profil({ rib_masque: 'FR76 •••• 1234' }))
     expect(await screen.findByText('FR76 •••• 1234')).toBeTruthy()
     expect(screen.getAllByRole('button', { name: 'Modifier' }).length).toBeGreaterThan(0)
+  })
+})
+
+
+describe('MonProfilPage : quitter l’agence', () => {
+  beforeEach(() => vi.stubGlobal('fetch', vi.fn()))
+  afterEach(() => {
+    cleanup()
+    vi.unstubAllGlobals()
+  })
+
+  it('demande confirmation, puis efface et ferme le compte', async () => {
+    vi.mocked(fetch).mockImplementation(() => json(null, 204))
+    afficher(<MonProfilPage />)
+    fireEvent.click(screen.getByRole('button', { name: 'Me désinscrire…' }))
+    expect(screen.getByText(/Cette action est définitive/)).toBeTruthy()
+    fireEvent.click(screen.getByRole('button', { name: 'Me désinscrire définitivement' }))
+    await vi.waitFor(() =>
+      expect(vi.mocked(fetch).mock.calls.some(([u, i]) => String(u).endsWith('/moi/desinscription') && i?.method === 'POST')).toBe(true),
+    )
+  })
+
+  it('explique le refus quand une mission est en cours', async () => {
+    vi.mocked(fetch).mockImplementation(() =>
+      json({ detail: 'Vous avez une mission validée en cours ou à venir : contactez votre agence pour vous désinscrire' }, 409),
+    )
+    afficher(<MonProfilPage />)
+    fireEvent.click(screen.getByRole('button', { name: 'Me désinscrire…' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Me désinscrire définitivement' }))
+    expect(await screen.findByText(/contactez votre agence pour vous désinscrire/)).toBeTruthy()
   })
 })

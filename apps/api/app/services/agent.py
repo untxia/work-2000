@@ -24,6 +24,7 @@ from datetime import datetime
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
+from app import heure
 from app import models as m
 from app.services import apprentissage, messagerie, planning, templates
 
@@ -100,7 +101,7 @@ def suggerer_destinataires(
 
     Sert à pré-remplir la liste des destinataires d'un envoi : l'utilisateur la relit et la corrige.
     """
-    candidatures = classer(_proposables(db, mission), mission, maintenant or datetime.now(), apprentissage.poids(db))
+    candidatures = classer(_proposables(db, mission), mission, maintenant or heure.maintenant(), apprentissage.poids(db))
     return candidatures[: max(0, limite)]
 
 
@@ -112,7 +113,7 @@ def preparer_annonce(
     Rien n'est envoyé : chaque message attend le clic de validation. Une personne déjà annoncée sur cette
     mission (message en attente ou envoyé) n'est pas annoncée une seconde fois.
     """
-    maintenant = maintenant or datetime.now()
+    maintenant = maintenant or heure.maintenant()
     if mission.statut in ("finie", "annulee"):
         return []
     deja = {
@@ -173,7 +174,7 @@ def proposer(
 
     `nombre` limite le nombre de propositions ; par défaut, autant que de postes à pourvoir.
     """
-    maintenant = maintenant or datetime.now()
+    maintenant = maintenant or heure.maintenant()
     if mission.statut in ("finie", "annulee"):
         return []
     a_creer = postes_a_pourvoir(mission) if nombre is None else nombre

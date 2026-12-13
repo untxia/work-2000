@@ -273,7 +273,7 @@ def test_suppression_refusee_avec_une_mission_validee_a_venir(client, entreprise
 
     refus = client.delete(f"/interimaires/{i}")
     assert refus.status_code == 409
-    assert "mission(s) validée(s)" in refus.json()["detail"]
+    assert "mission validée en cours ou à venir" in refus.json()["detail"]
 
     # une fois la mission annulée par l'absence, la suppression est possible
     client.post(f"/affectations/{id_aff}/signaler-absence", json={"remplacer": False})

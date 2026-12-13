@@ -8,3 +8,4 @@ psycopg[binary]>=3.1,<4
 alembic>=1.13,<2
 cryptography>=42,<51
 pyjwt>=2.8,<3
+tzdata>=2024.1

@@ -193,7 +193,7 @@ Personne placée ou à placer en mission. Suppression **logique** et anonymisati
 
 ## document_interimaire
 
-Pièce reçue. Une pièce saisie par l'agence n'a que ses **métadonnées**. Une pièce **déposée par la personne** (espace personnel) a aussi son fichier, conservé **chiffré** dans la base (même clé que le RIB) : PDF, JPEG ou PNG, 3 Mo au plus.
+Pièce reçue. **Conservée tant que la personne est inscrite à l'agence**, effacée avec le reste de ses données dès qu'elle ne l'est plus (suppression de la fiche par l'agence, « Me désinscrire » dans l'espace personnel, ou purge après 2 ans sans contact). Une pièce saisie par l'agence n'a que ses **métadonnées**. Une pièce **déposée par la personne** (espace personnel) a aussi son fichier, conservé **chiffré** dans la base (même clé que le RIB) : PDF, JPEG ou PNG, 3 Mo au plus.
 
 | Champ | Type | Obl. | Règle / valeurs | Description |
 |---|---|---|---|---|

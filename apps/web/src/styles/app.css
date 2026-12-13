@@ -377,3 +377,6 @@ table.planning-mois { width: auto; min-width: 100%; font-size: var(--w2k-text-sm
 .icone-moment.soleil { color: #f59e0b; fill: color-mix(in srgb, #f59e0b 35%, transparent); }
 .icone-moment.lune { color: var(--w2k-secondary); fill: color-mix(in srgb, var(--w2k-secondary) 30%, transparent); }
 @media (prefers-reduced-motion: reduce) { .heure .deux-points { animation: none; } }
+
+/* Bandeau du mode test (accès sans connexion) : toute la largeur, au-dessus de l'en-tête */
+.bandeau-test { grid-column: 1 / -1; margin: 0; padding: var(--w2k-space-1) var(--w2k-space-4); background: var(--w2k-warning); color: var(--w2k-on-primary); font-size: var(--w2k-text-sm); font-weight: 600; text-align: center; }

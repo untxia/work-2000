@@ -15,6 +15,7 @@ from fastapi import APIRouter, Depends
 from pydantic import BaseModel
 from sqlalchemy.orm import Session
 
+from app import heure
 from app import models as m
 from app.database import get_db
 from app.services import planning
@@ -80,7 +81,7 @@ def _empechement(a: m.Affectation) -> EmpechementSignale:
 @router.get("/", response_model=SignalementsOut)
 def lister_les_signalements(db: Session = Depends(get_db)):
     """Pièces à vérifier, empêchements et absences à traiter, les plus anciens ou les plus proches d'abord."""
-    maintenant = datetime.now()
+    maintenant = heure.maintenant()
 
     pieces = (
         db.query(m.DocumentInterimaire)

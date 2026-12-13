@@ -17,7 +17,7 @@ from fastapi import APIRouter, Depends, HTTPException, Query
 from pydantic import BaseModel, Field, field_validator, model_validator
 from sqlalchemy.orm import Session
 
-from app import crypto, validation
+from app import crypto, heure, validation
 from app import models as m
 from app.database import get_db
 from app.routers.planning import PERIODE_MAX
@@ -268,7 +268,7 @@ def modifier_mon_profil(body: ProfilUpdate, acteur: Acteur = Depends(exiger_pers
     if consentement is not None:
         attribut = "consentement_contact" if est_interimaire else "consentement_envoi"
         if consentement and not getattr(personne, attribut):
-            personne.date_consentement = datetime.now()
+            personne.date_consentement = heure.maintenant()
         setattr(personne, attribut, consentement)
     rgpd.enregistrer_contact(personne)
     db.commit()
@@ -331,10 +331,10 @@ def repondre_a_un_creneau(
         raise HTTPException(status_code=404, detail="Créneau non trouvé")
     if a.statut == "annule":
         raise HTTPException(status_code=409, detail="Ce créneau est annulé")
-    if a.fin < datetime.now():
+    if a.fin < heure.maintenant():
         raise HTTPException(status_code=409, detail="Ce créneau est passé")
     a.reponse_interimaire = body.reponse
-    a.reponse_le = datetime.now()
+    a.reponse_le = heure.maintenant()
     a.reponse_motif = (body.motif or "").strip() or None if body.reponse == "refuse" else None
     apprentissage.apprendre(db, a, "reponse_acceptee" if body.reponse == "accepte" else "reponse_refusee")
     rgpd.enregistrer_contact(i)
@@ -348,7 +348,7 @@ def mes_absences(acteur: Acteur = Depends(exiger_personne), db: Session = Depend
     i = _interimaire(db, acteur)
     x = (
         db.query(m.Indisponibilite)
-        .filter(m.Indisponibilite.id_interimaire == i.id_interimaire, m.Indisponibilite.fin >= datetime.now())
+        .filter(m.Indisponibilite.id_interimaire == i.id_interimaire, m.Indisponibilite.fin >= heure.maintenant())
         .order_by(m.Indisponibilite.debut)
     )
     return [_absence_out(a) for a in x]
@@ -412,7 +412,7 @@ def deposer_un_document(body: DepotDocument, acteur: Acteur = Depends(exiger_per
     d = m.DocumentInterimaire(
         id_interimaire=i.id_interimaire,
         type_document=body.type_document,
-        date_reception=datetime.now(),
+        date_reception=heure.maintenant(),
         date_expiration=validation.naif(body.date_expiration) if body.date_expiration else None,
         verification="a_verifier",
         nom_fichier=espace.nom_de_fichier(body.nom_fichier, mime),
@@ -448,3 +448,25 @@ def retirer_mon_document(id_document: int, acteur: Acteur = Depends(exiger_perso
     db.delete(d)
     db.commit()
 
+
+# --- désinscription ----------------------------------------------------------------------------------------------------
+
+
+@router.post("/desinscription", status_code=204)
+def me_desinscrire(acteur: Acteur = Depends(exiger_personne), db: Session = Depends(get_db)):
+    """Je quitte l'agence : mes données sont effacées tout de suite (identité, coordonnées, RIB, numéro de sécu, pièces,
+    absences, messages) et mon compte est fermé ; le planning passé reste, sans mon nom.
+
+    Refusé tant que j'ai une mission validée en cours ou à venir : l'agence doit d'abord me remplacer.
+    """
+    if acteur.id_interimaire is not None:
+        i = db.get(m.Interimaire, acteur.id_interimaire)
+        if rgpd.relation_en_cours(i, heure.maintenant()):
+            raise HTTPException(
+                status_code=409,
+                detail="Vous avez une mission validée en cours ou à venir : contactez votre agence pour vous désinscrire",
+            )
+        rgpd.anonymiser_interimaire(i)
+    else:
+        rgpd.anonymiser_candidat(db.get(m.Candidat, acteur.id_candidat))
+    db.commit()

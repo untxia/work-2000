@@ -15,6 +15,10 @@ d'une affectation, activité dans son espace personnel (profil modifié, répons
 pièce déposée). Tout nouveau contact remet à zéro la prévenance. Pour changer cette
 définition, appeler `enregistrer_contact` aux endroits voulus ; c'est le seul point d'entrée.
 
+Pièces d'identité et autres pièces du dossier : conservées tant que la personne est inscrite à l'agence, effacées avec
+tout le reste dès qu'elle ne l'est plus, c'est-à-dire quand sa fiche est supprimée (par l'agence, par la personne
+elle-même depuis son espace avec « Me désinscrire », ou par la purge ci-dessous).
+
 Ne sont jamais purgées les personnes en relation en cours : intérimaire avec une affectation
 validée qui n'est pas terminée. Ne sont pas couvertes : les entreprises (pas de suppression
 logique à ce jour) et les envois déjà tracés, conservés sans identité (décision à prendre).
@@ -27,6 +31,7 @@ from typing import Literal
 
 from sqlalchemy.orm import Session, object_session
 
+from app import heure
 from app import models as m
 from app.config import settings
 
@@ -46,7 +51,7 @@ class Echeance:
 
 def enregistrer_contact(personne: m.Candidat | m.Interimaire, quand: datetime | None = None) -> None:
     """Note un contact : repousse l'échéance et annule une prévenance déjà faite."""
-    personne.date_dernier_contact = quand or datetime.now()
+    personne.date_dernier_contact = quand or heure.maintenant()
     personne.prevenu_le = None
 
 
@@ -74,7 +79,7 @@ def _effacer_les_traces(personne: m.Candidat | m.Interimaire, type_: TypePersonn
 
 def anonymiser_candidat(c: m.Candidat, quand: datetime | None = None) -> None:
     """Droit à l'oubli : efface l'identité et ce qui la nomme ailleurs, garde l'historique des envois sans identité."""
-    c.supprime_le = quand or datetime.now()
+    c.supprime_le = quand or heure.maintenant()
     c.prenom, c.nom = "Anonyme", "Anonyme"
     c.email = f"supprime-{c.id_candidat}@anonyme.invalid"
     c.telephone = None
@@ -87,7 +92,7 @@ def anonymiser_candidat(c: m.Candidat, quand: datetime | None = None) -> None:
 def anonymiser_interimaire(i: m.Interimaire, quand: datetime | None = None) -> None:
     """Droit à l'oubli : efface identité, coordonnées, RIB, sécu, pièces, indisponibilités et texte libre des créneaux
     (notes, motifs, qui peuvent contenir une donnée de santé) ; le planning reste, sans identité."""
-    i.supprime_le = quand or datetime.now()
+    i.supprime_le = quand or heure.maintenant()
     i.prenom, i.nom = "Anonyme", "Anonyme"
     i.email = f"supprime-interimaire-{i.id_interimaire}@anonyme.invalid"
     i.telephone = i.localisation = i.permis_conduire = None
@@ -104,7 +109,7 @@ def anonymiser_interimaire(i: m.Interimaire, quand: datetime | None = None) -> N
     _effacer_les_traces(i, "interimaire", i.id_interimaire)
 
 
-def _relation_en_cours(i: m.Interimaire, maintenant: datetime) -> bool:
+def relation_en_cours(i: m.Interimaire, maintenant: datetime) -> bool:
     return any(a.statut == "valide" and a.fin >= maintenant for a in i.affectations)
 
 
@@ -123,7 +128,7 @@ def _personnes(db: Session, maintenant: datetime) -> list[Echeance]:
             _echeance("candidat", c.id_candidat, f"{c.prenom} {c.nom}", c.date_dernier_contact, c.prevenu_le)
         )
     for i in db.query(m.Interimaire).filter(m.Interimaire.supprime_le.is_(None)):
-        if not _relation_en_cours(i, maintenant):
+        if not relation_en_cours(i, maintenant):
             resultat.append(
                 _echeance("interimaire", i.id_interimaire, f"{i.prenom} {i.nom}", i.date_dernier_contact, i.prevenu_le)
             )
@@ -134,7 +139,7 @@ def echeances(
     db: Session, maintenant: datetime | None = None
 ) -> tuple[list[Echeance], list[Echeance]]:
     """Renvoie (à prévenir, à supprimer)."""
-    maintenant = maintenant or datetime.now()
+    maintenant = maintenant or heure.maintenant()
     preavis = timedelta(days=settings.rgpd_preavis_jours)
     a_prevenir, a_supprimer = [], []
     for e in _personnes(db, maintenant):
@@ -166,7 +171,7 @@ def _charger(db: Session, type_: TypePersonne, id_: int) -> m.Candidat | m.Inter
 
 def prevenir(db: Session, type_: TypePersonne, id_: int, maintenant: datetime | None = None) -> Echeance:
     """Enregistre que la personne a été prévenue. Refusé si elle n'est pas dans la liste à prévenir."""
-    maintenant = maintenant or datetime.now()
+    maintenant = maintenant or heure.maintenant()
     a_prevenir, _ = echeances(db, maintenant)
     if not any(e.type == type_ and e.id == id_ for e in a_prevenir):
         raise PrevenanceImpossible("Cette personne n'est pas à prévenir : son dernier contact est trop récent.")
@@ -178,7 +183,7 @@ def prevenir(db: Session, type_: TypePersonne, id_: int, maintenant: datetime | 
 
 def purger(db: Session, *, simuler: bool = True, maintenant: datetime | None = None) -> list[Echeance]:
     """Anonymise les personnes à supprimer. Avec `simuler`, ne modifie rien et renvoie la liste."""
-    maintenant = maintenant or datetime.now()
+    maintenant = maintenant or heure.maintenant()
     _, a_supprimer = echeances(db, maintenant)
     if not simuler:
         for e in a_supprimer:

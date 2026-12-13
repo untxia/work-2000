@@ -53,3 +53,17 @@ def test_une_cle_de_service_non_ascii_est_refusee_sans_erreur(client, monkeypatc
     # un navigateur peut envoyer un octet non ASCII dans l'en-tête : c'est un refus (401), pas une erreur (500)
     entete = b"Bearer " + bytes([0xE9])
     assert client.get("/perimetres/", headers={"Authorization": entete}).status_code == 401
+
+
+def test_en_mode_test_on_entre_sans_se_connecter_meme_en_production(client, monkeypatch):
+    from app import security
+    from app.config import Settings
+    from app.services import comptes
+
+    with client.Session() as db:
+        comptes.creer_utilisateur(db, email="a@x.fr", nom="A", mot_de_passe="motdepasse-long", role="admin")
+    monkeypatch.setattr(security, "settings", Settings(env="production"))
+    assert client.get("/perimetres/").status_code == 401
+    monkeypatch.setattr(security, "settings", Settings(env="production", mode_test=True))
+    assert client.get("/perimetres/").status_code == 200
+    assert client.get("/auth/moi").json()["via"] == "acces_ouvert"

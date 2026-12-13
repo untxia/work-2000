@@ -130,3 +130,6 @@ export const deposerUnDocument = (saisie: {
 export const retirerMonDocument = (id: number) => requete<void>(`/moi/documents/${id}`, { method: 'DELETE' })
 
 export const telechargerMonDocument = (id: number, nom: string) => telecharger(`/moi/documents/${id}/fichier`, nom)
+
+/** Je quitte l'agence : mes données sont effacées et mon compte fermé (refusé si une mission validée est en cours). */
+export const meDesinscrire = () => requete<void>('/moi/desinscription', { method: 'POST' })

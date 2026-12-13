@@ -2,7 +2,7 @@
 
 Journal de ce qui est fait, décidé et reste à faire. **Règle de tenue :** à chaque lot de travail, ajouter une entrée en haut (la plus récente d'abord) avec la date, ce qui a été fait, les décisions prises, ce qui reste ouvert, et les commits concernés. L'entrée se rédige avant le commit.
 
-## État actuel (5 décembre 2026)
+## État actuel (14 décembre 2026)
 
 | Domaine | État |
 |---|---|
@@ -37,6 +37,16 @@ Journal de ce qui est fait, décidé et reste à faire. **Règle de tenue :** à
 - Durée de conservation des envois après suppression d'un candidat.
 
 ---
+
+## 2026-12-14 — Mode test sans connexion, heure de Paris, désinscription
+
+**Fait**
+- **Mode test** : la démonstration s'ouvre sans formulaire de connexion, en administrateur (`VYRA_MODE_TEST=1` dans `vercel.json`), pour la faire tester ; un bandeau le rappelle sur chaque page. Retirer la section `env` de `vercel.json` pour remettre la connexion.
+- **Heure de Paris** partout : une seule fonction `heure.maintenant()` remplace les 55 appels à l'heure du serveur (UTC chez Vercel) ; les dates créées par l'API aussi. Dépendance `tzdata` ajoutée (Windows n'a pas la base des fuseaux) ; CI à l'heure de Paris.
+- **RGPD, pièces d'identité** : gardées tant que la personne est inscrite, effacées avec tout le reste quand elle ne l'est plus. La personne peut maintenant **se désinscrire elle-même** depuis son espace (« Me désinscrire », avec confirmation) : tout est effacé et le compte fermé, sauf si une mission validée est en cours ou à venir.
+- Tests : API 293, interface 317.
+
+**Décisions** : fuseau de Paris ; pièces conservées le temps de l'inscription.
 
 ## 2026-12-05 — Relecture et audit de sécurité du dernier lot, corrections
 

@@ -1,8 +1,11 @@
 import { useState, type FormEvent } from 'react'
+import { useNavigate } from 'react-router-dom'
 import { changerMotDePasse } from '../../api/auth'
-import { modifierMonProfil } from '../../api/moi'
+import { effacerJeton } from '../../api/client'
+import { meDesinscrire, modifierMonProfil } from '../../api/moi'
 import type { Canal } from '../../api/types'
 import { ChampMotDePasse } from '../../components/ChampMotDePasse'
+import { ConfirmDialog } from '../../components/ConfirmDialog'
 import { ErrorBanner } from '../../components/ErrorBanner'
 import { CANAUX, LIBELLES_CANAL } from '../../lib/libelles'
 import { useEspace } from './EspaceContexte'
@@ -40,6 +43,51 @@ function MotDePasse() {
           Changer le mot de passe
         </button>
       </form>
+    </section>
+  )
+}
+
+/**
+ * Quitter l'agence : tout ce qui me concerne est effacé (identité, coordonnées, RIB, numéro de sécu, pièces, absences,
+ * messages) et mon compte est fermé. Refusé par l'API tant qu'une mission validée est en cours ou à venir.
+ */
+function Desinscription() {
+  const navigate = useNavigate()
+  const [confirmation, setConfirmation] = useState(false)
+  const [erreur, setErreur] = useState<Error>()
+
+  async function confirmer() {
+    setConfirmation(false)
+    setErreur(undefined)
+    try {
+      await meDesinscrire()
+      effacerJeton()
+      navigate('/connexion', { replace: true })
+    } catch (err) {
+      setErreur(err as Error)
+    }
+  }
+
+  return (
+    <section className="card" aria-labelledby="titre-desinscription">
+      <h2 id="titre-desinscription">Quitter l'agence</h2>
+      {erreur && <ErrorBanner error={erreur} />}
+      <p className="small muted">
+        Vos pièces d'identité et vos données sont gardées tant que vous êtes inscrit. Si vous partez, tout est effacé
+        aussitôt et votre compte est fermé.
+      </p>
+      <button type="button" className="btn danger" onClick={() => setConfirmation(true)}>
+        Me désinscrire…
+      </button>
+      {confirmation && (
+        <ConfirmDialog
+          titre="Quitter l'agence ?"
+          message="Votre identité, vos coordonnées, votre RIB, votre numéro de sécurité sociale, vos pièces et vos absences seront effacés tout de suite, et vous ne pourrez plus vous connecter. Cette action est définitive."
+          libelleConfirmer="Me désinscrire définitivement"
+          onConfirmer={confirmer}
+          onAnnuler={() => setConfirmation(false)}
+        />
+      )}
     </section>
   )
 }
@@ -132,6 +180,7 @@ export function MonProfilPage() {
         </form>
       </section>
       <MotDePasse />
+      <Desinscription />
     </>
   )
 }

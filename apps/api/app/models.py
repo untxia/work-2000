@@ -19,6 +19,7 @@ from sqlalchemy import (
 )
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
+from app import heure
 from app.crypto import EncryptedString
 from app.database import Base
 from app.valeurs import (
@@ -73,7 +74,7 @@ class Candidat(Base):
     canal_prefere: Mapped[Optional[str]] = mapped_column(String(20))  # canal habituel, modifiable à chaque envoi
     date_dernier_contact: Mapped[datetime] = mapped_column(DateTime, default=datetime.now)
     prevenu_le: Mapped[Optional[datetime]] = mapped_column(DateTime)  # prévenance de suppression envoyée
-    cree_le: Mapped[datetime] = mapped_column(DateTime, server_default=func.now())
+    cree_le: Mapped[datetime] = mapped_column(DateTime, default=heure.maintenant, server_default=func.now())
     supprime_le: Mapped[Optional[datetime]] = mapped_column(DateTime)  # droit à l'oubli (soft delete)
 
     competences: Mapped[list["CandidatCompetence"]] = relationship(
@@ -110,7 +111,7 @@ class PerimetreRecherche(Base):
     experience_min: Mapped[Optional[int]] = mapped_column(Integer)
     experience_max: Mapped[Optional[int]] = mapped_column(Integer)
     description: Mapped[Optional[str]] = mapped_column(Text)
-    cree_le: Mapped[datetime] = mapped_column(DateTime, server_default=func.now())
+    cree_le: Mapped[datetime] = mapped_column(DateTime, default=heure.maintenant, server_default=func.now())
 
     competences: Mapped[list["PerimetreCompetence"]] = relationship(
         back_populates="perimetre", cascade="all, delete-orphan"
@@ -149,7 +150,7 @@ class Matching(Base):
         ForeignKey("perimetre_recherche.id_perimetre", ondelete="CASCADE")
     )
     score: Mapped[float] = mapped_column(Float)
-    date_matching: Mapped[datetime] = mapped_column(DateTime, server_default=func.now())
+    date_matching: Mapped[datetime] = mapped_column(DateTime, default=heure.maintenant, server_default=func.now())
 
     perimetre: Mapped[PerimetreRecherche] = relationship(back_populates="matchings")
     criteres: Mapped[list["MatchingCritere"]] = relationship(
@@ -188,7 +189,7 @@ class EntrepriseUtilisatrice(Base):
     accepte_profils: Mapped[bool] = mapped_column(Boolean, default=True)
     motif_refus: Mapped[Optional[str]] = mapped_column(Text)
     canal_prefere: Mapped[Optional[str]] = mapped_column(String(20))
-    cree_le: Mapped[datetime] = mapped_column(DateTime, server_default=func.now())
+    cree_le: Mapped[datetime] = mapped_column(DateTime, default=heure.maintenant, server_default=func.now())
 
     interdictions: Mapped[list["Interdiction"]] = relationship(back_populates="entreprise")
     envois: Mapped[list["EnvoiProfil"]] = relationship(back_populates="entreprise")
@@ -206,7 +207,7 @@ class Interdiction(Base):
         ForeignKey("entreprise_utilisatrice.id_entreprise", ondelete="CASCADE")
     )
     raison: Mapped[Optional[str]] = mapped_column(Text)
-    date_creation: Mapped[datetime] = mapped_column(DateTime, server_default=func.now())
+    date_creation: Mapped[datetime] = mapped_column(DateTime, default=heure.maintenant, server_default=func.now())
 
     candidat: Mapped[Candidat] = relationship(back_populates="interdictions")
     entreprise: Mapped[EntrepriseUtilisatrice] = relationship(back_populates="interdictions")
@@ -232,7 +233,7 @@ class EnvoiProfil(Base):
     canal: Mapped[str] = mapped_column(String(20), default="email")
     statut: Mapped[str] = mapped_column(String(20), default="en_attente")
     score: Mapped[Optional[float]] = mapped_column(Float)
-    date_envoi: Mapped[datetime] = mapped_column(DateTime, server_default=func.now())
+    date_envoi: Mapped[datetime] = mapped_column(DateTime, default=heure.maintenant, server_default=func.now())
     log_rgpd: Mapped[Optional[str]] = mapped_column(Text)
 
     candidat: Mapped[Candidat] = relationship(back_populates="envois")
@@ -257,7 +258,7 @@ class LotMessage(Base):
     contenu: Mapped[str] = mapped_column(Text)
     modele: Mapped[Optional[str]] = mapped_column(String(50))  # NULL = texte libre
     id_mission: Mapped[Optional[int]] = mapped_column(ForeignKey("mission.id_mission", ondelete="SET NULL"))
-    cree_le: Mapped[datetime] = mapped_column(DateTime, server_default=func.now())
+    cree_le: Mapped[datetime] = mapped_column(DateTime, default=heure.maintenant, server_default=func.now())
 
     messages: Mapped[list["Message"]] = relationship(back_populates="lot")
 
@@ -298,7 +299,7 @@ class Message(Base):
     statut: Mapped[str] = mapped_column(String(20), default="a_valider")
     erreur: Mapped[Optional[str]] = mapped_column(Text)
     fournisseur: Mapped[Optional[str]] = mapped_column(String(30))
-    cree_le: Mapped[datetime] = mapped_column(DateTime, server_default=func.now())
+    cree_le: Mapped[datetime] = mapped_column(DateTime, default=heure.maintenant, server_default=func.now())
     envoye_le: Mapped[Optional[datetime]] = mapped_column(DateTime)
     reponse_le: Mapped[Optional[datetime]] = mapped_column(DateTime)  # saisie à la main : pas de canal entrant
 
@@ -331,7 +332,7 @@ class Interimaire(Base):
     numero_secu: Mapped[Optional[str]] = mapped_column(EncryptedString)
     date_dernier_contact: Mapped[datetime] = mapped_column(DateTime, default=datetime.now)
     prevenu_le: Mapped[Optional[datetime]] = mapped_column(DateTime)
-    cree_le: Mapped[datetime] = mapped_column(DateTime, server_default=func.now())
+    cree_le: Mapped[datetime] = mapped_column(DateTime, default=heure.maintenant, server_default=func.now())
     supprime_le: Mapped[Optional[datetime]] = mapped_column(DateTime)
 
     documents: Mapped[list["DocumentInterimaire"]] = relationship(
@@ -366,7 +367,7 @@ class Indisponibilite(Base):
     motif: Mapped[Optional[str]] = mapped_column(String(200))
     #: `interimaire` : déclarée par la personne dans son espace (elle peut la retirer) ; `agence` : saisie par l'agence.
     origine: Mapped[str] = mapped_column(String(20), default="agence", server_default="agence")
-    cree_le: Mapped[datetime] = mapped_column(DateTime, server_default=func.now())
+    cree_le: Mapped[datetime] = mapped_column(DateTime, default=heure.maintenant, server_default=func.now())
 
     interimaire: Mapped[Interimaire] = relationship(back_populates="indisponibilites")
 
@@ -419,7 +420,7 @@ class Mission(Base):
     date_fin: Mapped[datetime] = mapped_column(DateTime)
     nombre_postes: Mapped[int] = mapped_column(Integer, default=1)
     statut: Mapped[str] = mapped_column(String(20), default="ajoutee")
-    cree_le: Mapped[datetime] = mapped_column(DateTime, server_default=func.now())
+    cree_le: Mapped[datetime] = mapped_column(DateTime, default=heure.maintenant, server_default=func.now())
 
     entreprise: Mapped[EntrepriseUtilisatrice] = relationship()
     affectations: Mapped[list["Affectation"]] = relationship(
@@ -461,7 +462,7 @@ class Affectation(Base):
     reponse_interimaire: Mapped[str] = mapped_column(String(20), default="en_attente", server_default="en_attente")
     reponse_le: Mapped[Optional[datetime]] = mapped_column(DateTime)
     reponse_motif: Mapped[Optional[str]] = mapped_column(String(200))
-    cree_le: Mapped[datetime] = mapped_column(DateTime, server_default=func.now())
+    cree_le: Mapped[datetime] = mapped_column(DateTime, default=heure.maintenant, server_default=func.now())
 
     mission: Mapped[Mission] = relationship(back_populates="affectations")
     interimaire: Mapped[Interimaire] = relationship(back_populates="affectations")
@@ -494,7 +495,7 @@ class Utilisateur(Base):
     mot_de_passe_hash: Mapped[str] = mapped_column(String(255))
     role: Mapped[str] = mapped_column(String(20), default="recruteur")
     actif: Mapped[bool] = mapped_column(Boolean, default=True)
-    cree_le: Mapped[datetime] = mapped_column(DateTime, server_default=func.now())
+    cree_le: Mapped[datetime] = mapped_column(DateTime, default=heure.maintenant, server_default=func.now())
     derniere_connexion: Mapped[Optional[datetime]] = mapped_column(DateTime)
     id_interimaire: Mapped[Optional[int]] = mapped_column(
         ForeignKey("interimaire.id_interimaire", ondelete="CASCADE"), unique=True
@@ -530,7 +531,7 @@ class ObligationContrat(Base):
     valide_par: Mapped[Optional[str]] = mapped_column(String(254))
     transmis_le: Mapped[Optional[datetime]] = mapped_column(DateTime)
     reference: Mapped[Optional[str]] = mapped_column(String(120))  # accusé de réception, numéro de contrat
-    cree_le: Mapped[datetime] = mapped_column(DateTime, server_default=func.now())
+    cree_le: Mapped[datetime] = mapped_column(DateTime, default=heure.maintenant, server_default=func.now())
 
     affectation: Mapped[Affectation] = relationship(back_populates="obligations")
 
@@ -546,7 +547,7 @@ class AgentPoids(Base):
     critere: Mapped[str] = mapped_column(String(40), primary_key=True)
     poids: Mapped[float] = mapped_column(Float)
     observations: Mapped[int] = mapped_column(Integer, default=0, server_default="0")
-    mis_a_jour: Mapped[datetime] = mapped_column(DateTime, server_default=func.now())
+    mis_a_jour: Mapped[datetime] = mapped_column(DateTime, default=heure.maintenant, server_default=func.now())
 
 
 class AgentApprentissage(Base):
@@ -566,7 +567,7 @@ class AgentApprentissage(Base):
     id_apprentissage: Mapped[int] = mapped_column(primary_key=True)
     id_affectation: Mapped[int] = mapped_column(ForeignKey("affectation.id_affectation", ondelete="CASCADE"))
     evenement: Mapped[str] = mapped_column(String(20))
-    appris_le: Mapped[datetime] = mapped_column(DateTime, server_default=func.now())
+    appris_le: Mapped[datetime] = mapped_column(DateTime, default=heure.maintenant, server_default=func.now())
 
 
 class AgentAvis(Base):
@@ -583,5 +584,5 @@ class AgentAvis(Base):
     cle: Mapped[str] = mapped_column(String(120), index=True)
     type_constat: Mapped[str] = mapped_column(String(40))
     avis: Mapped[str] = mapped_column(String(10))
-    donne_le: Mapped[datetime] = mapped_column(DateTime, server_default=func.now())
+    donne_le: Mapped[datetime] = mapped_column(DateTime, default=heure.maintenant, server_default=func.now())
     jusqu_au: Mapped[Optional[datetime]] = mapped_column(DateTime)

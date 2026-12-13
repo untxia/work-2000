@@ -3,6 +3,8 @@
 Lancement (depuis apps/api) : uvicorn app.main:app --reload
 """
 
+import logging
+
 from fastapi import Depends, FastAPI, Request
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
@@ -35,6 +37,9 @@ if settings.is_production and not settings.jwt_secret:
     raise RuntimeError("WORK2000_JWT_SECRET est obligatoire quand APP_ENV=production")
 if settings.is_production and not settings.encryption_key:
     raise RuntimeError("WORK2000_ENCRYPTION_KEY est obligatoire quand APP_ENV=production")
+
+if settings.mode_test:
+    logging.getLogger(__name__).warning("MODE TEST : accès sans connexion, en administrateur, pour tout le monde")
 
 app = FastAPI(
     title="Vyra",

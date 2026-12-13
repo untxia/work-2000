@@ -1,8 +1,22 @@
 {
-  "regions": ["cdg1"],
+  "regions": [
+    "cdg1"
+  ],
+  "env": {
+    "VYRA_MODE_TEST": "1"
+  },
   "builds": [
-    { "src": "apps/web/package.json", "use": "@vercel/static-build", "config": { "distDir": "dist" } },
-    { "src": "api/index.py", "use": "@vercel/python" }
+    {
+      "src": "apps/web/package.json",
+      "use": "@vercel/static-build",
+      "config": {
+        "distDir": "dist"
+      }
+    },
+    {
+      "src": "api/index.py",
+      "use": "@vercel/python"
+    }
   ],
   "routes": [
     {
@@ -16,8 +30,17 @@
       },
       "continue": true
     },
-    { "src": "/api/(.*)", "dest": "/api/index.py" },
-    { "src": "/(.+[.].+)", "dest": "/apps/web/$1" },
-    { "src": "/(.*)", "dest": "/apps/web/index.html" }
+    {
+      "src": "/api/(.*)",
+      "dest": "/api/index.py"
+    },
+    {
+      "src": "/(.+[.].+)",
+      "dest": "/apps/web/$1"
+    },
+    {
+      "src": "/(.*)",
+      "dest": "/apps/web/index.html"
+    }
   ]
 }

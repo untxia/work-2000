@@ -16,6 +16,7 @@ from datetime import datetime, timedelta
 
 from sqlalchemy.orm import Session
 
+from app import heure
 from app import models as m
 from app.config import settings
 from app.services import anonymat, fournisseurs, rgpd, templates
@@ -194,7 +195,7 @@ def valider(db: Session, message: m.Message) -> m.Message:
         message.statut = "envoye"
         message.erreur = None
         message.fournisseur = fournisseur.nom
-        message.envoye_le = datetime.now()
+        message.envoye_le = heure.maintenant()
         _apres_envoi(db, message)
     db.commit()
     return message
@@ -232,7 +233,7 @@ def preparer_prevenance(db: Session, type_: str, id_: int, maintenant: datetime 
 
     Refusé si la personne n'est pas à prévenir. Idempotent : un message déjà en attente est renvoyé.
     """
-    maintenant = maintenant or datetime.now()
+    maintenant = maintenant or heure.maintenant()
     a_prevenir, _ = rgpd.echeances(db, maintenant)
     echeance = next((e for e in a_prevenir if e.type == type_ and e.id == id_), None)
     if echeance is None:

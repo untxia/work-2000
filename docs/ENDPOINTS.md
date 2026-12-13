@@ -248,6 +248,7 @@ Les intérimaires et les candidats ont leur **propre compte** (rôles `interimai
 | POST | `/moi/documents` | Dépose une pièce : `{type_document, nom_fichier, contenu (base64), date_expiration?}`. PDF, JPEG ou PNG reconnus à leur contenu, 3 Mo, 20 pièces au plus ; conservée **chiffrée** et « à vérifier » | 201, 409, 422 |
 | GET | `/moi/documents/{id}/fichier` | Retélécharge ma pièce (téléchargement seulement) | 200, 404 |
 | DELETE | `/moi/documents/{id}` | Retire une pièce pas encore validée | 204, 404, 409 |
+| POST | `/moi/desinscription` | Je quitte l'agence : identité, coordonnées, RIB, sécu, pièces, absences et messages effacés, compte fermé ; refusé si une mission validée est en cours ou à venir | 204, 409 |
 
 **Côté agence**, pour ce que la personne dépose : `GET /interimaires/{id}/documents/{doc}/fichier` (téléchargement), `PATCH /interimaires/{id}/documents/{doc}/verification` (`{"verification": "verifie" | "refuse", "commentaire"}` ; un refus s'explique), et `reponse_interimaire`, `reponse_le`, `reponse_motif` sur les affectations ; les absences du calendrier portent `origine` (`agence` ou `interimaire`).
 

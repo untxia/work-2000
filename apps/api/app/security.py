@@ -117,7 +117,9 @@ def _fiche_supprimee(db: Session, utilisateur: m.Utilisateur) -> bool:
 
 
 def _acces_ouvert(db: Session) -> bool:
-    """Développement sans clé ni compte : tout est permis, pour pouvoir démarrer."""
+    """Accès sans connexion : en mode test (choisi exprès, même en production), ou en développement sans clé ni compte."""
+    if settings.mode_test:
+        return True
     if settings.is_production or settings.api_key:
         return False
     return db.query(m.Utilisateur.id_utilisateur).first() is None

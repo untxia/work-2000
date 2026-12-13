@@ -12,6 +12,7 @@ from pydantic import BaseModel, ConfigDict, Field, model_validator
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
+from app import heure
 from app import models as m
 from app.config import settings
 from app.database import get_db
@@ -434,7 +435,7 @@ def _valider(db: Session, a: m.Affectation) -> None:
         raise HTTPException(status_code=409, detail="Tous les postes de la mission sont pourvus")
 
     a.statut = "valide"
-    a.valide_le = datetime.now()
+    a.valide_le = heure.maintenant()
     enregistrer_contact(a.interimaire, a.valide_le)
     if mission.statut == "ajoutee" and mission.date_debut <= a.valide_le:
         mission.statut = "en_cours"

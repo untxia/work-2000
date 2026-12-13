@@ -13,12 +13,12 @@ from fastapi import APIRouter, Depends, HTTPException, Query
 from pydantic import BaseModel, ConfigDict, EmailStr, Field, field_validator
 from sqlalchemy.orm import Session
 
+from app import heure, validation
 from app import models as m
-from app import validation
 from app.database import get_db
 from app.recherche import filtrer_par_texte
 from app.security import Acteur, exiger_gestionnaire
-from app.services import dossier, espace
+from app.services import dossier, espace, rgpd
 from app.services.rgpd import anonymiser_interimaire
 from app.valeurs import Canal, TypeDocument, VerificationDocument
 
@@ -180,7 +180,7 @@ def creer_interimaire(body: InterimaireCreate, db: Session = Depends(get_db)):
             raise HTTPException(status_code=409, detail="Ce candidat est déjà lié à un intérimaire")
     i = m.Interimaire(**body.model_dump())
     if body.consentement_contact:
-        i.date_consentement = datetime.now()
+        i.date_consentement = heure.maintenant()
     db.add(i)
     db.commit()
     return _out(i)
@@ -196,7 +196,7 @@ def modifier_interimaire(id_interimaire: int, body: InterimaireUpdate, db: Sessi
     i = trouver(db, id_interimaire)
     champs = body.model_dump(exclude_unset=True)
     if champs.get("consentement_contact") and not i.consentement_contact:
-        i.date_consentement = datetime.now()
+        i.date_consentement = heure.maintenant()
     for k, v in champs.items():
         setattr(i, k, v)
     db.commit()
@@ -211,12 +211,10 @@ def supprimer_interimaire(id_interimaire: int, db: Session = Depends(get_db)):
     (Absence sur la mission), sinon le planning perdrait son intérimaire en cours de route.
     """
     i = trouver(db, id_interimaire)
-    maintenant = datetime.now()
-    a_venir = [a for a in i.affectations if a.statut == "valide" and a.fin >= maintenant]
-    if a_venir:
+    if rgpd.relation_en_cours(i, heure.maintenant()):
         raise HTTPException(
             status_code=409,
-            detail=f"{i.prenom} {i.nom} a {len(a_venir)} mission(s) validée(s) en cours ou à venir : "
+            detail=f"{i.prenom} {i.nom} a une mission validée en cours ou à venir : "
             "annulez-les d'abord (Absence sur la mission)",
         )
     anonymiser_interimaire(i)
@@ -234,7 +232,7 @@ def ajouter_document(id_interimaire: int, body: DocumentCreate, db: Session = De
     doc = m.DocumentInterimaire(
         id_interimaire=i.id_interimaire,
         type_document=body.type_document,
-        date_reception=body.date_reception or datetime.now(),
+        date_reception=body.date_reception or heure.maintenant(),
         date_expiration=body.date_expiration,
         commentaire=body.commentaire,
     )

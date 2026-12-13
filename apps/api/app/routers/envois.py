@@ -12,7 +12,7 @@ from fastapi import APIRouter, Depends, HTTPException, Query
 from pydantic import BaseModel, ConfigDict
 from sqlalchemy.orm import Session
 
-from app import matching_ia
+from app import heure, matching_ia
 from app import models as m
 from app.config import settings
 from app.database import get_db
@@ -93,7 +93,7 @@ def creer_envoi(body: EnvoiCreate, acteur: Acteur = Depends(authentifier), db: S
         canal=body.canal,
         score=round(score, 1),
         log_rgpd=(
-            f"{datetime.now().isoformat(timespec='seconds')} envoi du candidat "
+            f"{heure.maintenant().isoformat(timespec='seconds')} envoi du candidat "
             f"#{candidat.id_candidat} à l'entreprise #{entreprise.id_entreprise} "
             f"(périmètre #{perimetre.id_perimetre}, score {score:.1f}, canal {body.canal}); "
             f"consentement du {candidat.date_consentement} ; par {acteur.email}"
@@ -162,7 +162,7 @@ def modifier_statut_envoi(
     envoi = _envoi(db, id_envoi)
     envoi.statut = body.statut
     envoi.log_rgpd = (envoi.log_rgpd or "") + (
-        f"\n{datetime.now().isoformat(timespec='seconds')} statut -> {body.statut} (par {acteur.email})"
+        f"\n{heure.maintenant().isoformat(timespec='seconds')} statut -> {body.statut} (par {acteur.email})"
     )
     db.commit()
     return _out(envoi)

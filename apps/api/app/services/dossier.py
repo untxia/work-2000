@@ -5,6 +5,7 @@ Alimente l'alerte « pièce manquante » du schéma fonctionnel (docs/SCHEMA_FON
 
 from datetime import datetime
 
+from app import heure
 from app import models as m
 
 DOCUMENTS_REQUIS = ("piece_identite", "justificatif_rib", "attestation_secu")
@@ -50,7 +51,7 @@ def etat_piece(interimaire: m.Interimaire, type_document: str, maintenant: datet
 
 
 def diagnostic(interimaire: m.Interimaire, maintenant: datetime | None = None) -> dict:
-    maintenant = maintenant or datetime.now()
+    maintenant = maintenant or heure.maintenant()
 
     donnees_manquantes = []
     if not interimaire.rib:

@@ -28,6 +28,7 @@ from datetime import datetime, timedelta, timezone
 import jwt
 from sqlalchemy.orm import Session
 
+from app import heure
 from app import models as m
 from app.config import settings
 from app.services import fournisseurs
@@ -121,7 +122,7 @@ def authentifier(db: Session, email: str, mot_de_passe: str) -> m.Utilisateur | 
         _echecs[email] = (nombre + 1, time.monotonic())
         return None
     _echecs.pop(email, None)
-    utilisateur.derniere_connexion = datetime.now()
+    utilisateur.derniere_connexion = heure.maintenant()
     db.commit()
     return utilisateur
 

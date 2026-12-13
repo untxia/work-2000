@@ -497,3 +497,27 @@ def test_le_lien_d_un_compte_deja_utilise_n_est_plus_rendu_a_l_agence(client, ag
     iid, _ = ana  # Ana s'est connectée : son compte a servi
     r = client.post(f"/invitations/interimaires/{iid}", headers=agence)
     assert r.status_code == 201 and r.json()["lien"] is None
+
+
+# --- désinscription ----------------------------------------------------------------------------------------------------
+
+
+def test_la_personne_se_desinscrit_et_tout_est_efface(client, agence, ana):
+    iid, entetes = ana
+    client.patch("/moi/profil", json={"rib": IBAN, "numero_secu": NIR}, headers=entetes)
+    _deposer(client, entetes)
+    assert client.post("/moi/desinscription", headers=entetes).status_code == 204
+    with client.Session() as db:
+        i = db.get(m.Interimaire, iid)
+        assert i.supprime_le is not None and i.nom == "Anonyme" and i.rib is None and i.documents == []
+    # son compte ne s'ouvre plus
+    assert client.get("/moi", headers=entetes).status_code == 401
+
+
+def test_pas_de_desinscription_avec_une_mission_validee_a_venir(client, agence, ana):
+    iid, entetes = ana
+    id_mission, _ = _mission(client, agence)
+    a = _proposer(client, agence, id_mission, iid)
+    client.post(f"/affectations/{a}/valider", headers=agence)
+    r = client.post("/moi/desinscription", headers=entetes)
+    assert r.status_code == 409 and "contactez votre agence" in r.json()["detail"]
