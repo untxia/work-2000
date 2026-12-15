@@ -66,3 +66,13 @@ export interface Recapitulatif {
 
 /** Envoie tout de suite aux administrateurs, par mail, les points urgents de la veille. */
 export const envoyerLeRecapitulatif = () => requete<Recapitulatif>('/agent/vigilance/recapitulatif', { method: 'POST' })
+
+export interface Rappels {
+  prepares: number
+  ids_messages: number[]
+  /** Nombre de personnes ou d'entreprises non relancées, par raison (consentement, coordonnées, déjà relancé…). */
+  ignores: Record<string, number>
+}
+
+/** L'agent prépare les rappels (contrats à signer, heures à saisir ou à valider) : rien ne part avant ta validation. */
+export const preparerLesRappels = () => requete<Rappels>('/agent/rappels', { method: 'POST' })

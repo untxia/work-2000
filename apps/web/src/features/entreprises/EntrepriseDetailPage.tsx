@@ -8,6 +8,7 @@ import { useAsync } from '../../hooks/useAsync'
 import { couleurTheme, themeDe } from '../../lib/couleurs'
 import { formatDate, formatPeriode } from '../../lib/format'
 import { LIBELLES_CANAL, LIBELLES_STATUT, LIBELLES_STATUT_MISSION } from '../../lib/libelles'
+import { CarteAccesPortail } from './CarteAccesPortail'
 import { EntrepriseForm } from './EntrepriseForm'
 import { RefusDialog } from './RefusDialog'
 
@@ -125,6 +126,8 @@ export function EntrepriseDetailPage() {
           </ul>
         )}
       </section>
+
+      <CarteAccesPortail idEntreprise={id} />
 
       {edition && (
         <EntrepriseForm

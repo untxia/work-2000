@@ -25,19 +25,26 @@ from app.database import Base
 from app.valeurs import (
     AVIS_CONSTAT,
     CANAUX,
+    CATEGORIES_COFFRE,
     EVENEMENTS_APPRENTISSAGE,
     ORIGINES_AFFECTATION,
     ORIGINES_INDISPONIBILITE,
+    ORIGINES_MISSION,
     REPONSES_INTERIMAIRE,
     ROLES,
+    SAISISSEURS_RELEVE,
+    STATUTS_ACOMPTE,
     STATUTS_AFFECTATION,
+    STATUTS_CONTRAT,
     STATUTS_ENVOI,
     STATUTS_MESSAGE,
     STATUTS_MISSION,
     STATUTS_OBLIGATION,
+    STATUTS_RELEVE,
     TYPES_DESTINATAIRE,
     TYPES_DOCUMENT,
     TYPES_OBLIGATION,
+    VALIDEURS_RELEVE,
     VERIFICATIONS_DOCUMENT,
     en_liste,
 )
@@ -338,6 +345,13 @@ class Interimaire(Base):
     documents: Mapped[list["DocumentInterimaire"]] = relationship(
         back_populates="interimaire", cascade="all, delete-orphan"
     )
+    coffre: Mapped[list["DocumentCoffre"]] = relationship(cascade="all, delete-orphan")
+    acomptes: Mapped[list["DemandeAcompte"]] = relationship(
+        back_populates="interimaire", cascade="all, delete-orphan"
+    )
+    messages_agence: Mapped[list["MessageAgence"]] = relationship(
+        back_populates="interimaire", cascade="all, delete-orphan"
+    )
     affectations: Mapped[list["Affectation"]] = relationship(back_populates="interimaire")
     indisponibilites: Mapped[list["Indisponibilite"]] = relationship(
         back_populates="interimaire", cascade="all, delete-orphan"
@@ -405,6 +419,7 @@ class Mission(Base):
     __table_args__ = (
         CheckConstraint("date_fin >= date_debut", name="ck_mission_dates"),
         CheckConstraint(en_liste("statut", STATUTS_MISSION), name="ck_mission_statut"),
+        CheckConstraint(en_liste("origine", ORIGINES_MISSION), name="ck_mission_origine"),
         CheckConstraint("nombre_postes >= 1", name="ck_mission_postes"),
         Index("ix_mission_statut_debut", "statut", "date_debut"),
     )
@@ -420,6 +435,9 @@ class Mission(Base):
     date_fin: Mapped[datetime] = mapped_column(DateTime)
     nombre_postes: Mapped[int] = mapped_column(Integer, default=1)
     statut: Mapped[str] = mapped_column(String(20), default="ajoutee")
+    origine: Mapped[str] = mapped_column(String(20), default="agence", server_default="agence")
+    #: Précisions libres de l'entreprise (horaires, consignes) quand elle a exprimé le besoin.
+    precisions: Mapped[Optional[str]] = mapped_column(Text)
     cree_le: Mapped[datetime] = mapped_column(DateTime, default=heure.maintenant, server_default=func.now())
 
     entreprise: Mapped[EntrepriseUtilisatrice] = relationship()
@@ -469,6 +487,115 @@ class Affectation(Base):
     obligations: Mapped[list["ObligationContrat"]] = relationship(
         back_populates="affectation", cascade="all, delete-orphan"
     )
+    releve: Mapped[Optional["ReleveHeures"]] = relationship(
+        back_populates="affectation", cascade="all, delete-orphan", uselist=False
+    )
+
+
+class ReleveHeures(Base):
+    """Heures réellement faites sur un créneau validé (voir app/services/releves.py).
+
+    Un seul relevé par créneau. La personne (ou l'agence pour elle) le saisit ; l'entreprise cliente (ou l'agence) le valide
+    ou le conteste. Les heures prévues restent sur l'affectation : le relevé ne les remplace pas.
+    """
+
+    __tablename__ = "releve_heures"
+    __table_args__ = (
+        CheckConstraint("fin > debut", name="ck_releve_periode"),
+        CheckConstraint("pause_minutes >= 0", name="ck_releve_pause"),
+        CheckConstraint(en_liste("statut", STATUTS_RELEVE), name="ck_releve_statut"),
+        CheckConstraint(en_liste("saisi_par", SAISISSEURS_RELEVE), name="ck_releve_saisi_par"),
+        CheckConstraint(en_liste("valide_par", VALIDEURS_RELEVE, nullable=True), name="ck_releve_valide_par"),
+        Index("ix_releve_statut", "statut"),
+    )
+
+    id_releve: Mapped[int] = mapped_column(primary_key=True)
+    id_affectation: Mapped[int] = mapped_column(
+        ForeignKey("affectation.id_affectation", ondelete="CASCADE"), unique=True
+    )
+    debut: Mapped[datetime] = mapped_column(DateTime)
+    fin: Mapped[datetime] = mapped_column(DateTime)
+    pause_minutes: Mapped[int] = mapped_column(Integer, default=0, server_default="0")
+    statut: Mapped[str] = mapped_column(String(20), default="saisi", server_default="saisi")
+    saisi_par: Mapped[str] = mapped_column(String(20), default="interimaire", server_default="interimaire")
+    saisi_le: Mapped[datetime] = mapped_column(DateTime, default=heure.maintenant, server_default=func.now())
+    valide_par: Mapped[Optional[str]] = mapped_column(String(20))
+    valide_le: Mapped[Optional[datetime]] = mapped_column(DateTime)
+    #: Pourquoi le relevé est contesté (court, effacé avec la personne).
+    motif_contestation: Mapped[Optional[str]] = mapped_column(String(200))
+
+    affectation: Mapped[Affectation] = relationship(back_populates="releve")
+
+
+class AccesEntreprise(Base):
+    """Lien d'accès secret d'une entreprise utilisatrice à son portail (besoins, validation des heures).
+
+    Seule l'empreinte (sha256) du jeton est stockée : le lien lui-même n'est montré qu'une fois, à la création.
+    Un lien expire et se révoque ; il n'ouvre que les données de son entreprise.
+    """
+
+    __tablename__ = "acces_entreprise"
+
+    id_acces: Mapped[int] = mapped_column(primary_key=True)
+    id_entreprise: Mapped[int] = mapped_column(
+        ForeignKey("entreprise_utilisatrice.id_entreprise", ondelete="CASCADE"), index=True
+    )
+    empreinte: Mapped[str] = mapped_column(String(64), unique=True)
+    #: Pour s'y retrouver dans la liste (« Chef de rayon », « Comptabilité »).
+    libelle: Mapped[Optional[str]] = mapped_column(String(80))
+    cree_le: Mapped[datetime] = mapped_column(DateTime, default=heure.maintenant, server_default=func.now())
+    expire_le: Mapped[datetime] = mapped_column(DateTime)
+    revoque_le: Mapped[Optional[datetime]] = mapped_column(DateTime)
+    dernier_acces: Mapped[Optional[datetime]] = mapped_column(DateTime)
+
+    entreprise: Mapped[EntrepriseUtilisatrice] = relationship()
+
+
+class DemandeAcompte(Base):
+    """Demande d'acompte d'une personne, que l'agence accorde ou refuse.
+
+    Seule la décision est enregistrée : aucun paiement n'est déclenché par l'application (l'agence verse l'acompte
+    et le déduit de la paie avec ses outils habituels).
+    """
+
+    __tablename__ = "demande_acompte"
+    __table_args__ = (
+        CheckConstraint("montant_euros > 0", name="ck_acompte_montant"),
+        CheckConstraint(en_liste("statut", STATUTS_ACOMPTE), name="ck_acompte_statut"),
+        Index("ix_acompte_statut", "statut"),
+    )
+
+    id_demande: Mapped[int] = mapped_column(primary_key=True)
+    id_interimaire: Mapped[int] = mapped_column(ForeignKey("interimaire.id_interimaire", ondelete="CASCADE"))
+    montant_euros: Mapped[int] = mapped_column(Integer)
+    interimaire: Mapped[Interimaire] = relationship(back_populates="acomptes")
+    statut: Mapped[str] = mapped_column(String(20), default="en_attente", server_default="en_attente")
+    demande_le: Mapped[datetime] = mapped_column(DateTime, default=heure.maintenant, server_default=func.now())
+    traite_le: Mapped[Optional[datetime]] = mapped_column(DateTime)
+    traite_par: Mapped[Optional[str]] = mapped_column(String(254))
+    #: Raison du refus, montrée à la personne (court).
+    motif_refus: Mapped[Optional[str]] = mapped_column(String(200))
+
+
+class MessageAgence(Base):
+    """Message écrit par une personne à l'agence depuis son espace (question, imprévu, retard…).
+
+    Pas une messagerie : un message, un traitement (`traite_le`). L'agence répond par ses canaux habituels.
+    """
+
+    __tablename__ = "message_agence"
+    __table_args__ = (Index("ix_message_agence_traite", "traite_le"),)
+
+    id_message: Mapped[int] = mapped_column(primary_key=True)
+    id_interimaire: Mapped[int] = mapped_column(
+        ForeignKey("interimaire.id_interimaire", ondelete="CASCADE"), index=True
+    )
+    contenu: Mapped[str] = mapped_column(Text)
+    envoye_le: Mapped[datetime] = mapped_column(DateTime, default=heure.maintenant, server_default=func.now())
+    traite_le: Mapped[Optional[datetime]] = mapped_column(DateTime)
+    traite_par: Mapped[Optional[str]] = mapped_column(String(254))
+
+    interimaire: Mapped[Interimaire] = relationship(back_populates="messages_agence")
 
 
 class Utilisateur(Base):
@@ -534,6 +661,60 @@ class ObligationContrat(Base):
     cree_le: Mapped[datetime] = mapped_column(DateTime, default=heure.maintenant, server_default=func.now())
 
     affectation: Mapped[Affectation] = relationship(back_populates="obligations")
+    contrat: Mapped[Optional["Contrat"]] = relationship(
+        back_populates="obligation", uselist=False, cascade="all, delete-orphan"
+    )
+
+
+class Contrat(Base):
+    """Contrat de mission généré pour une formalité, que l'intérimaire signe sur son espace avec un code reçu par mail.
+
+    `contenu` ne change plus après la génération : `empreinte` (sha256) en est la preuve, vérifiée à la signature.
+    Signature électronique **simple** : voir app/services/signature.py pour ses limites.
+    """
+
+    __tablename__ = "contrat"
+    __table_args__ = (CheckConstraint(en_liste("statut", STATUTS_CONTRAT), name="ck_contrat_statut"),)
+
+    id_contrat: Mapped[int] = mapped_column(primary_key=True)
+    id_obligation: Mapped[int] = mapped_column(
+        ForeignKey("obligation_contrat.id_obligation", ondelete="CASCADE"), unique=True
+    )
+    statut: Mapped[str] = mapped_column(String(20), default="a_signer", server_default="a_signer")
+    contenu: Mapped[str] = mapped_column(Text)
+    empreinte: Mapped[str] = mapped_column(String(64))
+    #: Code de signature en cours : seule son empreinte est gardée ; effacé après la signature.
+    code_hash: Mapped[Optional[str]] = mapped_column(String(64))
+    code_envoye_le: Mapped[Optional[datetime]] = mapped_column(DateTime)
+    code_expire_le: Mapped[Optional[datetime]] = mapped_column(DateTime)
+    tentatives: Mapped[int] = mapped_column(Integer, default=0, server_default="0")
+    signe_le: Mapped[Optional[datetime]] = mapped_column(DateTime)
+    cree_le: Mapped[datetime] = mapped_column(DateTime, default=heure.maintenant, server_default=func.now())
+
+    obligation: Mapped[ObligationContrat] = relationship(back_populates="contrat")
+
+
+class DocumentCoffre(Base):
+    """Document déposé par l'agence dans le coffre-fort d'une personne (bulletin de paie, attestation…).
+
+    Fichier conservé chiffré. Les contrats signés se lisent dans le même coffre mais viennent de `Contrat`.
+    """
+
+    __tablename__ = "document_coffre"
+    __table_args__ = (CheckConstraint(en_liste("categorie", CATEGORIES_COFFRE), name="ck_coffre_categorie"),)
+
+    id_document: Mapped[int] = mapped_column(primary_key=True)
+    id_interimaire: Mapped[int] = mapped_column(
+        ForeignKey("interimaire.id_interimaire", ondelete="CASCADE"), index=True
+    )
+    categorie: Mapped[str] = mapped_column(String(20))
+    libelle: Mapped[str] = mapped_column(String(120))
+    nom_fichier: Mapped[str] = mapped_column(String(255))
+    type_mime: Mapped[str] = mapped_column(String(100))
+    taille: Mapped[int] = mapped_column(Integer)
+    contenu: Mapped[bytes] = mapped_column(LargeBinary)
+    depose_le: Mapped[datetime] = mapped_column(DateTime, default=heure.maintenant, server_default=func.now())
+    depose_par: Mapped[str] = mapped_column(String(254))
 
 
 class AgentPoids(Base):

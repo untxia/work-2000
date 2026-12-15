@@ -19,6 +19,8 @@ function Compteurs({ donnees }: { donnees: Donnees }) {
     { n: donnees.messages.length, libelle: 'message(s) à valider', vers: '/messages' },
     { n: donnees.echeances.length, libelle: 'échéance(s) à faire', vers: '/echeances' },
     { n: donnees.relances.length, libelle: 'message(s) à relancer', vers: '/messages' },
+    { n: donnees.demandes, libelle: 'demande(s) des intérimaires (acomptes, messages)', vers: '/demandes' },
+    { n: donnees.heuresAValider, libelle: "relevé(s) d'heures à valider", vers: '/releves' },
     { n: donnees.nombreDeSignalements, libelle: 'signalement(s) des intérimaires', vers: '/signalements' },
     { n: donnees.veille.length, libelle: "point(s) important(s) repéré(s) par l'agent", vers: '/vigilance' },
   ]
@@ -78,6 +80,26 @@ export function TableauDeBordPage() {
         return <Compteurs donnees={donnees} />
       case 'aujourdhui':
         return <AuTravail />
+      case 'retards':
+        return donnees.retards.length === 0 ? (
+          <p className="muted">Aucune heure ni signature en retard.</p>
+        ) : (
+          <>
+            <ul className="liste-tableau">
+              {donnees.retards.slice(0, 6).map((c) => (
+                <li key={c.cle}>
+                  <span>
+                    <b>{c.titre}</b>
+                    <span className="muted small"> · {c.libelle}</span>
+                  </span>
+                </li>
+              ))}
+            </ul>
+            <p className="small">
+              <Lien to="/messages">Préparer les rappels depuis les messages</Lien>
+            </p>
+          </>
+        )
       case 'relances':
         return donnees.relances.length === 0 ? (
           <p className="muted">Aucun message en attente de réponse.</p>

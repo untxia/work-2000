@@ -68,6 +68,21 @@ describe('MessagesPage', () => {
     expect(JSON.parse(String(options?.body))).toEqual({ ids: [7, 8] })
   })
 
+  it("prépare les rappels de l'agent et dit combien sont à valider", async () => {
+    simulerApi()
+    vi.mocked(fetch).mockImplementation((url, init) => {
+      const adresse = String(url)
+      if (adresse.endsWith('/agent/rappels')) return json({ prepares: 2, ids_messages: [7, 8], ignores: { sans_consentement: 1 } })
+      if (adresse.includes('/messages/configuration')) return json({ fournisseur: 'smtp', canaux: ['email'] })
+      return json(init?.method === 'PATCH' ? message() : [message()])
+    })
+    render(<MessagesPage />)
+    fireEvent.click(await screen.findByRole('button', { name: /Préparer les rappels de l'agent/ }))
+
+    expect(await screen.findByText(/2 rappels préparés, à valider ci-dessous \(1 non relancé/)).toBeTruthy()
+    expect(appels()).toContain('POST /api/agent/rappels')
+  })
+
   it('prévient quand aucun fournisseur n\'est configuré', async () => {
     simulerApi({ configuration: { fournisseur: 'aucun', canaux: [] } })
     render(<MessagesPage />)

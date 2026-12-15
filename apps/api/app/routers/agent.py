@@ -15,7 +15,7 @@ from sqlalchemy.orm import Session
 from app import models as m
 from app.database import get_db
 from app.security import exiger_admin
-from app.services import apprentissage, vigilance
+from app.services import apprentissage, rappels, vigilance
 
 router = APIRouter(prefix="/agent", tags=["agent"])
 
@@ -167,3 +167,22 @@ def envoyer_le_recapitulatif(db: Session = Depends(get_db)):
     """Envoie tout de suite aux administrateurs, par mail, les points urgents de la veille."""
     r = vigilance.envoyer_le_recapitulatif(db)
     return RecapitulatifOut(points=r.points, destinataires=r.destinataires, envoye=r.envoye, raison=r.raison)
+
+
+class RappelsOut(BaseModel):
+    #: Messages créés, à valider dans « Messages » : l'agent n'envoie rien lui-même.
+    prepares: int
+    ids_messages: list[int]
+    #: Combien de rappels n'ont pas été préparés, par raison.
+    ignores: dict[str, int]
+
+
+@router.post("/rappels", response_model=RappelsOut)
+def preparer_les_rappels(db: Session = Depends(get_db)):
+    """L'agent prépare les rappels (contrats à signer, heures à saisir ou à valider) ; un humain les valide ensuite."""
+    resultat = rappels.preparer(db)
+    return RappelsOut(
+        prepares=len(resultat.messages),
+        ids_messages=[x.id_message for x in resultat.messages],
+        ignores=dict(resultat.ignores),
+    )

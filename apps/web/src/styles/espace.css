@@ -35,3 +35,4 @@
 
 .espace .btn { min-height: 44px; }
 .espace .btn.petit { height: auto; min-height: 44px; }
+.contrat-texte { white-space: pre-wrap; max-height: 40vh; overflow: auto; background: var(--w2k-surface); border: 1px solid var(--w2k-border); border-radius: var(--w2k-radius-sm); padding: var(--w2k-space-3); font: inherit; }

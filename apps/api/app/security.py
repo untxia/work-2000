@@ -1,9 +1,11 @@
 """Authentification et droits.
 
-Trois façons d'accéder à l'API, toutes par l'en-tête `Authorization: Bearer ...` :
+Quatre façons d'accéder à l'API, toutes par l'en-tête `Authorization: Bearer ...` :
 
 - un **jeton de connexion** obtenu avec `POST /auth/connexion` (comptes utilisateurs, rôle du compte) ;
 - la **clé de service** WORK2000_API_KEY, pour les automatismes (serveur MCP, scripts) : droits de recruteur ;
+- un **lien d'accès d'entreprise** (`exiger_entreprise`, routes `/portail` seulement) : il n'ouvre que les données de
+  son entreprise utilisatrice (services/portail.py) ;
 - **aucune**, uniquement en développement tant qu'aucune clé ni aucun compte n'existe (accès ouvert).
 
 Rôles de l'agence : `admin` (tout, comptes, suppression définitive), `recruteur` (lecture et écriture),
@@ -21,10 +23,11 @@ from dataclasses import dataclass
 from fastapi import Depends, Header, HTTPException, Request
 from sqlalchemy.orm import Session
 
+from app import heure
 from app import models as m
 from app.config import settings
 from app.database import get_db
-from app.services import comptes
+from app.services import comptes, portail
 from app.valeurs import ROLES_PERSONNEL
 
 METHODES_LECTURE = {"GET", "HEAD", "OPTIONS"}
@@ -104,6 +107,17 @@ def exiger_personne(
     if acteur.role not in ROLES_PERSONNEL:
         raise HTTPException(status_code=403, detail="Cet espace est réservé aux intérimaires et aux candidats")
     return acteur
+
+
+def exiger_entreprise(authorization: str | None = Header(default=None), db: Session = Depends(get_db)) -> m.AccesEntreprise:
+    """Lien d'accès d'une entreprise utilisatrice : les routes `/portail`, limitées aux données de cette entreprise."""
+    jeton = authorization[len("Bearer "):] if authorization and authorization.startswith("Bearer ") else ""
+    acces = portail.acces_valide(db, jeton) if jeton else None
+    if acces is None:
+        raise _non_authentifie("Lien d'accès invalide, expiré ou révoqué : demandez-en un nouveau à l'agence")
+    acces.dernier_acces = heure.maintenant()
+    db.commit()
+    return acces
 
 
 def _fiche_supprimee(db: Session, utilisateur: m.Utilisateur) -> bool:

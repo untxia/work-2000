@@ -3,12 +3,18 @@ import { Layout } from './components/Layout'
 import { LayoutPersonnel } from './components/LayoutPersonnel'
 import { CandidatDetailPage } from './features/candidats/CandidatDetailPage'
 import { CandidatsPage } from './features/candidats/CandidatsPage'
+import { DemandesPage } from './features/demandes/DemandesPage'
+import { RelevesPage } from './features/releves/RelevesPage'
 import { ConformitePage } from './features/conformite/ConformitePage'
+import { PortailPage } from './features/portail/PortailPage'
 import { ExperiencePage } from './features/experience/ExperiencePage'
 import { EntrepriseDetailPage } from './features/entreprises/EntrepriseDetailPage'
 import { EntreprisesPage } from './features/entreprises/EntreprisesPage'
 import { EnvoisPage } from './features/envois/EnvoisPage'
 import { AccueilEspace } from './features/espace/AccueilEspace'
+import { MesDemandesPage } from './features/espace/MesDemandesPage'
+import { MesDocumentsPage } from './features/espace/MesDocumentsPage'
+import { MesHeuresPage } from './features/espace/MesHeuresPage'
 import { MesAbsencesPage } from './features/espace/MesAbsencesPage'
 import { MesPiecesPage } from './features/espace/MesPiecesPage'
 import { MonPlanningPage } from './features/espace/MonPlanningPage'
@@ -35,12 +41,14 @@ import { Session } from './session/Session'
 
 /**
  * Routes de l'application. Ajouter un écran = ajouter une route ici et une entrée dans Layout.
- * Tout est sous <Session> (connexion exigée) sauf la connexion et le mot de passe oublié.
+ * Tout est sous <Session> (connexion exigée) sauf la connexion, le mot de passe oublié et le portail entreprise
+ * (son lien secret fait office d'accès).
  */
 export function App() {
   return (
     <Routes>
       <Route path="/connexion" element={<ConnexionPage />} />
+      <Route path="/portail" element={<PortailPage />} />
       <Route path="/mot-de-passe-oublie" element={<MotDePasseOubliePage />} />
       <Route path="/reinitialiser" element={<ReinitialisationPage />} />
       <Route
@@ -53,7 +61,10 @@ export function App() {
       >
         <Route index element={<AccueilEspace />} />
         <Route path="planning" element={<MonPlanningPage />} />
+        <Route path="heures" element={<MesHeuresPage />} />
         <Route path="absences" element={<MesAbsencesPage />} />
+        <Route path="documents" element={<MesDocumentsPage />} />
+        <Route path="demandes" element={<MesDemandesPage />} />
         <Route path="pieces" element={<MesPiecesPage />} />
         <Route path="profil" element={<MonProfilPage />} />
         <Route path="*" element={<p>Page introuvable.</p>} />
@@ -70,6 +81,8 @@ export function App() {
         <Route path="/messages" element={<MessagesPage />} />
         <Route path="/echeances" element={<ObligationsPage />} />
         <Route path="/signalements" element={<SignalementsPage />} />
+        <Route path="/releves" element={<RelevesPage />} />
+        <Route path="/demandes" element={<DemandesPage />} />
         <Route path="/vigilance" element={<VigilancePage />} />
         <Route path="/planning" element={<PlanningPage />} />
         <Route path="/tableau-de-bord" element={<TableauDeBordPage />} />

@@ -10,6 +10,9 @@ Ce qu'il repère (`TYPES`) :
   (CACES, habilitation électrique) périmée avant la fin d'une mission, visite médicale non enregistrée ;
 - **contrats et formalités** : DPAE et contrats en retard ou à faire bientôt, DPAE bloquée (numéro de sécu manquant) ;
 - **RGPD** : personnes à prévenir avant suppression, personnes à supprimer ;
+- **demandes et heures** : heures non saisies, contestées ou que le client tarde à valider, besoins exprimés par les
+  entreprises et pas encore pourvus, contrats générés mais non signés, acomptes et messages en attente de réponse
+  (le texte d'un message n'est jamais repris dans un constat : il peut contenir une information sensible) ;
 - **planning** : absence ou congés qui tombent sur une mission validée, mission bientôt commencée sans tout son
   monde, repos de 11 heures non respecté entre deux créneaux, plus de 48 heures de créneaux dans une semaine, fin de
   période d'essai dans les 48 heures.
@@ -60,6 +63,14 @@ SEUIL_URGENT = 80
 MASQUE = timedelta(days=30)
 #: Les avis (qui nomment un constat, donc une personne) ne sont pas gardés au-delà.
 CONSERVATION_AVIS = timedelta(days=90)
+#: Heures non saisies : on attend ce délai après la fin du créneau (la personne peut les saisir le soir même).
+RELEVE_ATTENTE = timedelta(hours=24)
+#: Heures saisies mais pas validées par le client : on relance au bout de ce délai.
+RELEVE_A_VALIDER = timedelta(days=3)
+#: On ne remonte pas les heures des créneaux plus anciens que cela (le sujet est clos ou perdu).
+RELEVE_FENETRE = timedelta(days=30)
+#: Une demande (contrat à signer, acompte, message) devient plus urgente après ce délai.
+DEMANDE_EN_RETARD = timedelta(days=2)
 #: Un constat compte comme « important » (compteur du menu) à partir de ce score.
 SEUIL_IMPORTANT = 60
 
@@ -106,9 +117,26 @@ TYPES: dict[str, Type] = {
     ),
     "duree_hebdo_depassee": Type("planning", "Plus de 48 heures dans la semaine", 75, "Alléger le planning de la semaine"),
     "fin_periode_essai": Type("planning", "Fin de période d'essai", 50, "Faire le point avec l'entreprise avant la fin"),
+    "releve_manquant": Type("demandes", "Heures non saisies", 50, "Relancer la personne ou saisir ses heures"),
+    "releve_conteste": Type("demandes", "Heures contestées par le client", 55, "Faire ressaisir les heures par la personne"),
+    "releve_non_valide": Type("demandes", "Heures non validées par le client", 45, "Relancer l'entreprise ou valider"),
+    "besoin_entreprise": Type(
+        "demandes", "Besoin exprimé par une entreprise", 70, "Valider les propositions ou proposer des intérimaires"
+    ),
+    "contrat_non_signe": Type(
+        "demandes", "Contrat en attente de signature", 55, "Relancer la personne pour qu'elle signe", masquable=False
+    ),
+    "acompte_en_attente": Type("demandes", "Demande d'acompte en attente", 50, "Accorder ou refuser"),
+    "message_en_attente": Type("demandes", "Message d'une personne sans réponse", 45, "Répondre puis le marquer traité"),
 }
 
-CATEGORIES = {"dossiers": "Dossiers", "contrats": "Contrats et formalités", "rgpd": "RGPD", "planning": "Planning"}
+CATEGORIES = {
+    "dossiers": "Dossiers",
+    "contrats": "Contrats et formalités",
+    "rgpd": "RGPD",
+    "planning": "Planning",
+    "demandes": "Demandes et heures",
+}
 
 
 @dataclass(frozen=True)
@@ -398,6 +426,90 @@ def _planning(db: Session, maintenant: datetime) -> list[Constat]:
     return constats
 
 
+def _heures(db: Session, maintenant: datetime) -> list[Constat]:
+    """Heures à saisir, à ressaisir (contestées) ou à faire valider par le client."""
+    constats = []
+    debut_fenetre = maintenant - RELEVE_FENETRE
+    creneaux = (
+        db.query(m.Affectation)
+        .filter(m.Affectation.statut == "valide", m.Affectation.fin < maintenant, m.Affectation.fin > debut_fenetre)
+        .all()
+    )
+    for a in creneaux:
+        i, mission = a.interimaire, a.mission
+        if i.supprime_le:
+            continue
+        lieu = f"{mission.metier} chez {mission.entreprise.nom}, créneau du {a.debut:%d/%m}"
+        r = a.releve
+        if r is None:
+            if maintenant - a.fin >= RELEVE_ATTENTE:
+                constats.append(
+                    Constat("releve_manquant", _nom(i), lieu, "interimaire", i.id_interimaire, str(a.id_affectation))
+                )
+        elif r.statut == "conteste":
+            constats.append(
+                Constat("releve_conteste", _nom(i), lieu, "interimaire", i.id_interimaire, str(a.id_affectation))
+            )
+        elif r.statut == "saisi" and maintenant - r.saisi_le >= RELEVE_A_VALIDER:
+            constats.append(
+                Constat(
+                    "releve_non_valide", f"{mission.entreprise.nom} - {_nom(i)}", lieu, "mission", mission.id_mission,
+                    str(r.id_releve),
+                )
+            )
+    return constats
+
+
+def _demandes(db: Session, maintenant: datetime) -> list[Constat]:
+    """Ce que les entreprises et les personnes ont demandé et qui attend l'agence."""
+    constats = []
+    for mission in db.query(m.Mission).filter(
+        m.Mission.origine == "entreprise", m.Mission.statut == "ajoutee", m.Mission.date_fin > maintenant
+    ):
+        if any(a.statut == "valide" for a in mission.affectations):
+            continue
+        propositions = sum(1 for a in mission.affectations if a.statut == "propose")
+        etat = f"{propositions} proposition(s) à valider" if propositions else "aucune proposition"
+        detail = f"{mission.metier} à {mission.localisation}, du {mission.date_debut:%d/%m %H:%M} : {etat}"
+        bonus = 25 if mission.date_debut - maintenant < URGENT else 0
+        constats.append(
+            Constat("besoin_entreprise", mission.entreprise.nom, detail, "mission", mission.id_mission, bonus=bonus)
+        )
+    for c in db.query(m.Contrat).filter(m.Contrat.statut == "a_signer"):
+        a = c.obligation.affectation
+        if a.interimaire.supprime_le:
+            continue
+        bonus = 25 if a.mission.date_debut - maintenant < URGENT else 0
+        constats.append(
+            Constat(
+                "contrat_non_signe", _nom(a.interimaire),
+                f"Contrat de mission {a.mission.metier} chez {a.mission.entreprise.nom}, début le {a.debut:%d/%m %H:%M}",
+                "interimaire", a.id_interimaire, str(c.id_contrat), bonus,
+            )
+        )
+    for d in db.query(m.DemandeAcompte).filter(m.DemandeAcompte.statut == "en_attente"):
+        if d.interimaire.supprime_le:
+            continue
+        bonus = 15 if maintenant - d.demande_le >= DEMANDE_EN_RETARD else 0
+        constats.append(
+            Constat(
+                "acompte_en_attente", _nom(d.interimaire), f"{d.montant_euros} euros demandés le {d.demande_le:%d/%m}",
+                "interimaire", d.id_interimaire, str(d.id_demande), bonus,
+            )
+        )
+    for x in db.query(m.MessageAgence).filter(m.MessageAgence.traite_le.is_(None)):
+        if x.interimaire.supprime_le:
+            continue
+        bonus = 15 if maintenant - x.envoye_le >= timedelta(days=1) else 0
+        constats.append(
+            Constat(
+                "message_en_attente", _nom(x.interimaire), f"Message reçu le {x.envoye_le:%d/%m à %H:%M}",
+                "interimaire", x.id_interimaire, str(x.id_message), bonus,
+            )
+        )
+    return constats
+
+
 def _poids(db: Session) -> dict[str, float]:
     appris = {p.critere: p.poids for p in db.query(m.AgentPoids).filter(m.AgentPoids.critere.like("vigilance.%"))}
     return {code: appris.get(f"vigilance.{code}", 0.0) for code in TYPES}
@@ -419,7 +531,10 @@ def constats(db: Session, maintenant: datetime | None = None) -> list[tuple[Cons
     """Tous les constats du moment, sans ceux jugés « pas pertinents » récemment, du plus urgent au moins urgent."""
     maintenant = maintenant or heure.maintenant()
     masques = {a.cle for a in db.query(m.AgentAvis).filter(m.AgentAvis.avis == "inutile", m.AgentAvis.jusqu_au > maintenant)}
-    tous = _dossiers(db, maintenant) + _formalites(db, maintenant) + _rgpd(db, maintenant) + _planning(db, maintenant)
+    tous = (
+        _dossiers(db, maintenant) + _formalites(db, maintenant) + _rgpd(db, maintenant) + _planning(db, maintenant)
+        + _heures(db, maintenant) + _demandes(db, maintenant)
+    )
     poids = _poids(db)
     notes = [(c, score(c, poids)) for c in tous if c.cle not in masques]
     return sorted(notes, key=lambda cs: (-cs[1], cs[0].type, cs[0].titre))

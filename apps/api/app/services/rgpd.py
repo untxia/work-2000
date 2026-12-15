@@ -90,8 +90,13 @@ def anonymiser_candidat(c: m.Candidat, quand: datetime | None = None) -> None:
 
 
 def anonymiser_interimaire(i: m.Interimaire, quand: datetime | None = None) -> None:
-    """Droit à l'oubli : efface identité, coordonnées, RIB, sécu, pièces, indisponibilités et texte libre des créneaux
-    (notes, motifs, qui peuvent contenir une donnée de santé) ; le planning reste, sans identité."""
+    """Droit à l'oubli : efface identité, coordonnées, RIB, sécu, pièces, coffre-fort, messages à l'agence,
+    indisponibilités et texte libre des créneaux (notes, motifs, qui peuvent contenir une donnée de santé) ;
+    le planning reste, sans identité.
+
+    Limite : un contrat **signé** est conservé tel quel (il nomme encore la personne) car l'agence doit garder les
+    contrats de mission ; la durée et la forme de cette conservation sont à valider avec le service juridique
+    (voir « Pièges connus » d'ARCHITECTURE.md). Les contrats non signés ou annulés sont supprimés."""
     i.supprime_le = quand or heure.maintenant()
     i.prenom, i.nom = "Anonyme", "Anonyme"
     i.email = f"supprime-interimaire-{i.id_interimaire}@anonyme.invalid"
@@ -101,9 +106,16 @@ def anonymiser_interimaire(i: m.Interimaire, quand: datetime | None = None) -> N
     i.consentement_contact = False
     i.prevenu_le = None
     i.documents.clear()
+    i.coffre.clear()
+    i.messages_agence.clear()
     i.indisponibilites.clear()
     for a in i.affectations:
         a.note = a.reponse_motif = None
+        if a.releve is not None:
+            a.releve.motif_contestation = None
+        for obligation in a.obligations:
+            if obligation.contrat is not None and obligation.contrat.statut != "signe":
+                obligation.contrat = None
         if a.motif_absence:
             a.motif_absence = "Absence"  # reste renseigné : il sert à ne pas reproposer la personne sur la mission
     _effacer_les_traces(i, "interimaire", i.id_interimaire)

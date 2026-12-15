@@ -59,7 +59,7 @@ describe('VuesEnregistrees', () => {
 describe('CentreNotifications', () => {
   const vide = {
     propositions: [], messages: [], echeances: [], relances: [],
-    signalements: AUCUN_SIGNALEMENT, nombreDeSignalements: 0, veille: [],
+    signalements: AUCUN_SIGNALEMENT, nombreDeSignalements: 0, veille: [], demandes: 0, heuresAValider: 0, retards: [],
   }
 
   it('dit qu’il n’y a rien à traiter', () => {

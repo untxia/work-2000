@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
-import { monPlanning, repondreAuCreneau, type MonCreneau } from '../../api/moi'
+import { monPlanning, repondreAuCreneau, telechargerMonAgenda, type MonCreneau } from '../../api/moi'
 import { ErrorBanner } from '../../components/ErrorBanner'
 import { Modal } from '../../components/Modal'
 import { useAsync } from '../../hooks/useAsync'
@@ -106,6 +106,13 @@ export function MonPlanningPage() {
           <button type="button" className="btn secondaire petit" onClick={() => setLundi(ajouterJours(lundi, 7))}>
             Suivante ›
           </button>
+          <button
+            type="button"
+            className="btn secondaire petit"
+            onClick={() => telechargerMonAgenda().catch((e: Error) => setErreur(e))}
+          >
+            Ajouter à mon calendrier
+          </button>
         </div>
       </div>
 
@@ -143,6 +150,10 @@ export function MonPlanningPage() {
                     </div>
                     <div>
                       {c.metier} · {c.localisation}
+                      {' · '}
+                      <a href={c.itineraire} target="_blank" rel="noreferrer">
+                        Itinéraire
+                      </a>
                     </div>
                     <div className="muted small">
                       {horaireDuJour(c.debut, c.fin, jour)}

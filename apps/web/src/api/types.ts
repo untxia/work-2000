@@ -217,6 +217,9 @@ export interface Mission {
   date_fin: string
   nombre_postes: number
   statut: StatutMission
+  /** Qui a demandé la mission : l'agence, ou l'entreprise depuis son portail. */
+  origine: 'agence' | 'entreprise'
+  precisions: string | null
 }
 
 export interface MissionSaisie {

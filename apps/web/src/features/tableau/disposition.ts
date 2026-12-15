@@ -2,6 +2,7 @@
 export const BLOCS = [
   { id: 'a-traiter', titre: 'À traiter' },
   { id: 'aujourdhui', titre: 'Au travail aujourd’hui' },
+  { id: 'retards', titre: 'Heures et contrats en retard' },
   { id: 'relances', titre: 'Messages à relancer' },
   { id: 'echeances', titre: 'Échéances à faire' },
 ] as const

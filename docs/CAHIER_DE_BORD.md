@@ -2,7 +2,7 @@
 
 Journal de ce qui est fait, décidé et reste à faire. **Règle de tenue :** à chaque lot de travail, ajouter une entrée en haut (la plus récente d'abord) avec la date, ce qui a été fait, les décisions prises, ce qui reste ouvert, et les commits concernés. L'entrée se rédige avant le commit.
 
-## État actuel (14 décembre 2026)
+## État actuel (15 décembre 2026)
 
 | Domaine | État |
 |---|---|
@@ -11,11 +11,18 @@ Journal de ce qui est fait, décidé et reste à faire. **Règle de tenue :** à
 | Interface web | **Livrée pour tous les domaines actuels** : à valider, messages, missions, intérimaires, candidats, entreprises, périmètres, envois, conformité, comptes, échéances, planning (80 tests) ; **recherche et pagination** sur candidats, intérimaires, entreprises et missions ; les autres listes restent limitées à 100 |
 | Messagerie (SMS, WhatsApp, mail) | **File à valider livrée** (API et écran Messages), **envoi à plusieurs en un clic avec suggestions de l'agent** ; **mails (SMTP) et mails, SMS, WhatsApp par Brevo** (testé avec de faux appels, pas encore avec un vrai compte) ; pas de réponses reçues |
 | Suppression à 2 ans avec prévenance | **Livré** (API, écran Conformité, commande) ; prévenance à envoyer à la main, entreprises non couvertes, purge à planifier |
-| DPAE et contrats | **Suivi livré** (échéances, validation humaine, transmission) ; documents non générés ni transmis |
+| DPAE et contrats | **Suivi livré** (échéances, validation humaine, transmission) ; **contrat de mission généré et signé en ligne** (voir « Contrats signés ») ; DPAE et contrat de mise à disposition non générés, rien n’est transmis automatiquement |
 | Agent IA | **Première version à règles livrée** (propositions classées et expliquées, validation humaine) ; pas de modèle de langage |
 | Agent IA : apprentissage | **Livré** : il ajuste seul ses critères d'après les décisions humaines, sans API ni jeton ; écran « Ce que l'agent a appris » ; pas de lecture de texte libre |
 | Agent IA : veille | **Livré** : dossiers (dont visite médicale, CACES, habilitation électrique), contrats et formalités, RGPD, planning (absences, postes, repos 11 h, 48 h, période d'essai) ; apprend de « utile / pas pertinent » ; mail des urgences (fournisseur de mail à brancher) |
 | **Espace personnel** (intérimaires, candidats) | **Livré** (API et interface) : invitation par lien, connexion, planning de la semaine avec « Je suis là / Je ne peux pas », déclaration et retrait des absences, dépôt de pièces (RIB, numéro de sécu, fichiers chiffrés) contrôlées par l'agence, profil et consentement ; **Signalements** côté agence ; pas encore essayé par de vraies personnes |
+| **Relevés d'heures** | **Livré** (API et interface) : saisie par l'intérimaire (ou l'agence), validation ou contestation par l'entreprise (portail) ou l'agence, heures manquantes, export CSV des heures validées |
+| **Portail entreprise** | **Livré** : lien secret révocable (90 jours, sans compte), expression des besoins (mission `origine=entreprise`, l'agent propose des profils), validation des heures |
+| **Contrats signés** | **Livré** : contrat de mission généré par modèle fixe depuis une formalité validée, signature par code à 6 chiffres reçu par mail (signature simple, pas qualifiée) ; texte, pas PDF ; modèle à faire valider par un juriste |
+| **Coffre-fort, acomptes, messages, agenda** | **Livré** : bulletins et documents chiffrés, demandes d'acompte (décision seulement, pas de paiement), messages à l'agence, itinéraire et export `.ics` du planning |
+| Agent : demandes et contrats | **Branché** : catégorie « Demandes et heures » dans la veille, effacement RGPD étendu (contrats signés gardés) |
+| Agent : rappels | **Livré** : prépare les rappels (contrat à signer, heures à saisir ou à valider), l'humain valide ; à planifier par cron ; pas de rappel de signature côté entreprise |
+| Tableau de bord | **Mis à jour** : demandes, heures à valider, bloc « Heures et contrats en retard » |
 | Branchement Tempo | À cadrer |
 | CVLink | Mis de côté |
 
@@ -33,10 +40,61 @@ Journal de ce qui est fait, décidé et reste à faire. **Règle de tenue :** à
 - Compte Brevo à ouvrir (clé d'API, expéditeur SMS, WhatsApp Business) ; faut-il garder Brevo pour WhatsApp en production ?
 - Que « délègue » exactement Tempo à l'agent ?
 - Mission de dernière minute : faut-il aussi générer les documents (DPAE, contrat) tout de suite, et sous quel délai ?
-- Signification précise de **F11** (terme des RH de la société).
+- **Contrats signés** : combien de temps garder les contrats signés et les bulletins après la demande d'effacement d'une personne (aujourd'hui : contrats signés conservés) ? À faire confirmer par le juridique.
+- **Signature** : la signature simple par code mail suffit-elle, ou faut-il un prestataire de signature qualifiée (eIDAS) ?
+- **Contrat** : le modèle de texte doit être relu par un juriste ; faut-il aussi générer le contrat de mise à disposition et la DPAE, et sortir un PDF ?
+- **Acomptes** : plafond (300 € par défaut) et circuit de versement à confirmer avec la paie.
+- **Portail** : un lien par entreprise suffit-il, ou faut-il des comptes par personne ?
 - Durée de conservation des envois après suppression d'un candidat.
 
 ---
+
+## 2026-12-15 (suite) — Rappels automatiques, tableau de bord, README
+
+Demande de Chris : rappel automatique des signatures de contrat (intérimaires et clients) et des relevés d'heures à remplir ou à valider par le client, **gérés par l'agent**.
+
+**Fait**
+- `services/rappels.py` : l'agent regroupe les constats de la veille par personne ou entreprise et **prépare** des messages à valider (modèles `rappel_signature_contrat`, `rappel_heures_a_saisir`, `rappel_heures_a_corriger`, `rappel_validation_heures`). Anti-spam : un rappel tous les 2 jours, 3 au plus en 14 jours, rien si un rappel attend déjà validation, rien sans consentement ni coordonnées, rien pour un point jugé « inutile ».
+- `POST /agent/rappels`, commande planifiable `python -m app.services.rappels`, bouton « Préparer les rappels de l'agent » dans Messages.
+- Tableau de bord : compteurs « demandes » et « relevés d'heures à valider », nouveau bloc « Heures et contrats en retard ».
+- README : fonctionnalités du lot Armado, de l'agent et limites.
+- Tests : API 436, interface 331 ; `ruff`, `typecheck`, `lint`, `build` passent.
+
+**Décisions**
+- L'agent ne fait que préparer : un humain valide chaque envoi (« il propose, un humain valide »).
+- Pas de rappel de signature côté entreprise : le contrat de mise à disposition n'est pas généré par Vyra ; les rappels client portent sur les heures.
+- Le lien du portail n'est jamais renvoyé (stocké haché) : le rappel invite à le réutiliser ou à répondre.
+
+**Ouvert** : planifier la commande (cron sur le serveur) ; générer ou non le contrat de mise à disposition pour pouvoir relancer sa signature.
+
+**Commits** : branche `feat/lot-armado` (lot Armado + rappels).
+
+---
+
+## 2026-12-15 — Lot « Armado » : heures, portail entreprise, contrats signés, coffre-fort, demandes
+
+Demande de Chris : reprendre ce que fait Armado (plateforme de dématérialisation de l'intérim) dans Vyra, **branché sur l'agent** pour le RGPD, les demandes des entreprises et les contrats.
+
+**Fait**
+- **Relevés d'heures** (`releve_heures`) : saisis par l'intérimaire ou l'agence, validés ou contestés par l'entreprise ou l'agence ; `/releves` (liste, manquants, export CSV des heures validées) ; écran « Relevés d'heures ».
+- **Portail entreprise** (`acces_entreprise`, `/portail`) : lien secret (empreinte sha256, 90 jours, révocable, jeton dans le fragment `#acces=`) ; l'entreprise exprime un besoin (crée une mission `origine=entreprise`, 20 ouverts au plus, l'agent propose des profils si `AGENT_PROPOSITION_AUTO`), suit ses missions, valide ou conteste les heures. Carte « Portail entreprise » sur la fiche entreprise.
+- **Contrats signés** (`contrat`) : texte généré par un **modèle fixe** (jamais par l'IA) depuis une formalité `contrat_mission` validée par un humain ; signature par **code à 6 chiffres envoyé par mail** (haché, 10 min, 5 essais, renvoi toutes les 60 s) ; empreinte sha256 ; à la signature la formalité passe à `transmis`. Bouton « Générer le contrat » dans Échéances ; « Lire et signer » dans l'espace personnel.
+- **Coffre-fort** (`document_coffre`) : bulletins et documents déposés par l'agence, chiffrés ; l'intérimaire les retrouve dans « Documents ».
+- **Demandes** (`demande_acompte`, `message_agence`) : acompte en euros entiers (plafond `ACOMPTE_MAX_EUROS`, une seule demande en attente, décision seulement), message libre à l'agence ; écran « Demandes » côté agence avec compteur dans le menu et les notifications. **Itinéraire** et **export `.ics`** du planning.
+- **Agent** : veille « Demandes et heures » (relevé manquant ou contesté, relevé non validé depuis plus de 3 jours, besoin d'entreprise, contrat non signé non masquable, acompte et message en attente) ; effacement RGPD étendu (coffre, messages, motifs, contrats non signés ; contrats signés gardés).
+- Base : migrations 0018 à 0021 (vérifiées en montée, `alembic check`, descente et remontée) ; `docs/schema.sql` régénéré depuis les modèles (il avait pris du retard) ; dictionnaire, MLD, endpoints, architecture mis à jour.
+- Interface : espace personnel (Heures, Documents, Demandes, itinéraire, agenda), agence (Relevés, Demandes, contrat, coffre, portail), page `/portail`.
+- Tests : API 422, interface 330 ; `ruff`, `typecheck`, `lint` et `build` passent.
+
+**Décisions**
+- Signature électronique **simple** (pas eIDAS qualifiée) ; contrat en **texte** ; modèle à faire valider par un juriste.
+- Acompte : on enregistre la décision, Vyra ne verse rien.
+- Contrats signés **conservés** après effacement d'une personne (conservation légale), en attendant l'avis du juridique.
+- « Disponibilités » d'Armado = les absences déjà présentes ; le portail n'a pas de comptes, seulement un lien secret.
+
+**Ouvert** : voir « Questions ouvertes » (conservation des contrats, signature qualifiée, relecture du modèle, plafond d'acompte, comptes du portail). Brevo toujours pas essayé sur un vrai compte (le code de signature part par mail) ; branchement Tempo toujours à cadrer.
+
+**Commits** : aucun pour l'instant (travail non commité).
 
 ## 2026-12-14 — Mode test sans connexion, heure de Paris, désinscription
 

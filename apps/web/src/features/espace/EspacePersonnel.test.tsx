@@ -42,7 +42,7 @@ const creneau = (surcharge: Partial<MonCreneau> = {}): MonCreneau => {
     return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}T${p(h)}:${p(m)}:00`
   }
   return {
-    id_affectation: 5, id_mission: 2, metier: 'Cariste', entreprise: 'Logis SA', localisation: 'Lyon',
+    id_affectation: 5, id_mission: 2, metier: 'Cariste', entreprise: 'Logis SA', localisation: 'Lyon', adresse: null, itineraire: 'https://maps.example/x',
     debut: iso(23, 0), fin: iso(23, 59), pause_minutes: 0, note: null, statut: 'propose', reponse: 'en_attente',
     reponse_motif: null, ...surcharge,
   }

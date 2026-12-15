@@ -13,7 +13,7 @@ absence déclarée alimente les propositions à venir mais n'annule aucune missi
 from datetime import datetime
 from typing import Literal, Optional
 
-from fastapi import APIRouter, Depends, HTTPException, Query
+from fastapi import APIRouter, Depends, HTTPException, Query, Response
 from pydantic import BaseModel, Field, field_validator, model_validator
 from sqlalchemy.orm import Session
 
@@ -88,6 +88,10 @@ class MonCreneau(BaseModel):
     metier: str
     entreprise: str
     localisation: str
+    #: Adresse de l'entreprise quand elle est connue.
+    adresse: Optional[str]
+    #: Lien qui ouvre l'itinéraire vers le lieu dans l'application de cartes.
+    itineraire: str
     debut: datetime
     fin: datetime
     pause_minutes: int
@@ -183,7 +187,8 @@ class DepotDocument(BaseModel):
 # --- accès ----------------------------------------------------------------------------------------------------------
 
 
-def _interimaire(db: Session, acteur: Acteur) -> m.Interimaire:
+def interimaire_connecte(db: Session, acteur: Acteur) -> m.Interimaire:
+    """La fiche de l'intérimaire connecté (toujours lue depuis son compte, jamais depuis la requête)."""
     if acteur.id_interimaire is None:
         raise HTTPException(status_code=403, detail="Cette fonction est réservée aux intérimaires")
     return db.get(m.Interimaire, acteur.id_interimaire)
@@ -196,6 +201,8 @@ def _creneau_out(a: m.Affectation) -> MonCreneau:
         metier=a.mission.metier,
         entreprise=a.mission.entreprise.nom,
         localisation=a.mission.localisation,
+        adresse=a.mission.entreprise.adresse,
+        itineraire=espace.lien_itineraire(a.mission.entreprise.adresse, a.mission.localisation),
         debut=a.debut,
         fin=a.fin,
         pause_minutes=a.pause_minutes,
@@ -237,7 +244,7 @@ def _document_out(d: m.DocumentInterimaire) -> MonDocument:
 def mon_profil(acteur: Acteur = Depends(exiger_personne), db: Session = Depends(get_db)):
     """Mes informations, et ce qu'il reste à compléter dans mon dossier (intérimaires)."""
     if acteur.id_interimaire is not None:
-        i = _interimaire(db, acteur)
+        i = interimaire_connecte(db, acteur)
         return MonProfil(
             type="interimaire", prenom=i.prenom, nom=i.nom, email=i.email, telephone=i.telephone,
             localisation=i.localisation, canal_prefere=i.canal_prefere, consentement=i.consentement_contact,
@@ -261,7 +268,7 @@ def modifier_mon_profil(body: ProfilUpdate, acteur: Acteur = Depends(exiger_pers
         qui = "aux candidats" if est_interimaire else "aux intérimaires"
         raise HTTPException(status_code=422, detail=f"Ce champ est réservé {qui}")
 
-    personne = _interimaire(db, acteur) if est_interimaire else db.get(m.Candidat, acteur.id_candidat)
+    personne = interimaire_connecte(db, acteur) if est_interimaire else db.get(m.Candidat, acteur.id_candidat)
     consentement = modifications.pop("consentement", None)
     for champ, valeur in modifications.items():
         setattr(personne, champ, valeur.strip() if isinstance(valeur, str) else valeur)
@@ -286,7 +293,7 @@ def mon_planning(
     db: Session = Depends(get_db),
 ):
     """Mes créneaux (proposés ou validés) et mes absences qui touchent [du, au[ (93 jours au plus)."""
-    i = _interimaire(db, acteur)
+    i = interimaire_connecte(db, acteur)
     debut, fin = validation.naif(du), validation.naif(au)
     if fin <= debut:
         raise HTTPException(status_code=422, detail="La période doit finir après son début")
@@ -316,6 +323,32 @@ def mon_planning(
     )
 
 
+@router.get("/planning.ics")
+def mon_agenda(acteur: Acteur = Depends(exiger_personne), db: Session = Depends(get_db)):
+    """Mes créneaux validés à venir, au format agenda (.ics) pour les ajouter au calendrier du téléphone."""
+    i = interimaire_connecte(db, acteur)
+    maintenant = heure.maintenant()
+    creneaux = (
+        db.query(m.Affectation)
+        .filter(
+            m.Affectation.id_interimaire == i.id_interimaire,
+            m.Affectation.statut == "valide",
+            m.Affectation.fin > maintenant,
+        )
+        .order_by(m.Affectation.debut, m.Affectation.id_affectation)
+        .all()
+    )
+    return Response(
+        content=espace.agenda_ics(creneaux, maintenant),
+        media_type="text/calendar; charset=utf-8",
+        headers={
+            "Content-Disposition": 'attachment; filename="planning-vyra.ics"',
+            "X-Content-Type-Options": "nosniff",
+            "Cache-Control": "private, no-store",
+        },
+    )
+
+
 @router.post("/creneaux/{id_affectation}/reponse", response_model=MonCreneau)
 def repondre_a_un_creneau(
     id_affectation: int, body: ReponseIn, acteur: Acteur = Depends(exiger_personne), db: Session = Depends(get_db)
@@ -325,7 +358,7 @@ def repondre_a_un_creneau(
     C'est un avis : un créneau proposé reste à valider par l'agence ; un refus sur un créneau déjà validé n'annule rien,
     il prévient l'agence, qui décide (absence et remplacement).
     """
-    i = _interimaire(db, acteur)
+    i = interimaire_connecte(db, acteur)
     a = db.get(m.Affectation, id_affectation)
     if a is None or a.id_interimaire != i.id_interimaire:
         raise HTTPException(status_code=404, detail="Créneau non trouvé")
@@ -345,7 +378,7 @@ def repondre_a_un_creneau(
 @router.get("/absences", response_model=list[MonAbsence])
 def mes_absences(acteur: Acteur = Depends(exiger_personne), db: Session = Depends(get_db)):
     """Mes absences en cours ou à venir (les plus proches d'abord)."""
-    i = _interimaire(db, acteur)
+    i = interimaire_connecte(db, acteur)
     x = (
         db.query(m.Indisponibilite)
         .filter(m.Indisponibilite.id_interimaire == i.id_interimaire, m.Indisponibilite.fin >= heure.maintenant())
@@ -357,7 +390,7 @@ def mes_absences(acteur: Acteur = Depends(exiger_personne), db: Session = Depend
 @router.post("/absences", response_model=AbsenceCreee, status_code=201)
 def declarer_une_absence(body: AbsenceIn, acteur: Acteur = Depends(exiger_personne), db: Session = Depends(get_db)):
     """Je déclare une absence (vacances, autre emploi…). Les missions déjà validées sur la période sont signalées."""
-    i = _interimaire(db, acteur)
+    i = interimaire_connecte(db, acteur)
     debut, fin = validation.naif(body.debut), validation.naif(body.fin)
     x = m.Indisponibilite(
         id_interimaire=i.id_interimaire,
@@ -376,7 +409,7 @@ def declarer_une_absence(body: AbsenceIn, acteur: Acteur = Depends(exiger_person
 @router.delete("/absences/{id_indisponibilite}", status_code=204)
 def retirer_une_absence(id_indisponibilite: int, acteur: Acteur = Depends(exiger_personne), db: Session = Depends(get_db)):
     """Je retire une absence que j'ai déclarée (pas celles saisies par l'agence)."""
-    i = _interimaire(db, acteur)
+    i = interimaire_connecte(db, acteur)
     x = db.get(m.Indisponibilite, id_indisponibilite)
     if x is None or x.id_interimaire != i.id_interimaire:
         raise HTTPException(status_code=404, detail="Absence non trouvée")
@@ -392,7 +425,7 @@ def retirer_une_absence(id_indisponibilite: int, acteur: Acteur = Depends(exiger
 @router.get("/documents", response_model=MesDocuments)
 def mes_documents(acteur: Acteur = Depends(exiger_personne), db: Session = Depends(get_db)):
     """Les pièces qu'on me demande, avec leur état, et tout ce que j'ai déjà déposé."""
-    i = _interimaire(db, acteur)
+    i = interimaire_connecte(db, acteur)
     depots = sorted(i.documents, key=lambda d: (d.date_reception, d.id_document), reverse=True)
     requis = [PieceDemandee(**p) for p in espace.etat_des_documents(i)]
     return MesDocuments(requis=requis, documents=[_document_out(d) for d in depots])
@@ -401,7 +434,7 @@ def mes_documents(acteur: Acteur = Depends(exiger_personne), db: Session = Depen
 @router.post("/documents", response_model=MonDocument, status_code=201)
 def deposer_un_document(body: DepotDocument, acteur: Acteur = Depends(exiger_personne), db: Session = Depends(get_db)):
     """Je dépose une pièce (PDF, JPEG ou PNG, 3 Mo au plus). Elle est conservée chiffrée et reste « à vérifier »."""
-    i = _interimaire(db, acteur)
+    i = interimaire_connecte(db, acteur)
     if len(i.documents) >= espace.DOCUMENTS_MAX:
         detail = f"Vous avez déjà déposé {espace.DOCUMENTS_MAX} pièces : retirez-en avant d'en ajouter"
         raise HTTPException(status_code=409, detail=detail)
@@ -429,7 +462,7 @@ def deposer_un_document(body: DepotDocument, acteur: Acteur = Depends(exiger_per
 @router.get("/documents/{id_document}/fichier")
 def telecharger_mon_document(id_document: int, acteur: Acteur = Depends(exiger_personne), db: Session = Depends(get_db)):
     """Je retélécharge une pièce que j'ai déposée."""
-    i = _interimaire(db, acteur)
+    i = interimaire_connecte(db, acteur)
     d = db.get(m.DocumentInterimaire, id_document)
     if d is None or d.id_interimaire != i.id_interimaire or d.contenu is None:
         raise HTTPException(status_code=404, detail="Document non trouvé")
@@ -439,7 +472,7 @@ def telecharger_mon_document(id_document: int, acteur: Acteur = Depends(exiger_p
 @router.delete("/documents/{id_document}", status_code=204)
 def retirer_mon_document(id_document: int, acteur: Acteur = Depends(exiger_personne), db: Session = Depends(get_db)):
     """Je retire une pièce que j'ai déposée, tant que l'agence ne l'a pas validée."""
-    i = _interimaire(db, acteur)
+    i = interimaire_connecte(db, acteur)
     d = db.get(m.DocumentInterimaire, id_document)
     if d is None or d.id_interimaire != i.id_interimaire:
         raise HTTPException(status_code=404, detail="Document non trouvé")

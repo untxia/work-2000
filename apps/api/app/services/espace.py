@@ -13,7 +13,7 @@ par personne ; à déplacer si les volumes grandissent (voir « Pièges connus �
 import base64
 import binascii
 import re
-from datetime import datetime
+from datetime import datetime, timezone
 from urllib.parse import quote
 
 from fastapi import Response
@@ -106,3 +106,52 @@ def a_completer(interimaire: m.Interimaire) -> list[dict]:
         if p["etat"] != "verifie":
             elements.append({"code": p["type_document"], "libelle": p["libelle"].capitalize(), "etat": p["etat"]})
     return elements
+
+
+def lien_itineraire(adresse: str | None, localisation: str) -> str:
+    """Lien qui ouvre l'itinéraire vers le lieu de mission dans l'application de cartes du téléphone."""
+    destination = quote(adresse or localisation)
+    return f"https://www.google.com/maps/dir/?api=1&destination={destination}"
+
+
+def _echapper_ics(texte: str) -> str:
+    """Échappement des valeurs texte d'un agenda (RFC 5545 §3.3.11)."""
+    return texte.replace("\\", "\\\\").replace(";", "\\;").replace(",", "\\,").replace("\r", "").replace("\n", "\\n")
+
+
+def _plier_ics(ligne: str) -> list[str]:
+    """Une ligne d'agenda fait 75 octets au plus ; la suite commence par une espace (RFC 5545 §3.1)."""
+    morceaux, courant = [], ""
+    for caractere in ligne:
+        limite = 75 if not morceaux else 74  # la ligne de suite perd un octet pour l'espace initiale
+        if len((courant + caractere).encode()) > limite:
+            morceaux.append(courant)
+            courant = caractere
+        else:
+            courant += caractere
+    morceaux.append(courant)
+    return [morceaux[0]] + [" " + suite for suite in morceaux[1:]]
+
+
+def agenda_ics(creneaux: list[m.Affectation], maintenant: datetime) -> str:
+    """Agenda iCalendar des créneaux (à importer dans le calendrier du téléphone).
+
+    Les heures sont écrites « flottantes » (sans fuseau) : l'agenda les affiche à l'heure locale de la personne, ce qui
+    est juste pour qui travaille en France. C'est un export ponctuel : il ne se met pas à jour tout seul.
+    """
+    horodatage = maintenant.replace(tzinfo=heure.PARIS).astimezone(timezone.utc).strftime("%Y%m%dT%H%M%SZ")
+    lignes = ["BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//Vyra//Planning//FR", "CALSCALE:GREGORIAN"]
+    for a in creneaux:
+        lieu = a.mission.entreprise.adresse or a.mission.localisation
+        lignes += [
+            "BEGIN:VEVENT",
+            f"UID:affectation-{a.id_affectation}@vyra",
+            f"DTSTAMP:{horodatage}",
+            f"DTSTART:{a.debut:%Y%m%dT%H%M%S}",
+            f"DTEND:{a.fin:%Y%m%dT%H%M%S}",
+            f"SUMMARY:{_echapper_ics(f'{a.mission.metier} - {a.mission.entreprise.nom}')}",
+            f"LOCATION:{_echapper_ics(lieu)}",
+            "END:VEVENT",
+        ]
+    lignes.append("END:VCALENDAR")
+    return "\r\n".join(plie for ligne in lignes for plie in _plier_ics(ligne)) + "\r\n"

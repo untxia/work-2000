@@ -1,4 +1,5 @@
 import { useState, type FormEvent } from 'react'
+import { ContratDialog } from './ContratDialog'
 import { Lien } from '../../components/Lien'
 import {
   listerObligations,
@@ -84,6 +85,7 @@ export function ObligationsPage() {
   const [filtre, setFiltre] = useState<StatutObligation | ''>('a_faire')
   const { data, error, loading, reload } = useAsync(() => listerObligations(filtre === '' ? undefined : filtre), [filtre])
   const [aTransmettre, setATransmettre] = useState<Obligation>()
+  const [contratPour, setContratPour] = useState<Obligation>()
   const [info, setInfo] = useState<string>()
   const [erreurAction, setErreurAction] = useState<Error>()
   const selection = useSelection()
@@ -250,6 +252,25 @@ export function ObligationsPage() {
                         Marquer comme transmis
                       </button>
                     )}
+                    {o.type_obligation === 'contrat_mission' && o.statut !== 'a_faire' && o.statut !== 'annule' && (
+                      <div>
+                        {o.contrat_statut === 'signe' && (
+                          <span className="badge ok">
+                            <span aria-hidden="true">✔</span> Contrat signé
+                          </span>
+                        )}
+                        {o.contrat_statut === 'a_signer' && (
+                          <span className="badge warn">
+                            <span aria-hidden="true">⚠</span> Contrat à signer
+                          </span>
+                        )}
+                        {(o.contrat_statut === null || o.contrat_statut === 'annule') && o.statut === 'valide' && (
+                          <button type="button" className="btn secondaire petit" onClick={() => setContratPour(o)}>
+                            Générer le contrat
+                          </button>
+                        )}
+                      </div>
+                    )}
                     {o.statut === 'transmis' && o.transmis_le && (
                       <span className="small muted">Transmis le {formatDateHeure(o.transmis_le)}</span>
                     )}
@@ -269,6 +290,14 @@ export function ObligationsPage() {
           libelleConfirmer={`Valider ${cochees.length} formalité${cochees.length > 1 ? 's' : ''}`}
           onConfirmer={validerSelection}
           onAnnuler={() => setConfirmation(false)}
+        />
+      )}
+
+      {contratPour && (
+        <ContratDialog
+          obligation={contratPour}
+          onFermer={() => setContratPour(undefined)}
+          onGenere={reload}
         />
       )}
 

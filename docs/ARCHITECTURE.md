@@ -69,7 +69,7 @@ src/
 
 **Limites connues** : la connexion repose sur un jeton gardé le temps de l'onglet (pas de double authentification ni de réinitialisation par mail) ; pas de tri choisi par l'utilisateur ni de compteur total (« 40 affiché(s) », pas « sur 120 ») ; les listes déroulantes d'autres écrans restent limitées aux 100 premiers éléments ; l'aperçu du message à envoyer n'est pas affiché ; les libellés des alertes viennent de l'API (`services/dossier.py`), ceux des statuts de `lib/libelles.ts`.
 
-**Écrans** : `Échéances` (DPAE et contrats), `Candidats` (liste, fiche), `Entreprises`, `Messages` (file des messages à valider), `Conformité` (qui prévenir, qui supprimer), `À valider` (file des propositions de planning, page d'accueil), `Missions` (liste, détail avec créneaux et intérimaires disponibles), `Intérimaires` (liste, fiche avec dossier, pièces et planning), `Périmètres` (liste, détail avec candidats classés), `Envois`, `Signalements` (ce que les intérimaires ont déposé ou déclaré). L'**espace personnel** (`/mon-espace` : planning, absences, pièces, profil) est une seconde application dans la même interface, réservée aux intérimaires et candidats. Le compteur du menu se recharge à chaque changement de page.
+**Écrans** : `Échéances` (DPAE et contrats), `Candidats` (liste, fiche), `Entreprises`, `Messages` (file des messages à valider), `Conformité` (qui prévenir, qui supprimer), `À valider` (file des propositions de planning, page d'accueil), `Missions` (liste, détail avec créneaux et intérimaires disponibles), `Intérimaires` (liste, fiche avec dossier, pièces et planning), `Périmètres` (liste, détail avec candidats classés), `Envois`, `Signalements` (ce que les intérimaires ont déposé ou déclaré), `Relevés d'heures` (valider, contester, export CSV), `Demandes` (acomptes et messages des intérimaires). Le **portail entreprise** (`/portail`, hors connexion : son lien secret fait office d'accès, le jeton est lu dans le fragment `#acces=` puis passé à chaque appel par l'option `jeton` de `api/client.ts`) est une troisième application. L'**espace personnel** (`/mon-espace` : planning, heures, absences, documents, demandes, pièces, profil) est une seconde application dans la même interface, réservée aux intérimaires et candidats. Le compteur du menu se recharge à chaque changement de page.
 
 ## Où vivent les règles métier
 
@@ -83,6 +83,11 @@ src/
 | Validation d'une affectation (chevauchement, postes) | `routers/missions.py`, `valider_affectation` |
 | Pièces requises d'un intérimaire | `services/dossier.py` |
 | Valeurs autorisées | `valeurs.py` |
+| Relevés d'heures (saisie, validation, manquants, export) | `services/releves.py`, `routers/releves.py`, `routers/moi_releves.py` |
+| Portail entreprise (lien secret, besoins, validation des heures) | `services/portail.py`, `security.exiger_entreprise`, `routers/portail.py` |
+| Contrat de mission (texte, empreinte, annulation) | `services/contrats.py` (modèle de texte fixe) |
+| Signature par code mail | `services/signature.py` (`envoyer_le_code`, `signer`) |
+| Coffre-fort, acomptes, messages à l'agence, agenda `.ics` | `routers/coffre.py`, `routers/demandes.py`, `routers/moi_*.py`, `services/espace.py` |
 | Recherche texte des listes (règle des mots, jokers) | `recherche.py` (`filtrer_par_texte`) |
 | Pagination et recherche côté interface | `hooks/useListePaginee.ts` (pages de 20, « Charger plus »), `components/ChampRecherche.tsx`, `components/ChargerPlus.tsx` |
 | Calendrier de la semaine, indisponibilités, modification d'une mission (interface) | `features/planning/PlanningPage.tsx`, `features/interimaires/IndisponibilitesInterimaire.tsx`, `features/missions/MissionForm.tsx` (mode modification), dates dans `lib/calendrier.ts` |
@@ -97,6 +102,7 @@ src/
 | Occupé, indisponible, modification d'une mission (règles du planning) | `services/planning.py` |
 | Calendrier et indisponibilités | `routers/planning.py` |
 | Anonymat des profils proposés aux entreprises (modèle, référence, contrôle à l'envoi) | `services/templates.py` (`notification_entreprise`), `services/anonymat.py`, `services/messagerie.py` (`_verifier_anonymat`), `routers/envois.py` |
+| Rappels préparés par l'agent (contrat à signer, heures à saisir, heures à valider par l'entreprise) : modèles, délai, anti-spam, commande planifiable | `services/rappels.py` (`python -m app.services.rappels`), `services/templates.py` (`rappel_*`), `routers/agent.py` ; interface : bouton dans `features/messages/MessagesPage.tsx`, bloc « Heures et contrats en retard » du tableau de bord |
 | Envoi groupé (lot : texte partagé, validation en une fois) | `services/messagerie.py` (`creer_lot`, `modifier_lot`, `rendre_pour`), `routers/messages.py` ; interface : `features/messages/CarteLot.tsx` |
 | Paramètres : thème, relief, accessibilité (taille, contraste, animations, espacement) | `features/parametres/ParametresPage.tsx`, `session/accessibilite.ts` (liste des préférences), `styles/accessibilite.css` |
 | Aperçu agrandi au survol d'une carte, clic pour ouvrir la fiche | `components/ApercuSurvol.tsx` (écouteur), `features/apercu/` (chargeurs par type, panneau, attributs `data-apercu` à poser sur la ligne) |
@@ -225,6 +231,7 @@ python -m app.services.comptes creer-admin --email x --nom "Nom"   # premier adm
 
 ## Pièges connus
 
+- **Rappels de l'agent :** il prépare des messages `a_valider`, un humain les envoie (aucun envoi automatique). Pas de rappel de signature **pour l'entreprise** : Vyra ne génère pas le contrat de mise à disposition, les rappels client portent sur les heures à valider seulement. Le lien du portail n'est jamais renvoyé (stocké haché) : le rappel dit de le réutiliser ou de répondre pour en recevoir un nouveau. Au plus 3 rappels en 14 jours par personne, un tous les 2 jours ; à planifier avec `python -m app.services.rappels` (cron), sinon bouton « Préparer les rappels » dans Messages.
 - **Clé de chiffrement :** `WORK2000_ENCRYPTION_KEY` perdue ou changée rend le RIB et le numéro de sécu illisibles ; il n'y a pas de rotation de clé.
 - **Doublon d'envoi :** détecté par couple candidat/entreprise (`raisons_blocage`), alors que la base n'impose l'unicité que par triplet candidat/entreprise/périmètre. Les documents (MCD RG5 et RG6) décrivent les deux.
 - **Localisation :** le scoring compare des noms de ville ; la distance réelle et le rayon ne sont pas calculés.
@@ -252,5 +259,14 @@ python -m app.services.comptes creer-admin --email x --nom "Nom"   # premier adm
 - **Veille de l'agent :** la liste est recalculée à chaque appel, et l'en-tête l'appelle à chaque changement de page (compteur) : rapide pour une agence, à mettre en cache au-delà de quelques milliers de fiches. Le repos de 11 h et les 48 h par semaine ne sont vérifiés que sur les créneaux courts (moins de 14 h) : une affectation sur plusieurs jours n'a pas d'horaires journaliers. La période d'essai suit la règle générale de l'intérim (2, 3 ou 5 jours travaillés selon la durée), jours fériés ignorés : à faire confirmer. Le récapitulatif par mail n'a pas de mémoire : lancé deux fois, il renvoie les mêmes points. « Tout oublier » (apprentissage) efface aussi les avis de la veille.
 - **Décor de saison :** dessins SVG animés en CSS, derrière le contenu de l'en-tête (ils passent sous les boutons sans les gêner) ; avec « animations réduites », seule la phrase du mois reste, immobile ; le choix est propre au navigateur. La largeur de la banderole est estimée d'après le nombre de caractères (un texte très long déborde un peu). Les dates de fête sont fixes par mois, sauf Pâques (calculé) ; une fête à date variable (Mardi gras, Pentecôte) n'a pas de décor propre.
 - **Espace personnel :** un compte « personnel » est lié à une seule fiche (intérimaire ou candidat) ; supprimer la fiche invalide ses jetons. Le candidat n'a que son profil (pas de planning, d'absences ni de pièces). L'invitation est un lien de 7 jours qui réutilise la réinitialisation de mot de passe : si le mail ne part pas (pas de consentement ou de fournisseur), l'agence copie le lien et le transmet. Les avis « je ne peux pas » et les absences touchant une mission validée **ne changent rien** : ils remontent dans Signalements et l'agence décide. Absences déclarées par la personne : seules celles-ci sont retirables par elle.
+
+- **Relevés, portail, contrats, coffre-fort, acomptes (lot « Armado »)** :
+  - **Signature** : électronique **simple** (code à 6 chiffres envoyé par mail), pas **qualifiée** (eIDAS) ; elle prouve surtout que la personne a eu accès à sa boîte mail. Pour une valeur probante renforcée, brancher un prestataire de signature qualifiée (question ouverte).
+  - **Contrat** : texte produit par un modèle fixe, **pas un PDF** ; le modèle doit être validé par un juriste avant tout usage réel ; le contrat de mise à disposition (avec l'entreprise) et la DPAE ne sont pas générés. Seul le contrat de mission l'est.
+  - **RGPD** : l'effacement d'une personne vide son coffre-fort, ses messages et ses relevés, mais **garde les contrats signés** (conservation légale, durée à confirmer par le juridique) ; les acomptes restent sans identité.
+  - **Acompte** : on enregistre la décision, **aucun paiement** n'est déclenché (entiers en euros, `ACOMPTE_MAX_EUROS`).
+  - **Portail** : lien secret sans compte (empreinte stockée, 90 jours, révocable) : quiconque détient le lien agit au nom de l'entreprise ; à transmettre à une personne de confiance. Le lien n'est jamais renvoyé après sa création. Les envois de mail passent par le fournisseur configuré (Brevo non essayé sur un vrai compte).
+  - **Agenda `.ics`** : heures locales « flottantes » (sans fuseau), importées telles quelles par le calendrier du téléphone. « Disponibilités » = les absences déjà existantes.
+  - **Veille** : nouvelle catégorie « Demandes et heures » (relevé manquant ou contesté, besoin d'entreprise, contrat non signé, acompte ou message en attente) ; le texte des messages n'est jamais copié dans les constats.
 
 Pour l'exploitation (mise en service, HTTPS, sauvegardes, tâches planifiées, mises à jour), voir [DEPLOIEMENT.md](DEPLOIEMENT.md).
