@@ -36,6 +36,10 @@ class Settings:
     # Brevo (mails, SMS, WhatsApp par une seule clé d'API). Voir app/services/fournisseurs.py
     brevo_cle_api: str | None = os.environ.get("BREVO_CLE_API") or None
     brevo_expediteur_email: str | None = os.environ.get("BREVO_EXPEDITEUR_EMAIL") or None
+    #: Acompte maximal qu'une personne peut demander (en euros entiers).
+    acompte_max_euros: int = int(os.environ.get("ACOMPTE_MAX_EUROS", "300"))
+    #: Nom de l'agence tel qu'il figure sur les contrats générés.
+    agence_nom: str = os.environ.get("AGENCE_NOM", "L'agence")
     brevo_expediteur_nom: str = os.environ.get("BREVO_EXPEDITEUR_NOM", "Vyra")
     brevo_expediteur_sms: str | None = os.environ.get("BREVO_EXPEDITEUR_SMS") or None
     brevo_type_sms: str = os.environ.get("BREVO_TYPE_SMS", "transactional")

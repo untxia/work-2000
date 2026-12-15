@@ -9,7 +9,7 @@ const obligation = (surcharge: Partial<Obligation> = {}): Obligation => ({
   description: "Déclaration préalable à l'embauche, avant le début de la mission", statut: 'a_faire',
   echeance: '2026-11-02T08:00:00', delai: 'bientot', derniere_minute: false, valide_le: null, valide_par: null,
   transmis_le: null, reference: null, interimaire_nom: 'Marc Lacaze', entreprise_nom: 'Boucherie Lafont', mission_metier: 'Boucher',
-  mission_debut: '2026-11-02T08:00:00', ...surcharge,
+  mission_debut: '2026-11-02T08:00:00', contrat_statut: null, id_contrat: null, ...surcharge,
 })
 
 const json = (corps: unknown, statut = 200) =>

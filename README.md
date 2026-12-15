@@ -18,6 +18,11 @@ Vyra est une plateforme SaaS de gestion des talents conçue spécifiquement pour
 - **API CRUD complète** : Gestion des périmètres de recherche
 - **Explainabilité** : Breakdown détaillé des scores (conforme AI Act)
 - **Chaîne de matching** : De la création du périmètre à l'envoi de profils aux entreprises
+- **Gestion de l'intérim au quotidien** (inspirée d'Armado) : relevés d'heures validés par l'entreprise ou l'agence, portail entreprise (lien secret, besoins, heures), contrats de mission signés en ligne par code reçu par mail, coffre-fort de documents, demandes d'acompte et messages à l'agence, planning avec itinéraire et export `.ics`
+- **Agent de veille** : repère dossiers, contrats, RGPD, planning, heures et demandes en retard ; **prépare les rappels** (signature de contrat, heures à saisir ou à valider) que l'humain valide d'un clic
+- **Tableau de bord** : ce qui attend l'agence aujourd'hui (propositions, messages, demandes, heures à valider, retards, échéances), blocs personnalisables
+
+> Limites : signature électronique *simple* (pas eIDAS qualifiée), modèle de contrat à faire relire par un juriste, pas de rappel de signature côté entreprise (le contrat de mise à disposition n'est pas généré), envoi par Brevo testé avec de faux appels seulement. Détail dans `docs/ARCHITECTURE.md` (« Pièges connus »).
 
 ---
 

@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { preparerLesRappels } from '../../api/agent'
 import {
   configurationMessagerie,
   listerMessages,
@@ -264,15 +265,33 @@ export function MessagesPage() {
     }
   }
 
+  async function preparerRappels() {
+    try {
+      const rappels = await preparerLesRappels()
+      const ignores = Object.values(rappels.ignores).reduce((somme, n) => somme + n, 0)
+      traite(
+        `${rappels.prepares} rappel${rappels.prepares > 1 ? 's' : ''} préparé${rappels.prepares > 1 ? 's' : ''}, à valider ci-dessous` +
+          (ignores > 0 ? ` (${ignores} non relancé${ignores > 1 ? 's' : ''} : consentement, coordonnées manquantes ou déjà relancé).` : '.'),
+      )
+    } catch (e) {
+      setErreurAction(e as Error)
+    }
+  }
+
   const fournisseur = configuration.data?.fournisseur
 
   return (
     <>
       <div className="entete">
         <h1>Messages</h1>
-        <button type="button" className="btn" onClick={() => setNouveau(true)}>
-          + Envoyer un message
-        </button>
+        <span className="actions">
+          <button type="button" className="btn secondaire" onClick={preparerRappels}>
+            Préparer les rappels de l'agent
+          </button>
+          <button type="button" className="btn" onClick={() => setNouveau(true)}>
+            + Envoyer un message
+          </button>
+        </span>
       </div>
 
       {fournisseur === 'aucun' && (

@@ -184,7 +184,7 @@ Une affectation est **proposée** (par un humain ou par l'agent IA, champ `origi
 | Méthode | Route | Description | Succès | Erreurs |
 |---|---|---|---|---|
 | GET | `/missions/?statut&recherche&skip&limit` | Liste, par date de début ; recherche sur métier, ville, nom de l'entreprise | 200 | 422 |
-| POST | `/missions/` | Crée une mission (`id_entreprise`, `metier`, `localisation`, `date_debut`, `date_fin` obligatoires ; `nombre_postes` défaut 1, `id_perimetre`) | 201 | 404, 422 |
+| POST | `/missions/` | Crée une mission (`origine` et `precisions` sont renvoyés ; `origine` vaut `entreprise` pour un besoin venu du portail ; `id_entreprise`, `metier`, `localisation`, `date_debut`, `date_fin` obligatoires ; `nombre_postes` défaut 1, `id_perimetre`) | 201 | 404, 422 |
 | GET | `/missions/{id}` | Détail | 200 | 404 |
 | PATCH | `/missions/{id}` | Modifie ; `statut` suit `ajoutee` → `en_cours` → `finie`, ou `annulee` | 200 | 404, 409 (transition), 422 |
 | GET | `/missions/{id}/interimaires-disponibles` | Intérimaires proposables : sans créneau validé qui chevauche la mission et pas déjà proposés ou validés dessus | 200 | 404 |
@@ -252,6 +252,67 @@ Les intérimaires et les candidats ont leur **propre compte** (rôles `interimai
 
 **Côté agence**, pour ce que la personne dépose : `GET /interimaires/{id}/documents/{doc}/fichier` (téléchargement), `PATCH /interimaires/{id}/documents/{doc}/verification` (`{"verification": "verifie" | "refuse", "commentaire"}` ; un refus s'explique), et `reponse_interimaire`, `reponse_le`, `reponse_motif` sur les affectations ; les absences du calendrier portent `origine` (`agence` ou `interimaire`).
 
+## Relevés d'heures — `/releves`
+
+Heures réellement faites sur un créneau validé : un relevé par affectation (`saisi` → `valide` ou `conteste`). Agence : administrateurs et recruteurs ; lecture seule pour les lecteurs.
+
+| Méthode | Route | Description | Codes |
+|---|---|---|---|
+| GET | `/releves?statut&id_mission&id_interimaire&du&au&skip&limit` | Liste | 200 |
+| GET | `/releves/manquants` | Créneaux terminés depuis plus de 24 h (30 jours) sans relevé | 200 |
+| PUT | `/releves/affectation/{id}` | `{debut, fin, pause_minutes}` : saisit ou corrige pour la personne | 200, 404, 409 (déjà validé), 422 |
+| POST | `/releves/{id}/valider` | Valide (rouvre un relevé contesté) | 200, 404 |
+| POST | `/releves/{id}/contester` | `{motif}` | 200, 404, 409 |
+| GET | `/releves/export.csv?du&au` | Heures **validées** de la période (`du` et `au` obligatoires) | 200, 422 |
+
+La personne passe par `GET /moi/releves` (ses créneaux avec leur relevé) et `PUT /moi/releves/{id_affectation}`.
+
+## Portail entreprise — `/portail`
+
+Pas de compte : le **lien secret** donné par l'agence (jeton en `Authorization: Bearer`, empreinte stockée, 90 jours, révocable) n'ouvre que les données de son entreprise. Création et révocation côté agence : `GET/POST /entreprises-utilisatrices/{id}/acces` (`{libelle, envoyer}` ; la réponse de création contient `lien`, montré une seule fois) et `POST /entreprises-utilisatrices/{id}/acces/{id_acces}/revoquer`.
+
+| Méthode | Route | Description | Codes |
+|---|---|---|---|
+| GET | `/portail/moi` | Entreprise et fin de validité du lien | 200, 401 |
+| GET | `/portail/missions` | Ses missions, avec les intérimaires confirmés | 200 |
+| POST | `/portail/besoins` | Exprime un besoin : crée une mission `origine=entreprise` (20 besoins ouverts au plus) ; l'agent propose des profils si `AGENT_PROPOSITION_AUTO` | 201, 409, 422 |
+| POST | `/portail/besoins/{id}/annuler` | Annule un besoin non encore traité | 200, 404, 409 |
+| GET | `/portail/releves?statut` | Heures à valider | 200 |
+| POST | `/portail/releves/{id}/valider` | Valide | 200, 404 |
+| POST | `/portail/releves/{id}/contester` | `{motif}` | 200, 404, 409 |
+
+## Contrats signés — `/contrats`, `/moi/contrats`, coffre-fort
+
+Le texte du contrat de mission vient d'un **modèle fixe** (`services/contrats.py`), jamais d'un modèle de langage, et seulement d'une formalité `contrat_mission` **validée par un humain**. La personne signe avec un **code à 6 chiffres envoyé par mail** (10 minutes, 5 essais, renvoi toutes les 60 s) : signature électronique **simple**, pas qualifiée (eIDAS). Texte, pas PDF.
+
+| Méthode | Route | Description | Codes |
+|---|---|---|---|
+| GET | `/contrats?statut&skip&limit` | Liste | 200 |
+| GET | `/contrats/{id}` | Détail avec texte et empreinte | 200, 404 |
+| PUT | `/contrats/obligation/{id_obligation}` | `{motif_recours, salarie_remplace, qualification, remuneration_horaire}` : génère (ou remplace un contrat non signé) | 200, 404, 409, 422 |
+| POST | `/contrats/{id}/annuler` | Annule un contrat non signé | 200, 404, 409 |
+| GET | `/moi/contrats`, `/moi/contrats/{id}` | Contrats de la personne | 200, 404 |
+| POST | `/moi/contrats/{id}/code` | Envoie le code par mail (409 si déjà signé ou renvoi trop rapproché, 503 si le mail ne part pas) | 204, 404, 409, 503 |
+| POST | `/moi/contrats/{id}/signer` | `{code}` : signe | 200, 409, 422 |
+| GET | `/moi/contrats/{id}/telecharger` | Texte du contrat | 200 |
+| GET/POST | `/interimaires/{id}/coffre` | Liste ; dépose `{categorie, libelle, nom_fichier, contenu}` (base64, PDF, JPEG ou PNG, 3 Mo) | 200, 201, 422 |
+| GET/DELETE | `/interimaires/{id}/coffre/{doc}[/fichier]` | Télécharge ; retire | 200, 204, 404 |
+| GET | `/moi/coffre`, `/moi/coffre/{doc}/fichier` | Coffre-fort de la personne | 200, 404 |
+
+## Demandes des personnes — `/acomptes`, `/messages-recus`, `/moi`
+
+| Méthode | Route | Description | Codes |
+|---|---|---|---|
+| GET/POST | `/moi/acomptes` | Mes demandes ; demande `{montant_euros}` (entier, au plus `ACOMPTE_MAX_EUROS`, une seule en attente) | 200, 201, 409, 422 |
+| GET/POST | `/moi/messages-agence` | Mes messages ; écrit `{contenu}` (1000 caractères, 10 en attente) | 200, 201, 409, 422 |
+| GET | `/moi/planning.ics` | Mon planning à venir au format agenda | 200 |
+| GET | `/acomptes?statut` | Agence : demandes d'acompte | 200 |
+| POST | `/acomptes/{id}/accorder` · `/refuser` | Décision (`{motif}` obligatoire au refus) ; **aucun paiement** | 200, 404, 409 |
+| GET | `/messages-recus?traites` | Agence : messages reçus | 200 |
+| POST | `/messages-recus/{id}/traiter` | Marque comme traité | 200, 404 |
+
+`GET /moi/planning` renvoie aussi, pour chaque créneau, `adresse` et `itineraire` (lien de carte).
+
 ## Messages — `/messages`
 
 Un message est **préparé**, relu, puis **validé d'un clic** pour partir. Cycle : `a_valider` → `envoye`, `refuse` ou `echec` ; un message en échec peut être renvoyé. L'envoi réel passe par un fournisseur choisi par `MESSAGERIE_FOURNISSEUR` (`aucun` par défaut, `journal` = simulation, `smtp` = mails, `brevo` = mails, SMS et WhatsApp). Règles : [services/messagerie.py](../apps/api/app/services/messagerie.py).
@@ -283,7 +344,7 @@ Un message est **préparé**, relu, puis **validé d'un clic** pour partir. Cycl
 
 ## Échéances légales — `/obligations`
 
-Quand une affectation est **validée**, trois formalités sont créées : la **DPAE**, le **contrat de mission** et le **contrat de mise à disposition**. L'application suit leur échéance et la validation humaine ; elle **ne génère ni ne transmet** les documents. Délais retenus (à faire confirmer par votre service juridique, jours fériés non pris en compte) : DPAE avant le début de la mission ; contrats sous 2 jours ouvrables après le début. Règles : [services/obligations.py](../apps/api/app/services/obligations.py).
+Quand une affectation est **validée**, trois formalités sont créées : la **DPAE**, le **contrat de mission** et le **contrat de mise à disposition**. L'application suit leur échéance et la validation humaine ; elle **ne transmet pas** les documents. Le **contrat de mission** peut être généré depuis la formalité validée (voir « Contrats signés » plus bas) ; la DPAE et le contrat de mise à disposition ne sont pas générés. Délais retenus (à faire confirmer par votre service juridique, jours fériés non pris en compte) : DPAE avant le début de la mission ; contrats sous 2 jours ouvrables après le début. Règles : [services/obligations.py](../apps/api/app/services/obligations.py).
 
 | Méthode | Route | Description | Succès | Erreurs |
 |---|---|---|---|---|
@@ -293,6 +354,8 @@ Quand une affectation est **validée**, trois formalités sont créées : la **D
 | POST | `/obligations/{id}/transmettre` | `{"reference": "..."}` : enregistre que le document est parti (la formalité doit être validée) | 200 | 404, 409 |
 
 **Statuts** : `a_faire`, `valide`, `transmis`, `annule`. **Délai** (calculé) : `traite`, `en_retard`, `bientot` (sous 2 jours), `dans_les_delais`. `derniere_minute` est vrai quand la formalité est créée moins de 48 h avant le début de la mission.
+
+`ObligationOut` porte aussi `contrat_statut` (`a_signer`, `signe`, `annule`, ou `null`) et `id_contrat`.
 
 **Annulation** : annuler une affectation ou une mission annule ses formalités non transmises ; une formalité déjà transmise reste et est à défaire à la main.
 
@@ -339,4 +402,5 @@ Ce qui fait apprendre : valider une proposition, refuser une proposition (annule
 et la réponse « je suis là » ou « je ne peux pas » de l'intérimaire.
 | GET | `/agent/vigilance` | agence | Veille de l'agent : constats (dossiers, contrats, RGPD, planning) du plus urgent au moins urgent, avec la proposition d'action, comptes par catégorie |
 | POST | `/agent/vigilance/avis` | agence | `{"cle", "type", "avis": "utile" \| "inutile"}` : l'agent ajuste l'importance de ce type de constat ; « inutile » masque le constat 30 jours (204) |
+| POST | `/agent/rappels` | agence | L'agent **prépare** (n'envoie jamais) les rappels : contrat à signer, heures à saisir ou à corriger (personne), heures à valider (entreprise). Messages `a_valider` → `{prepares, ids_messages, ignores}` ; `ignores` compte, par raison, ceux non relancés (sans consentement, sans coordonnées, déjà relancé, 3 rappels en 14 jours) |
 | POST | `/agent/vigilance/recapitulatif` | admin | Envoie tout de suite aux administrateurs actifs, par mail, les points urgents de la veille → `{points, destinataires, envoye, raison}` (`raison` : rien d'urgent, aucun administrateur, envoi impossible) |

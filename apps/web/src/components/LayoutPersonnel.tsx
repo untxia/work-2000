@@ -8,8 +8,8 @@ import { ErrorBanner } from './ErrorBanner'
 import { Marque } from './Marque'
 
 /**
- * Cadre de l'espace personnel d'un intérimaire ou d'un candidat : simple et pensé pour le téléphone (en-tête, quatre
- * onglets, contenu). Un candidat n'a que son profil : le planning, les absences et les pièces sont réservés aux
+ * Cadre de l'espace personnel d'un intérimaire ou d'un candidat : simple et pensé pour le téléphone (en-tête, des
+ * onglets, contenu). Un candidat n'a que son profil : le planning, les heures, les absences, les documents, les demandes et les pièces sont réservés aux
  * intérimaires. Les écrans lisent le profil par `useEspace()`.
  */
 export function LayoutPersonnel() {
@@ -47,7 +47,10 @@ export function LayoutPersonnel() {
           {interimaire && (
             <>
               <NavLink to="/mon-espace/planning">Planning</NavLink>
+              <NavLink to="/mon-espace/heures">Heures</NavLink>
               <NavLink to="/mon-espace/absences">Absences</NavLink>
+              <NavLink to="/mon-espace/documents">Documents</NavLink>
+              <NavLink to="/mon-espace/demandes">Demandes</NavLink>
               <NavLink to="/mon-espace/pieces">
                 Pièces
                 {manquants > 0 && (

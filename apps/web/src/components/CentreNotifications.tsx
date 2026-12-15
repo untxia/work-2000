@@ -16,7 +16,7 @@ interface Rubrique {
   total: number
 }
 
-function rubriques({ propositions, messages, echeances, relances, signalements, nombreDeSignalements, veille }: ATraiter): Rubrique[] {
+function rubriques({ propositions, messages, echeances, relances, signalements, nombreDeSignalements, veille, demandes }: ATraiter): Rubrique[] {
   return [
     {
       cle: 'propositions',
@@ -56,6 +56,13 @@ function rubriques({ propositions, messages, echeances, relances, signalements, 
       vers: '/vigilance',
       lignes: veille.map((c) => `${c.libelle} : ${c.titre}`),
       total: veille.length,
+    },
+    {
+      cle: 'demandes',
+      titre: 'Demandes des intérimaires',
+      vers: '/demandes',
+      lignes: [`${demandes} acompte${demandes > 1 ? 's' : ''} ou message${demandes > 1 ? 's' : ''} à traiter`],
+      total: demandes,
     },
     {
       cle: 'relances',

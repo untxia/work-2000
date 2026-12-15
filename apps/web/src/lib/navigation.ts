@@ -1,5 +1,5 @@
 /** Compteurs affichés à côté d'une entrée du menu (valeurs lues dans Layout). */
-export type Compteur = 'propositions' | 'messages' | 'echeances' | 'signalements' | 'veille'
+export type Compteur = 'propositions' | 'messages' | 'echeances' | 'signalements' | 'veille' | 'demandes'
 
 export interface EntreeMenu {
   vers: string
@@ -21,6 +21,8 @@ export const ENTREES: EntreeMenu[] = [
   { vers: '/messages', libelle: 'Messages', raccourci: 'm', compteur: 'messages' },
   { vers: '/echeances', libelle: 'Échéances', raccourci: 'e', compteur: 'echeances' },
   { vers: '/signalements', libelle: 'Signalements', raccourci: 'l', compteur: 'signalements' },
+  { vers: '/releves', libelle: 'Relevés d\'heures', raccourci: 'h' },
+  { vers: '/demandes', libelle: 'Demandes', raccourci: 'b', compteur: 'demandes' },
   { vers: '/vigilance', libelle: 'Veille de l\'agent', raccourci: 'z', compteur: 'veille' },
   { vers: '/missions', libelle: 'Missions', raccourci: 'o' },
   { vers: '/interimaires', libelle: 'Intérimaires', raccourci: 'i' },

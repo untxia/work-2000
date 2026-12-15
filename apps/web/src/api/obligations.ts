@@ -23,6 +23,9 @@ export interface Obligation {
   entreprise_nom: string
   mission_metier: string
   mission_debut: string
+  /** État du contrat généré, `null` tant qu'il n'est pas généré. */
+  contrat_statut: 'a_signer' | 'signe' | 'annule' | null
+  id_contrat: number | null
 }
 
 export const listerObligations = (statut?: StatutObligation) =>

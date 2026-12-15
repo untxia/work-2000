@@ -1,5 +1,7 @@
 """Entreprises utilisatrices (clientes) — Phase 4."""
 
+import logging
+from datetime import datetime
 from typing import Optional
 
 from fastapi import APIRouter, Depends, HTTPException, Query
@@ -9,9 +11,12 @@ from sqlalchemy.orm import Session
 from app import models as m
 from app.database import get_db
 from app.recherche import filtrer_par_texte
+from app.security import Acteur, exiger_gestionnaire
+from app.services import fournisseurs, portail
 from app.valeurs import Canal
 
 router = APIRouter(prefix="/entreprises-utilisatrices", tags=["entreprises"])
+logger = logging.getLogger(__name__)
 
 
 class EntrepriseCreate(BaseModel):
@@ -108,3 +113,85 @@ def refuser_profils(id_entreprise: int, body: RefusBody, db: Session = Depends(g
     e.motif_refus = body.motif
     db.commit()
     return e
+
+
+class AccesIn(BaseModel):
+    libelle: Optional[str] = None
+    #: Envoie le lien par mail à l'adresse de contact de l'entreprise.
+    envoyer: bool = False
+
+
+class AccesOut(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+    id_acces: int
+    libelle: Optional[str]
+    cree_le: datetime
+    expire_le: datetime
+    revoque_le: Optional[datetime]
+    dernier_acces: Optional[datetime]
+
+
+class AccesCree(AccesOut):
+    #: Lien complet du portail : montré une seule fois (seule son empreinte est conservée).
+    lien: str
+    envoye: bool
+
+
+def _acces(db: Session, id_entreprise: int, id_acces: int) -> m.AccesEntreprise:
+    acces = db.get(m.AccesEntreprise, id_acces)
+    if acces is None or acces.id_entreprise != id_entreprise:
+        raise HTTPException(status_code=404, detail="Accès non trouvé")
+    return acces
+
+
+@router.get("/{id_entreprise}/acces", response_model=list[AccesOut])
+def lister_les_acces(id_entreprise: int, db: Session = Depends(get_db)):
+    """Les liens du portail de l'entreprise (actifs, expirés ou révoqués), du plus récent au plus ancien."""
+    _entreprise(db, id_entreprise)
+    return (
+        db.query(m.AccesEntreprise)
+        .filter(m.AccesEntreprise.id_entreprise == id_entreprise)
+        .order_by(m.AccesEntreprise.id_acces.desc())
+        .all()
+    )
+
+
+@router.post("/{id_entreprise}/acces", response_model=AccesCree, status_code=201)
+def creer_un_acces(
+    id_entreprise: int,
+    body: AccesIn,
+    db: Session = Depends(get_db),
+    _: Acteur = Depends(exiger_gestionnaire),
+):
+    """Crée un lien d'accès au portail (besoins, validation des heures) ; le lien n'est montré qu'ici."""
+    entreprise = _entreprise(db, id_entreprise)
+    acces, lien = portail.creer_acces(db, entreprise, body.libelle)
+    db.commit()
+    envoye = False
+    if body.envoyer:
+        texte = (
+            f"Bonjour,\n\nVoici votre accès au portail Vyra de l'agence : vous y indiquez vos besoins en "
+            f"intérimaires et vous validez les heures effectuées.\n\n{lien}\n\n"
+            f"Ce lien est personnel et valable {portail.VALIDITE_JOURS} jours : ne le transférez pas."
+        )
+        try:
+            fournisseurs.fournisseur_pour("email").envoyer(
+                "email", entreprise.email_contact, "Votre accès au portail Vyra", texte
+            )
+            envoye = True
+        except fournisseurs.ErreurEnvoi as e:
+            logger.warning("Accès au portail : le mail n'a pas pu partir (%s)", e)
+    return AccesCree(**AccesOut.model_validate(acces).model_dump(), lien=lien, envoye=envoye)
+
+
+@router.post("/{id_entreprise}/acces/{id_acces}/revoquer", response_model=AccesOut)
+def revoquer_un_acces(
+    id_entreprise: int,
+    id_acces: int,
+    db: Session = Depends(get_db),
+    _: Acteur = Depends(exiger_gestionnaire),
+):
+    acces = _acces(db, id_entreprise, id_acces)
+    portail.revoquer(acces)
+    db.commit()
+    return acces

@@ -44,9 +44,11 @@ export function effacerJeton(): void {
 type Parametres = Record<string, string | number | boolean | undefined>
 
 interface Options {
-  method?: 'GET' | 'POST' | 'PATCH' | 'DELETE'
+  method?: 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE'
   body?: unknown
   params?: Parametres
+  /** Jeton à utiliser à la place de celui de la connexion (le portail d'une entreprise a son propre lien). */
+  jeton?: string
 }
 
 function construireUrl(chemin: string, params?: Parametres): string {
@@ -68,10 +70,10 @@ function messageErreur(corps: unknown, statut: number): string {
   return `Erreur ${statut}`
 }
 
-export async function requete<T>(chemin: string, { method = 'GET', body, params }: Options = {}): Promise<T> {
+export async function requete<T>(chemin: string, { method = 'GET', body, params, jeton: jetonImpose }: Options = {}): Promise<T> {
   const entetes: Record<string, string> = {}
   if (body !== undefined) entetes['Content-Type'] = 'application/json'
-  const jeton = lireJeton()
+  const jeton = jetonImpose ?? lireJeton()
   if (jeton) entetes.Authorization = `Bearer ${jeton}`
 
   let reponse: Response

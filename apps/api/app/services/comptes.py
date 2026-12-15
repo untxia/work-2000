@@ -133,7 +133,8 @@ def reinitialiser_essais() -> None:
     _demandes.clear()
 
 
-def _secret() -> str:
+def secret() -> str:
+    """Secret du serveur, dont dérivent les clés de jetons, de liens et de codes de signature."""
     if settings.jwt_secret:
         return settings.jwt_secret
     # Développement : secret propre au processus ; les jetons deviennent invalides au redémarrage.
@@ -148,13 +149,13 @@ _secret_ephemere: str | None = None
 
 def creer_jeton(utilisateur: m.Utilisateur) -> str:
     expire = datetime.now(timezone.utc) + timedelta(hours=settings.jeton_duree_heures)
-    return jwt.encode({"sub": str(utilisateur.id_utilisateur), "exp": expire}, _secret(), algorithm="HS256")
+    return jwt.encode({"sub": str(utilisateur.id_utilisateur), "exp": expire}, secret(), algorithm="HS256")
 
 
 def lire_jeton(jeton: str) -> int | None:
     """Identifiant de l'utilisateur d'un jeton valide, ou None (invalide, expiré ou falsifié)."""
     try:
-        charge = jwt.decode(jeton, _secret(), algorithms=["HS256"])
+        charge = jwt.decode(jeton, secret(), algorithms=["HS256"])
         return int(charge["sub"])
     except (jwt.PyJWTError, KeyError, ValueError):
         return None
@@ -162,7 +163,7 @@ def lire_jeton(jeton: str) -> int | None:
 
 def _cle_liens() -> str:
     """Clé propre aux liens de réinitialisation : un jeton de connexion ne peut pas servir de lien, ni l'inverse."""
-    return hmac.new(_secret().encode(), b"reinitialisation", hashlib.sha256).hexdigest()
+    return hmac.new(secret().encode(), b"reinitialisation", hashlib.sha256).hexdigest()
 
 
 def _empreinte(utilisateur: m.Utilisateur) -> str:
@@ -188,7 +189,7 @@ def _utilisateur_du_lien(db: Session, jeton: str) -> m.Utilisateur:
     return utilisateur
 
 
-def _base_des_liens() -> str | None:
+def base_des_liens() -> str | None:
     """Adresse de l'interface pour les liens envoyés (sans « / » final) ; `None` si elle n'est pas connue."""
     base = settings.url_publique or (None if settings.is_production else _URL_DEVELOPPEMENT)
     return base.rstrip("/") if base else None
@@ -209,7 +210,7 @@ def demander_reinitialisation(db: Session, email: str) -> None:
     utilisateur = db.query(m.Utilisateur).filter(m.Utilisateur.email == email).first()
     if utilisateur is None or not utilisateur.actif:
         return
-    base = _base_des_liens()
+    base = base_des_liens()
     if base is None:
         logger.warning("Mot de passe oublié : APP_URL_PUBLIQUE n'est pas définie, aucun lien n'a pu être envoyé")
         return
@@ -288,7 +289,7 @@ def inviter(db: Session, personne: m.Interimaire | m.Candidat) -> Invitation:
         db.commit()
     jeton = creer_lien_reinitialisation(utilisateur, DUREE_INVITATION)
     chemin = f"/reinitialiser?jeton={jeton}"
-    base = _base_des_liens()
+    base = base_des_liens()
     lien = f"{base}{chemin}" if base else chemin
     envoye, raison = _envoyer_invitation(personne, utilisateur, lien if base else None)
     return Invitation(utilisateur, lien if utilisateur.derniere_connexion is None else None, cree, envoye, raison)

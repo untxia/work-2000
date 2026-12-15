@@ -74,6 +74,8 @@ class MissionOut(BaseModel):
     date_fin: datetime
     nombre_postes: int
     statut: str
+    origine: str
+    precisions: Optional[str]
     entreprise_nom: str = ""
     entreprise_secteur: Optional[str] = None
 

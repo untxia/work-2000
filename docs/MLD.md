@@ -75,8 +75,8 @@ Le script SQL PostgreSQL complet est dans [schema.sql](schema.sql) ; en producti
 **agent_avis** (**id_avis**, cle, type_constat, avis, donne_le, jusqu_au)
 - `CK` avis ∈ {utile, inutile} ; index (cle)
 
-**mission** (**id_mission**, #id_entreprise, #id_perimetre, metier, localisation, date_debut, date_fin, nombre_postes, statut, cree_le)
-- `CK` date_fin ≥ date_debut ; nombre_postes ≥ 1 ; statut ∈ {ajoutee, en_cours, finie, annulee}
+**mission** (**id_mission**, #id_entreprise, #id_perimetre, metier, localisation, date_debut, date_fin, nombre_postes, statut, origine, precisions, cree_le)
+- `CK` date_fin ≥ date_debut ; nombre_postes ≥ 1 ; statut ∈ {ajoutee, en_cours, finie, annulee} ; origine ∈ {agence, entreprise}
 - id_entreprise → entreprise_utilisatrice (pas de cascade) ; id_perimetre → perimetre_recherche (mis à NULL)
 
 **affectation** (**id_affectation**, #id_mission, #id_interimaire, debut, fin, statut, origine, valide_le, motif, motif_absence, pause_minutes, note, reponse_interimaire, reponse_le, reponse_motif, cree_le)
@@ -84,6 +84,25 @@ Le script SQL PostgreSQL complet est dans [schema.sql](schema.sql) ; en producti
 - `CK` fin > debut ; statut ∈ {propose, valide, annule} ; origine ∈ {manuel, agent}
 - id_mission → mission (cascade) ; id_interimaire → interimaire (pas de cascade : le planning garde sa trace)
 - Règle applicative : pas deux affectations `valide` qui se chevauchent pour un même intérimaire
+
+**releve_heures** (**id_releve**, #id_affectation, debut, fin, pause_minutes, statut, saisi_par, saisi_le, valide_par, valide_le, motif_contestation)
+- `UQ` id_affectation ; `CK` fin > debut ; pause_minutes ≥ 0 ; statut ∈ {saisi, valide, conteste} ; saisi_par ∈ {interimaire, agence} ; valide_par ∈ {entreprise, agence}
+- id_affectation → affectation (cascade) ; index (statut)
+
+**acces_entreprise** (**id_acces**, #id_entreprise, empreinte, libelle, cree_le, expire_le, revoque_le, dernier_acces)
+- `UQ` empreinte ; id_entreprise → entreprise_utilisatrice (cascade)
+
+**contrat** (**id_contrat**, #id_obligation, statut, contenu, empreinte, code_hash, code_envoye_le, code_expire_le, tentatives, signe_le, cree_le)
+- `UQ` id_obligation ; `CK` statut ∈ {a_signer, signe, annule} ; id_obligation → obligation_contrat (cascade)
+
+**document_coffre** (**id_document**, #id_interimaire, categorie, libelle, nom_fichier, type_mime, taille, contenu, depose_le, depose_par)
+- `CK` categorie ∈ {bulletin_paie, autre} ; id_interimaire → interimaire (cascade)
+
+**demande_acompte** (**id_demande**, #id_interimaire, montant_euros, statut, demande_le, traite_le, traite_par, motif_refus)
+- `CK` montant_euros > 0 ; statut ∈ {en_attente, accordee, refusee} ; id_interimaire → interimaire (cascade) ; index (statut)
+
+**message_agence** (**id_message**, #id_interimaire, contenu, envoye_le, traite_le, traite_par)
+- id_interimaire → interimaire (cascade) ; index (traite_le)
 
 ## Index
 
@@ -94,6 +113,9 @@ Le script SQL PostgreSQL complet est dans [schema.sql](schema.sql) ; en producti
 | ix_candidat_localisation_exp | candidat(localisation, experience_annees) | recherche de candidats |
 | ix_mission_statut_debut | mission(statut, date_debut) | liste des missions par statut |
 | ix_affectation_interimaire_debut | affectation(id_interimaire, debut) | planning d'un intérimaire et détection des chevauchements |
+| ix_releve_statut | releve_heures(statut) | relevés à valider |
+| ix_acompte_statut | demande_acompte(statut) | acomptes en attente |
+| ix_message_agence_traite | message_agence(traite_le) | messages à traiter |
 
 Les clés primaires et contraintes `UQ` créent leurs propres index.
 

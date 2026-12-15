@@ -70,6 +70,41 @@ MODELES: dict[str, Modele] = {
         "Si vous souhaitez rester dans notre base, répondez simplement à ce message.\n\n"
         "Cordialement,\nWork 2000",
     ),
+    # Rappels préparés par l'agent (services/rappels.py) : ils ne contiennent que le nom du destinataire et la liste
+    # des créneaux concernés, jamais de données sensibles ni de lien secret.
+    "rappel_signature_contrat": Modele(
+        "Rappel : contrat à signer",
+        "Votre contrat de mission est à signer",
+        "Bonjour {prenom},\n\n"
+        "Vous avez un contrat de mission en attente de signature :\n{liste}\n\n"
+        "Pour le signer, connectez-vous à votre espace Vyra ({lien}), onglet Documents : vous recevrez un code par mail.\n\n"
+        "Cordialement,\nWork 2000",
+    ),
+    "rappel_heures_a_saisir": Modele(
+        "Rappel : heures à saisir",
+        "Merci de saisir vos heures travaillées",
+        "Bonjour {prenom},\n\n"
+        "Nous n'avons pas encore reçu vos heures pour :\n{liste}\n\n"
+        "Merci de les saisir dans votre espace Vyra ({lien}), onglet Heures.\n\n"
+        "Cordialement,\nWork 2000",
+    ),
+    "rappel_heures_a_corriger": Modele(
+        "Rappel : heures contestées à corriger",
+        "Vos heures sont à corriger",
+        "Bonjour {prenom},\n\n"
+        "Vos heures ont été contestées pour :\n{liste}\n\n"
+        "Merci de les corriger dans votre espace Vyra ({lien}), onglet Heures : le motif y est indiqué.\n\n"
+        "Cordialement,\nWork 2000",
+    ),
+    "rappel_validation_heures": Modele(
+        "Rappel : heures à valider par l'entreprise",
+        "Heures de vos intérimaires à valider",
+        "Bonjour,\n\n"
+        "Des heures attendent votre validation :\n{liste}\n\n"
+        "Vous pouvez les valider ou les contester depuis votre portail, avec le lien d'accès que nous vous avons transmis. "
+        "Si vous l'avez perdu, répondez à ce message : nous vous en enverrons un nouveau.\n\n"
+        "Cordialement,\nWork 2000",
+    ),
 }
 
 

@@ -17,16 +17,25 @@ from app.database import engine
 from app.routers import (
     agent,
     candidats,
+    coffre,
     competences,
+    contrats,
+    demandes,
     entreprises,
     envois,
     interimaires,
     messages,
     missions,
     moi,
+    moi_coffre,
+    moi_contrats,
+    moi_demandes,
+    moi_releves,
     obligations,
     perimetres,
     planning,
+    portail,
+    releves,
     rgpd,
     signalements,
 )
@@ -86,15 +95,19 @@ async def _donnee_illisible(request: Request, exc: DonneeIllisible):
 
 for r in (
     perimetres.router, candidats.router, competences.router, entreprises.router, envois.router,
-    interimaires.router, missions.router, missions.affectations_router, rgpd.router,
+    interimaires.router, contrats.router, coffre.router, missions.router, missions.affectations_router, rgpd.router,
     messages.router, obligations.router, planning.router, planning.indisponibilites_router, signalements.router,
-    agent.router,
+    agent.router, releves.router, demandes.acomptes_router, demandes.messages_router,
 ):
     app.include_router(r, dependencies=[Depends(authentifier)])
 
 # La connexion est publique ; le profil exige un compte ; les comptes exigent un administrateur.
-# L'espace personnel a sa propre règle d'accès (comptes du personnel seulement : voir routers/moi.py).
-for r in (connexion_router, profil_router, invitations_router, utilisateurs_router, moi.router):
+# L'espace personnel a sa propre règle d'accès (comptes du personnel seulement : voir routers/moi.py) ; le portail des
+# entreprises aussi (lien secret : voir routers/portail.py).
+for r in (
+    connexion_router, profil_router, invitations_router, utilisateurs_router,
+    moi.router, moi_releves.router, moi_contrats.router, moi_coffre.router, moi_demandes.router, portail.router,
+):
     app.include_router(r)
 
 

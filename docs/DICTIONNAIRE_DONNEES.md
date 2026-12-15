@@ -290,6 +290,8 @@ constat, `inutile` le fait descendre et masque ce constat 30 jours. Aucune donn�
 | date_fin | TIMESTAMP | ✓ | ≥ date_debut | Fin |
 | nombre_postes | INTEGER | ✓ | ≥ 1, défaut 1 | Postes à pourvoir |
 | statut | VARCHAR(20) | ✓ | `ajoutee` (défaut), `en_cours`, `finie`, `annulee` ; `finie` et `annulee` sont définitifs | Avancement |
+| origine | VARCHAR(20) | ✓ | `agence` (défaut), `entreprise` (besoin exprimé depuis le portail) | Qui a demandé la mission |
+| precisions | TEXT | | 1000 caractères au plus | Précisions de l'entreprise sur son besoin |
 | cree_le | TIMESTAMP | ✓ | défaut `now()` | Date de création |
 
 Index : `ix_mission_statut_debut (statut, date_debut)`.
@@ -338,6 +340,108 @@ Formalité liée à une affectation validée : DPAE, contrat de mission, contrat
 
 Index : `ix_obligation_statut_echeance (statut, echeance)`.
 
+## releve_heures
+
+Heures réellement faites sur un créneau validé. Un seul relevé par affectation ; les heures prévues restent sur l'affectation. Saisi par la personne (ou l'agence pour elle), validé ou contesté par l'entreprise (portail) ou l'agence. Seuls les relevés `valide` s'exportent (CSV pour la paie).
+
+| Champ | Type | Obl. | Règle / valeurs | Description |
+|---|---|---|---|---|
+| id_releve | SERIAL | ✓ | PK | Identifiant |
+| id_affectation | INTEGER | ✓ | FK → affectation, cascade ; UQ | Créneau concerné |
+| debut | TIMESTAMP | ✓ | | Début réel |
+| fin | TIMESTAMP | ✓ | > debut | Fin réelle |
+| pause_minutes | INTEGER | ✓ | défaut 0, ≥ 0 | Pause non travaillée |
+| statut | VARCHAR(20) | ✓ | `saisi` (défaut), `valide`, `conteste` | Avancement |
+| saisi_par | VARCHAR(20) | ✓ | `interimaire` (défaut), `agence` | Qui a saisi |
+| saisi_le | TIMESTAMP | ✓ | défaut `now()` | Date de saisie |
+| valide_par | VARCHAR(20) | | `entreprise`, `agence` | Qui a validé |
+| valide_le | TIMESTAMP | | | Date de validation |
+| motif_contestation | VARCHAR(200) | | effacé avec la personne | Pourquoi le relevé est contesté |
+
+Index : `ix_releve_statut (statut)`.
+
+## acces_entreprise
+
+Lien d'accès secret d'une entreprise à son portail. Seule l'empreinte (sha256) du jeton est conservée : le lien n'est montré qu'à sa création.
+
+| Champ | Type | Obl. | Règle / valeurs | Description |
+|---|---|---|---|---|
+| id_acces | SERIAL | ✓ | PK | Identifiant |
+| id_entreprise | INTEGER | ✓ | FK → entreprise_utilisatrice, cascade | Entreprise |
+| empreinte | VARCHAR(64) | ✓ | UQ | sha256 du jeton |
+| libelle | VARCHAR(80) | | | Pour s'y retrouver (« Chef de rayon ») |
+| cree_le | TIMESTAMP | ✓ | défaut `now()` | Création |
+| expire_le | TIMESTAMP | ✓ | création + 90 jours | Fin de validité |
+| revoque_le | TIMESTAMP | | | Révocation par l'agence |
+| dernier_acces | TIMESTAMP | | | Dernière visite |
+
+## contrat
+
+Contrat de mission généré pour une formalité `contrat_mission` validée, signé par l'intérimaire avec un code reçu par mail. Signature électronique **simple**.
+
+| Champ | Type | Obl. | Règle / valeurs | Description |
+|---|---|---|---|---|
+| id_contrat | SERIAL | ✓ | PK | Identifiant |
+| id_obligation | INTEGER | ✓ | FK → obligation_contrat, cascade ; UQ | Formalité |
+| statut | VARCHAR(20) | ✓ | `a_signer` (défaut), `signe`, `annule` | Avancement |
+| contenu | TEXT | ✓ | figé après génération | Texte du contrat |
+| empreinte | VARCHAR(64) | ✓ | sha256 du contenu, revérifiée à la signature | Preuve d'intégrité |
+| code_hash | VARCHAR(64) | | HMAC du code ; effacé après signature | Code de signature en cours |
+| code_envoye_le | TIMESTAMP | | renvoi au plus toutes les 60 s | Envoi du code |
+| code_expire_le | TIMESTAMP | | 10 minutes | Fin de validité du code |
+| tentatives | INTEGER | ✓ | défaut 0 ; 5 au plus | Essais du code |
+| signe_le | TIMESTAMP | | | Date de signature |
+| cree_le | TIMESTAMP | ✓ | défaut `now()` | Création |
+
+## document_coffre
+
+Document déposé par l'agence dans le coffre-fort d'une personne. Fichier chiffré (Fernet) ; PDF, JPEG ou PNG, 3 Mo au plus.
+
+| Champ | Type | Obl. | Règle / valeurs | Description |
+|---|---|---|---|---|
+| id_document | SERIAL | ✓ | PK | Identifiant |
+| id_interimaire | INTEGER | ✓ | FK → interimaire, cascade | Propriétaire |
+| categorie | VARCHAR(20) | ✓ | `bulletin_paie`, `autre` | Nature |
+| libelle | VARCHAR(120) | ✓ | | Intitulé |
+| nom_fichier | VARCHAR(255) | ✓ | | Nom d'origine |
+| type_mime | VARCHAR(100) | ✓ | lu sur le contenu | Type |
+| taille | INTEGER | ✓ | octets | Taille |
+| contenu | BYTEA | ✓ | chiffré | Fichier |
+| depose_le | TIMESTAMP | ✓ | défaut `now()` | Dépôt |
+| depose_par | VARCHAR(254) | ✓ | email du compte | Qui a déposé |
+
+## demande_acompte
+
+Demande d'acompte d'une personne. Seule la décision est enregistrée : aucun paiement n'est déclenché.
+
+| Champ | Type | Obl. | Règle / valeurs | Description |
+|---|---|---|---|---|
+| id_demande | SERIAL | ✓ | PK | Identifiant |
+| id_interimaire | INTEGER | ✓ | FK → interimaire, cascade | Demandeur |
+| montant_euros | INTEGER | ✓ | > 0, au plus `ACOMPTE_MAX_EUROS` (300 par défaut) ; une seule demande en attente | Montant en euros entiers |
+| statut | VARCHAR(20) | ✓ | `en_attente` (défaut), `accordee`, `refusee` | Décision |
+| demande_le | TIMESTAMP | ✓ | défaut `now()` | Date |
+| traite_le | TIMESTAMP | | | Date de décision |
+| traite_par | VARCHAR(254) | | | Qui a décidé |
+| motif_refus | VARCHAR(200) | | | Raison montrée à la personne |
+
+Index : `ix_acompte_statut (statut)`.
+
+## message_agence
+
+Message libre d'une personne à l'agence (10 en attente au plus, 1000 caractères).
+
+| Champ | Type | Obl. | Règle / valeurs | Description |
+|---|---|---|---|---|
+| id_message | SERIAL | ✓ | PK | Identifiant |
+| id_interimaire | INTEGER | ✓ | FK → interimaire, cascade | Auteur |
+| contenu | TEXT | ✓ | | Message |
+| envoye_le | TIMESTAMP | ✓ | défaut `now()` | Envoi |
+| traite_le | TIMESTAMP | | | Marqué comme traité |
+| traite_par | VARCHAR(254) | | | Qui l'a traité |
+
+Index : `ix_message_agence_traite (traite_le)`.
+
 ## utilisateur
 
 Compte de connexion à l'application. Un compte de l'**agence** (`admin`, `recruteur`, `lecteur`) n'est lié à personne ; un compte du **personnel** (`interimaire`, `candidat`) est lié à une fiche (`id_interimaire` ou `id_candidat`) et supprimé avec elle. Les comptes du personnel n'ont accès qu'à leur espace (`/moi`).
@@ -379,5 +483,6 @@ Compte de connexion à l'application. Un compte de l'**agence** (`admin`, `recru
 |---|---|---|
 | candidat | nom, prénom, email, téléphone, localisation, consentement | Anonymisées à la suppression ; le chiffrement des champs n'est pas implémenté |
 | interimaire | identité, contact, permis, **RIB et numéro de sécu (chiffrés)** | Anonymisés ou effacés à la suppression ; chiffrement AES (Fernet) avec `WORK2000_ENCRYPTION_KEY`, sans rotation de clé pour l'instant. Suppression après 2 ans sans contact avec prévenance de 30 jours (`RGPD_RETENTION_JOURS`, `RGPD_PREAVIS_JOURS`) ; les envois tracés sont conservés sans identité, durée à définir |
+| contrat, document_coffre, demande_acompte, message_agence, releve_heures | contrats, bulletins, demandes et messages de la personne | Effacés avec la personne, **sauf les contrats signés**, conservés (conservation légale : durée à confirmer par le juridique) ; les acomptes restent mais sans identité |
 | entreprise_utilisatrice | email de contact | Conservé tant que l'entreprise existe |
 | envoi_profil, message | traces d'envoi | Conservés après suppression du candidat. **Durée de conservation à définir** avant la production |

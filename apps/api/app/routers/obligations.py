@@ -37,6 +37,9 @@ class ObligationOut(BaseModel):
     entreprise_nom: str
     mission_metier: str
     mission_debut: datetime
+    #: État du contrat généré (`a_signer`, `signe`, `annule`), `None` tant qu'il n'est pas généré.
+    contrat_statut: Optional[str]
+    id_contrat: Optional[int]
 
 
 class TransmissionIn(BaseModel):
@@ -65,6 +68,8 @@ def _out(o: m.ObligationContrat) -> ObligationOut:
         entreprise_nom=a.mission.entreprise.nom,
         mission_metier=a.mission.metier,
         mission_debut=a.mission.date_debut,
+        contrat_statut=o.contrat.statut if o.contrat else None,
+        id_contrat=o.contrat.id_contrat if o.contrat else None,
     )
 
 

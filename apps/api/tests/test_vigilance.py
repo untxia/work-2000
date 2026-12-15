@@ -59,7 +59,7 @@ def _constats(client, type_=None):
 def test_rien_a_signaler_sur_une_base_vide(client):
     corps = client.get("/agent/vigilance").json()
     assert corps["constats"] == [] and corps["importants"] == 0
-    assert corps["par_categorie"] == {"dossiers": 0, "contrats": 0, "rgpd": 0, "planning": 0}
+    assert corps["par_categorie"] == {"dossiers": 0, "contrats": 0, "rgpd": 0, "planning": 0, "demandes": 0}
 
 
 def test_repere_un_dossier_incomplet_avant_une_mission(client):

@@ -9,6 +9,7 @@ import { useAsync } from '../../hooks/useAsync'
 import { formatDate, formatPeriode } from '../../lib/format'
 import { LIBELLES_CANAL, LIBELLES_ORIGINE } from '../../lib/libelles'
 import { CarteAcces } from '../espace/CarteAcces'
+import { CarteCoffre } from './CarteCoffre'
 import { DossierInterimaire } from './DossierInterimaire'
 import { IndisponibilitesInterimaire } from './IndisponibilitesInterimaire'
 import { InterimaireForm } from './InterimaireForm'
@@ -120,6 +121,8 @@ export function InterimaireDetailPage() {
       </section>
 
       <IndisponibilitesInterimaire idInterimaire={id} />
+
+      <CarteCoffre idInterimaire={id} />
 
       {edition && (
         <InterimaireForm
